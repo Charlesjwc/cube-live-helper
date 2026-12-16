@@ -38,4 +38,26 @@ describe('reconnecting without the picker', () => {
     expect(got).toBe(device);
     expect(picker).toHaveBeenCalledTimes(1);
   });
+
+  it('a late, abandoned attempt does not make the next attempt open the picker', async () => {
+    const { device, picker } = fakeBluetooth();
+    const { withPicker, withRememberedDevice } = await import('./rememberDevice');
+    await withPicker(() => navigator.bluetooth.requestDevice({ acceptAllDevices: true }));
+
+    // Attempt 1 hangs; we give up on it and start attempt 2, which is still connecting.
+    let finishFirst!: () => void;
+    const first = withRememberedDevice(() => new Promise<void>((r) => (finishFirst = r)));
+    let continueSecond!: () => void;
+    const second = withRememberedDevice(async () => {
+      await new Promise<void>((r) => (continueSecond = r));
+      return navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+    });
+
+    // Attempt 1 ends late, in the middle of attempt 2.
+    finishFirst();
+    await first;
+    continueSecond();
+    expect(await second).toBe(device);
+    expect(picker).toHaveBeenCalledTimes(1);
+  });
 });

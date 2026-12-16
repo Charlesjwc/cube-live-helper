@@ -14,6 +14,8 @@
 let remembered: BluetoothDevice | null = null;
 let reuseNext = false;
 let installed = false;
+/** Counts reconnect attempts, so only the latest one switches reuse off when it ends. */
+let attempt = 0;
 
 function install(): void {
   if (installed || typeof navigator === 'undefined' || !navigator.bluetooth) return;
@@ -31,6 +33,7 @@ function install(): void {
 /** Runs a library's connect function, opening the picker as usual. */
 export async function withPicker<T>(connect: () => Promise<T>): Promise<T> {
   install();
+  attempt++;
   reuseNext = false;
   return connect();
 }
@@ -39,11 +42,14 @@ export async function withPicker<T>(connect: () => Promise<T>): Promise<T> {
 export async function withRememberedDevice<T>(connect: () => Promise<T>): Promise<T> {
   install();
   if (!remembered) throw new Error('No cube picked yet');
+  const mine = ++attempt;
   reuseNext = true;
   try {
     return await connect();
   } finally {
-    reuseNext = false;
+    // An attempt we gave up on may end late, during the next attempt: it must not switch reuse
+    // off then, or the next attempt would try to open the picker.
+    if (mine === attempt) reuseNext = false;
   }
 }
 
