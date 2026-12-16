@@ -2,14 +2,15 @@
 
 Canonical plan for the project, agreed with Charles on 2026-12-16. The living copy is the
 [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP); keep this file in sync with it.
-Version-by-version scope is planned separately and is not part of this file yet.
+The version plan is under [Versions](#versions).
 
 ## Summary
 
 We are building a browser app that connects to a GAN i Carry 4 smart cube, follows every turn
-live, and tells a CFOP solver which case they are on and which algorithm solves it. Version 1
-covers OLL and PLL first, then F2L, then the cross. Every solve is also timed with automatic
-splits, like csTimer.
+live, and tells a CFOP solver which case they are on and which algorithm solves it. Version 1.0
+is a bare-bones full CFOP helper with guided help only, built in small steps: OLL and PLL
+first, then F2L, then the cross. Every solve is also timed with automatic splits, like csTimer.
+The app runs on the user's own computer; it is not put online for now.
 
 Charles directs the design and does almost no coding. Claude writes the code and explains the
 logic, algorithms, frameworks and APIs as they come in.
@@ -19,9 +20,9 @@ logic, algorithms, frameworks and APIs as they come in.
 | Topic | Decision for v1 | Later |
 | --- | --- | --- |
 | Method | CFOP: cross, F2L (41 standard cases), 2-look OLL, 1-look PLL | User picks a method (Roux, beginner, full OLL) |
-| Main feature | Live solve helper | Algorithm trainer, other tools |
+| Main feature | Live solve helper | Nicer UI and extra help modes (v2.0), algorithm trainer (v3.0) |
 | Cube | GAN i Carry 4 3x3 (SSL Limited) over Bluetooth | Other GAN, MoYu, QiYi cubes |
-| Platform | Web app in Chrome or Edge (desktop and Android) | Desktop app wrapper, other platforms |
+| Platform | Web app in Chrome or Edge, run locally on the user's computer | Installable or online version, other platforms |
 | Scramble | App shows a scramble with green front, white top, and does not check it | |
 | Solve orientation | White down, green front | Other cross colors |
 | Timing | Automatic splits for every solve, like csTimer | |
@@ -50,6 +51,8 @@ logic, algorithms, frameworks and APIs as they come in.
 ## Help modes and splits
 
 The user picks how much help they get in settings. All three modes record the same data.
+Version 1.0 ships with guided help only; case only, no help and the after-solve review come in
+version 2.0.
 
 | Mode | During the solve | After the solve |
 | --- | --- | --- |
@@ -73,31 +76,91 @@ back at them.
 | Cube logic | Our own code | State tracking, stage detection, case recognition, orientation inference, and later the cross solver. This is the part Charles will want to follow closely |
 | Storage | IndexedDB (built into the browser) | Saves solves and settings on the user's computer, no server needed |
 | Tests | Vitest | Checks the cube logic automatically, for example that every OLL and PLL case is recognized in all four rotations |
-| Code and hosting | GitHub repository; run locally while building; deploy the finished version to a free host that supports private repos (Cloudflare Pages or Netlify) | Web Bluetooth needs HTTPS or localhost, so local runs work with no hosting. GitHub Pages would need a paid plan for a private repo |
+| Code and hosting | GitHub repository; the app runs locally on the user's computer. If it ever goes online, a free host that supports private repos (Cloudflare Pages or Netlify) | Web Bluetooth needs HTTPS or localhost, so local runs work with no hosting. GitHub Pages would need a paid plan for a private repo |
 
-## Build order
+## Versions
 
-Each milestone ends with something Charles can try on his cube.
+Agreed with Charles on 2026-12-16; expected to change as we go. The 0.x versions are steps
+towards 1.0, and each ends with something Charles can try on his cube. Everything runs locally.
 
-1. **Connection test.** A bare page that connects to the i Carry 4 and shows turns and a live 3D
-   cube. This confirms the library works with this exact cube before anything else is built.
-2. **Solve tracking and timer.** Scramble display, inspection, solve timer, automatic stage
-   detection and splits, saved solve history.
-3. **OLL and PLL helper.** Case recognition for 2-look OLL (10 cases) and PLL (21 cases),
-   orientation and AUF inference, and the three help modes.
-4. **F2L helper.** Recognition of the 41 standard cases in any of the four slots, with the same
-   help modes.
-5. **Cross helper.** A small search that finds the shortest cross (at most 8 turns) from the
-   scrambled state and shows it during inspection.
-6. **Later.** Other methods, algorithm trainer, other cubes and platforms.
+### v0.1 Connection test
+
+A bare page that connects to the i Carry 4, lists each turn as it happens and shows a live 3D
+cube. Both Bluetooth libraries are tried and the more reliable one is kept.
+
+*Done when:* Charles connects in Chrome, makes about 100 turns with none dropped, the 3D cube
+matches the real cube, and it reconnects after the cube goes to sleep.
+
+### v0.2 Timer and splits
+
+Scramble display, hold-space timer, optional inspection, automatic stage detection (cross, each
+F2L pair, OLL, PLL) and saved solve history.
+
+*Done when:* Charles does 10 real solves and every one is saved with correct splits.
+
+### v0.3 Last-layer helper
+
+Recognizes the 10 two-look OLL cases and the 21 PLL cases, works out how the cube is held and the
+AUF, shows the algorithm, highlights each turn and warns on a wrong turn (guided help). The
+default algorithms are picked together at the start of this version.
+
+*Done when:* automated tests recognize every case in all four rotations, and in Charles's solves
+the app names the right case and follows his turns.
+
+### v0.4 F2L helper
+
+Recognizes the 41 standard F2L cases in any of the four slots, with guided help.
+
+*Done when:* automated tests recognize every case in every slot, and in Charles's solves the app
+names the right case for each pair.
+
+### v0.5 Cross helper
+
+Finds the shortest cross (8 turns or fewer) from the scrambled cube and shows it during
+inspection.
+
+*Done when:* the suggested cross is never longer than a known optimal cross in tests, and it
+shows up quickly enough to use during inspection.
+
+### v1.0 Full CFOP helper (bare-bones)
+
+The whole CFOP solve guided from cross to PLL, with the timer and splits, guided help only.
+Polish and bug fixes from Charles's solves. Runs locally.
+
+*Done when:* Charles can do a full solve with guidance at every stage, and a run of solves
+finishes without wrong cases or lost turns.
+
+### v2.0 Full CFOP helper with a nice UI
+
+- A designed interface, plus extras.
+- Case only and no help modes, and the after-solve review.
+- Choosing alternate algorithms for a case, or adding your own.
+- Tap-to-start timer that stops when the cube is solved.
+- Solve history and statistics views.
+
+*Done when:* to be defined before work on v2.0 starts.
+
+### v3.0 Algorithm memorization
+
+An algorithm trainer for learning and drilling cases. Scope to be planned before work starts.
+
+### v4.0 Other methods and other cubes
+
+Other solving methods and strategies (for example Roux, full OLL, or one-look last layer) and
+other smart cubes (other GAN, MoYu and QiYi models). Kept as one large version for now.
+
+### Not placed yet
+
+- Gyroscope support.
+- Putting the app online or packaging it for download (see [Open research](#open-research)).
 
 ## Timer, algorithms and setup
 
 - **Timer.** Works like csTimer: hold space, and the timer starts when space is released.
-  Inspection time is an optional setting. A later mode: tap space, the timer starts on the next
-  turn and stops automatically when the cube is solved.
-- **Algorithms.** One standard algorithm per case to start, chosen together with Charles when the
-  first version's specifics are planned. Swapping in your own comes later.
+  Inspection time is an optional setting. A later mode (v2.0): tap space, the timer starts on the
+  next turn and stops automatically when the cube is solved.
+- **Algorithms.** One standard algorithm per case to start, chosen together with Charles at the
+  start of v0.3. Choosing alternate algorithms or adding your own comes in v2.0.
 - **Repository.** Private GitHub repository Charlesjwc/cube-live-helper. CLAUDE.md in the repo
   points every coding session to this file.
 - **Gyroscope.** Not used for now; revisit later.
@@ -107,8 +170,9 @@ Each milestone ends with something Charles can try on his cube.
 - **Bluetooth library.** Test gan-web-bluetooth and smartcube-web-bluetooth on the i Carry 4
   during the connection test: connection success, dropped or late turns, and reconnecting after
   sleep. Record the results here and pick the more reliable one.
-- **Hosting.** Pick the host (Cloudflare Pages or Netlify) when the first version is ready to
-  deploy.
+- **Packaging.** Run the app locally for as long as possible, since hosting can cost money. If it
+  later needs to be downloaded and run offline by other people, choose between an installable web
+  app (a PWA, installed from Chrome) and a desktop app built with Electron. Both keep Web Bluetooth.
 
 ## Sources
 
