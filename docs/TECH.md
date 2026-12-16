@@ -1,0 +1,243 @@
+# Tools and methods
+
+How the cube live helper is built: the tools and libraries we use, and the methods (the cube
+logic) we write ourselves. [PLAN.md](PLAN.md) decides *what* we build; this file decides *how*.
+Written for Charles: each section says what a thing is and why we chose it, in plain language.
+
+Agreed with Charles on 2026-12-16. Versions are the latest at that date. Change a choice here only
+with Charles agreeing.
+
+## 1. Tools and libraries
+
+| Piece | Choice | What it is and why |
+| --- | --- | --- |
+| Runtime for building | Node.js 26 (current LTS) and npm | Runs the build tools on your computer. Not part of the app itself; the app runs in the browser |
+| Language | TypeScript 7 | JavaScript with types. A "type" says what shape data has, for example "a move is a face plus a direction", so mixing things up is caught before the app runs |
+| Build tool | Vite 8 | Starts a local web server with instant reload while we work, and packs the app into a few files for hosting |
+| UI | React 19 | Builds the screen from small pieces ("components"), such as Timer, CaseCard, CubeView. When data changes, React redraws only what changed |
+| App state | Zustand 5 | A tiny shared "store" that holds what the screen needs (connection status, current stage, current case, timer). Components read from it; the cube logic writes to it. Simpler than the alternatives (Redux) for an app this size |
+| Bluetooth | [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) first, [gan-web-bluetooth](https://www.npmjs.com/package/gan-web-bluetooth) as fallback | See 1.1 |
+| 3D cube, notation, scrambles | [cubing.js](https://js.cubing.net/cubing/) 0.66 | Draws the live 3D cube (`<twisty-player>`), parses algorithm text such as `R U R' U'`, and makes random-state scrambles. License MPL-2.0: free to use, we only publish changes to cubing.js itself, which we won't make |
+| Storage | IndexedDB through Dexie 4 | IndexedDB is a database built into the browser. Dexie makes it easy to use ("save this solve", "give me the last 50 solves"). Data stays on your computer, no server |
+| Tests | Vitest 5 | Runs automatic checks of the cube logic, for example "every OLL case is recognized in all four rotations". Most of the cube logic is tested without a cube or a browser |
+| Code and hosting | GitHub repository; the app runs locally on the user's computer. If it ever goes online, a free host that supports private repos (Cloudflare Pages or Netlify) | Web Bluetooth needs HTTPS or localhost, so local runs work with no hosting. GitHub Pages would need a paid plan for a private repo. Packaging (an installable PWA from Chrome, or an Electron desktop app) is decided later |
+| Automatic checks | GitHub Actions | Runs the tests, type check and ESLint on every pull request, so a change that breaks the cube logic is caught before it is merged. Free for this repository's usage |
+| Code quality | ESLint and Prettier | ESLint flags likely bugs; Prettier formats the code the same way every time |
+
+### 1.1 Bluetooth library
+
+Both libraries talk to the cube through **Web Bluetooth**, the browser's built-in Bluetooth API
+(Chrome, Edge, Opera; not Safari, Firefox or iPhone). They decrypt the cube's messages and give us
+a stream of **events**: `MOVE` (a face turned, such as R'), `FACELETS` (the color of all 54
+stickers), `BATTERY` and `GYRO`. The stream is an RxJS "Observable": we subscribe to it and a
+function of ours runs for every event.
+
+- **smartcube-web-bluetooth** (version 4.1, actively maintained) is a fork of gan-web-bluetooth
+  that says it supports *all* GAN 3x3 cubes (protocol generations 1 to 4) plus MoYu, QiYi, GoCube
+  and Giiker through one `connectSmartCube()` call. Installed from GitHub, not from npm.
+- **gan-web-bluetooth** (version 3.0.2, last release August 2024) lists named GAN models, not the
+  i Carry 4.
+
+Recommendation: try smartcube-web-bluetooth first in the connection test, since it covers more
+cubes and is maintained, and fall back to gan-web-bluetooth if it is unreliable. The test checks:
+connecting, no missed or late moves over a few hundred turns, sticker state matching after a
+solve, and reconnecting after the cube sleeps.
+
+Things to know:
+- **MAC address.** GAN cubes encrypt their messages with a key made from the cube's Bluetooth
+  address. Chrome hides that address, so the library either reads it from the cube's advertisement
+  (this may need a Chrome setting) or asks you to type it once. We store it so you are asked once.
+- **Cube clock.** The cube timestamps each move with its own clock, which drifts slightly. csTimer
+  fixes this with a straight-line fit between cube time and computer time; the library includes
+  that function (`cubeTimestampLinearFit`), and we use it for split times.
+
+## 2. How the code is organized
+
+```
+src/
+  core/        Pure cube logic. No React, no Bluetooth. Fully tested.
+    cube.ts        Cube state and applying moves
+    moves.ts       Move parsing, wide/slice/rotation handling, inverses
+    stages.ts      Cross / F2L / OLL / PLL detection
+    cases.ts       OLL and PLL case tables, built from the algorithms
+    frame.ts       Working out how the user holds the cube
+    tracker.ts     Following an algorithm turn by turn, mistakes
+    timing.ts      Splits and the cube-clock fit
+  device/      Bluetooth: wraps the library, turns its events into our Move type
+  data/        Algorithms (one per case), Dexie database
+  ui/          React components and the Zustand store
+```
+
+The rule: `core` never imports from the other folders. That keeps the cube logic testable on its
+own, and lets us replace the Bluetooth library or the screen without touching it.
+
+## 3. Methods: the cube logic
+
+### 3.1 Representing the cube
+
+We store the cube the way cube solvers do, as **pieces** ("cubies") rather than stickers:
+
+- 8 corners: for each corner slot, which corner piece is in it (**CP**, corner permutation) and
+  how it is twisted, 0, 1 or 2 (**CO**, corner orientation).
+- 12 edges: which edge is in each slot (**EP**) and whether it is flipped, 0 or 1 (**EO**).
+- Centers never move relative to each other, so they need no storage.
+
+Each of the 6 face turns is a small table that says "slot A's piece moves to slot B, and its twist
+changes by this much". Applying a move is just applying that table. This form makes the questions
+we ask easy: "is the white-green edge in its slot and not flipped?" is one comparison.
+
+For display and for checking against the cube, we convert to the 54-sticker form (the `FACELETS`
+string `UUUUUUUUURRRRRRRRR...`). Tests compare our results to cubing.js, which has its own
+independent cube model, so a mistake in our tables shows up immediately.
+
+### 3.2 Tracking the state from the move stream
+
+1. On connect, ask the cube for its stickers (`REQUEST_FACELETS`) and set our state from them.
+2. On every `MOVE` event, apply the move to our state.
+3. Turns are reported **relative to the centers**: an R turn is "the face with the red center
+   turned", however the cube is held. So our state never depends on how the user holds it.
+4. **Safety net:** after each solve, and if anything looks wrong (for example a move counter
+   gap), ask for the stickers again and compare. If they differ, take the cube's version and mark
+   the solve as "resynced".
+
+A wide turn such as `r` also moves the middle layer and its centers. The cube measures turns
+relative to its core, so it reports `r` as the opposite face plus a whole-cube rotation:
+`r` arrives as `L`, and from then on the cube is held rotated by `x` from the user's point of
+view. This matters for 3.5.
+
+### 3.3 Finding the stage
+
+After each move we check, white on the bottom:
+
+| Stage done | Check |
+| --- | --- |
+| Cross | The 4 white edges are in their slots and not flipped |
+| F2L pair *n* | Cross done, plus the corner and edge of that slot in place and oriented. We count pairs (0 to 4) and remember which slots |
+| OLL step 1 (edges) | F2L done, plus the 4 yellow edges not flipped (yellow cross on top) |
+| OLL | F2L done, plus all 8 top pieces oriented (top all yellow) |
+| PLL / solved | Every piece in place |
+
+The current stage is the first one not done. Pairs can be broken and rebuilt during a solve, so a
+split is taken the **first** time a stage is reached; the review notes if it was broken later.
+
+### 3.4 Recognizing the OLL and PLL case
+
+We recognize cases the way a cuber does: by looking for **key features** that are unique to each
+case, such as headlights and blocks. Each case gets a short written rule ("one headlights side,
+bar on the left"), so the app can also explain *why* it named a case, which helps learning
+recognition. The same features tell us where the case sits, which gives the **AUF** ("adjust U
+face"), the U turn needed before the algorithm.
+
+**OLL: where the yellow stickers are.** Only yellow matters. We read the 9 top stickers and the
+12 side stickers of the top layer, and note which are yellow.
+
+- First look (edges), by the yellow top edges: none = **dot**, two next to each other = **L**,
+  two opposite = **line**, all four = skip.
+- Second look (corners, yellow cross done), by the yellow top corners:
+  - 0 yellow corners: **H** if the side yellows face each other in pairs on two opposite sides,
+    otherwise **Pi**.
+  - 1 yellow corner: **Sune** or **Antisune**, told apart by which way the side yellows point.
+  - 2 yellow corners: next to each other with headlights on the side = **U**, next to each other
+    without = **T**, diagonal = **L** (bowtie).
+- The AUF is the U turn that puts the feature where the algorithm expects it, for example the
+  Sune's one yellow corner at front-left.
+
+**PLL: headlights, blocks and the odd color out.** We read the 12 side stickers of the top layer:
+on each side, left corner, edge, right corner. On each side we note:
+
+- **Headlights:** the two corner stickers are the same color.
+- **Block:** a corner and the edge next to it are the same color (on the left or the right).
+- **Bar:** all three are the same color (that side is solved).
+- **The odd sticker:** within headlights, whether the edge between them is the opposite color or
+  a neighboring color.
+
+The number of sides with headlights splits the 21 cases into three groups, then blocks, bars and
+the odd sticker's color pick the case:
+
+| Headlights | Cases |
+| --- | --- |
+| On all 4 sides (corners solved) | H, Z, Ua, Ub |
+| On 1 side | Aa, Ab, T, Ja, Jb, Ra, Rb, F, Ga, Gb, Gc, Gd |
+| None | E, Na, Nb, V, Y |
+
+For example, T has headlights on one side with an opposite-colored edge between them, and a
+block on each of the two neighboring sides, touching the headlights. The full rule for every case
+is written in the code next to the case, in this same plain form.
+
+**Checking the rules.** Hand-written rules can have mistakes, so the tests check them against the
+algorithms: for every case we apply its algorithm backwards to a solved cube, which gives exactly
+the position that algorithm solves. The rules must name that position correctly in all four
+U turns, and the algorithm must solve it. 2-look OLL has 3 edge cases plus 7 corner cases; PLL
+has 21.
+
+**Big case sets later.** For methods with far more cases, such as one-look last layer (OLL and
+PLL in a single algorithm, thousands of cases) or ZBLL (several hundred), writing rules by hand
+is not practical. There we **precompute** instead: run every algorithm backwards, store the
+resulting top-layer pattern in all four U turns, and look the live pattern up in that table.
+
+### 3.5 Working out how the user holds the cube (the "frame")
+
+Algorithms are written from the user's point of view (R = whatever is on their right), but the
+cube reports faces by center color. Yellow is on top during OLL and PLL, so there are only 4 ways
+the cube can be held: green, red, blue or orange in front. We call each one a **frame**.
+
+- **Before the user starts:** we know the case and the AUF from 3.4, so we can say it in colors,
+  for example "hold with red in front, then U, then the algorithm", and show the 3D cube that way.
+- **Once they start turning:** we translate the expected algorithm into center-color turns for
+  each of the 4 frames (and an optional AUF turn at the start). The frames whose translation
+  matches the turns so far stay in the running; usually one is left after 1 or 2 turns. From then
+  on we know their front color, and show notation and AUF from their point of view.
+- **Wide, slice and rotation moves** (`r`, `M`, `x`) are handled in the translation: each becomes
+  a center-relative face turn plus a change of frame, as in 3.2.
+
+### 3.6 Following the algorithm and spotting mistakes
+
+We compare **states**, not just turn letters, because the same result can come from different
+turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
+
+1. When an algorithm starts, we compute the cube state after each of its steps in the chosen
+   frame: the **path**.
+2. After each turn, we look for the current state on the path. Progress = how far along it is.
+3. If the state is not on the path, it is a **wrong turn**. The undo is the inverse of the turns
+   made since the last state on the path (for example "you did R, undo with R'"). Once they are
+   back on the path, guidance continues.
+4. **Wrong case:** if their turns match the start of a *different* case's algorithm in some
+   frame, we say which case that algorithm is for. Guided mode shows it straight away; case-only
+   mode saves it for the review.
+
+### 3.7 Timing and splits
+
+- **Timer:** hold space, release to start (csTimer style), optional 15-second inspection. The
+  timer stops on the move that solves the cube, or on space.
+- **Splits:** each stage-done moment from 3.3 is the timestamp of the move that completed it.
+- **Accurate times:** we record each move's time on both the cube clock and the computer clock and
+  correct the drift with the straight-line fit from 1.1.
+- **Saved per solve:** scramble, all moves with times, split for each stage, cases seen, the
+  frame used, mistakes, and the help mode. Everything the review screen shows is computed from
+  this, so the review can improve later without losing old solves.
+
+### 3.8 Later stages (not in the first versions)
+
+- **F2L cases:** to be decided when we plan F2L. With 41 cases in any of 4 slots, it sits between
+  hand-written rules (where the corner and edge are, and which way white faces) and a
+  precomputed table.
+- **Fastest cross:** only the 4 white edges matter, which is about 190,000 positions. A search
+  that tries all turn sequences, shortest first, with a precomputed table of "at least this many
+  turns left" (IDA* search), finds the shortest cross (at most 8 turns) in milliseconds.
+
+## Open research
+
+- **Bluetooth library.** Test smartcube-web-bluetooth and gan-web-bluetooth on the i Carry 4
+  during the connection test: connection success, dropped or late turns, and reconnecting after
+  sleep. Record the results here and keep the more reliable one.
+
+## Sources
+
+- [smartcube-web-bluetooth README](https://github.com/poliva/smartcube-web-bluetooth)
+- [gan-web-bluetooth on npm](https://www.npmjs.com/package/gan-web-bluetooth)
+- [cubing.js](https://js.cubing.net/cubing/) and its [npm package](https://www.npmjs.com/package/cubing)
+- [Can I use: Web Bluetooth](https://caniuse.com/web-bluetooth): browser support
+- [Flowtimer smart cube timer](https://flowtimer.io/smart-cube-timer): lists the GAN i Carry 4 as
+  confirmed over Web Bluetooth
+- [About GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages):
+  private repos need a paid plan
