@@ -6,8 +6,12 @@ live: it tracks the cube state, recognizes the case, and shows the next algorith
 ## Read first
 
 - **[docs/PLAN.md](docs/PLAN.md) is the canonical plan.** Read it before any planning or build
-  work, and follow its decisions, build order and tech stack. Don't change a decision in it
-  without Charles agreeing.
+  work, and follow its decisions and build order. Don't change a decision in it without Charles
+  agreeing.
+- **[docs/TECH.md](docs/TECH.md) is the canonical tech choice.** Read it before any build work:
+  it lists the tools, libraries and APIs we use and the methods for the cube logic (state
+  tracking, stage detection, case recognition, orientation, progress, timing). Keep tech out of
+  PLAN.md, and don't change a choice in TECH.md without Charles agreeing.
 - The living copy of the plan is the
   [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP). When a decision changes, update
   both so they stay in sync.

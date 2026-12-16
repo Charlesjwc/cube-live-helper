@@ -29,24 +29,20 @@ logic, algorithms, frameworks and APIs as they come in.
 
 ## How it works
 
-1. **Connect.** The browser's Web Bluetooth API pairs with the cube. An open-source library
-   decodes the cube's messages into turns (such as "R'") and the full sticker state. This works
-   in Chrome, Edge and Opera, not in Safari, Firefox or on iPhone.
-2. **Track the state.** The app keeps its own copy of the cube and applies each turn. The cube
-   reports turns by face color (the centers never move), so the state is always right no matter
-   how the cube is held.
-3. **Find the stage.** After each turn the app checks what is solved: cross, how many F2L pairs,
-   whether the top is oriented (OLL), whether the cube is solved (PLL). That gives the current
-   stage and the split times.
-4. **Recognize the case.** For OLL and PLL, the app reads the top-layer stickers and matches them
-   against every case in all four rotations. That gives the case name and the AUF (the U turn
-   needed before the algorithm).
-5. **Work out how the cube is held.** Turns come in as colors, but algorithms are written as
-   R, U, F. During F2L we assume white down; which side faces front is unknown. When the user
-   starts an algorithm, the app tests which of the four ways of holding it makes the turns match
-   the expected algorithm, and uses that to show notation and AUF from the user's point of view.
-6. **Guide and check.** The app compares each turn with the expected algorithm, shows progress,
-   and notices wrong turns or an algorithm meant for a different case.
+1. **Connect.** The app pairs with the cube over Bluetooth from the browser and receives every
+   turn as it happens.
+2. **Track the state.** The app keeps its own copy of the cube, so it always knows the position,
+   however the cube is held.
+3. **Find the stage.** After each turn it checks what is solved: cross, how many F2L pairs, the
+   top oriented (OLL), solved (PLL). That gives the current stage and the split times.
+4. **Recognize the case.** For OLL and PLL it recognizes the case the way a cuber does, from key
+   features such as headlights and blocks, and works out the U turn needed first (AUF).
+5. **Work out how the cube is held.** From the user's first turns of an algorithm it works out
+   which side faces front, and shows notation and AUF from the user's point of view.
+6. **Guide and check.** It compares each turn with the expected algorithm, shows progress, and
+   notices wrong turns or an algorithm meant for a different case.
+
+How each step is built, and the tools used, is in [TECH.md](TECH.md).
 
 ## Help modes and splits
 
@@ -63,20 +59,6 @@ version 2.0.
 Every solve records total time plus splits for cross, each F2L pair, OLL (both looks) and PLL,
 along with move counts and the cases seen. Solves are saved in the browser so the user can look
 back at them.
-
-## Tech stack
-
-| Piece | Choice | What it is and why |
-| --- | --- | --- |
-| Language | TypeScript | JavaScript with types, so mistakes in cube logic show up before the app runs |
-| Build tool | Vite | Runs the app locally with instant reload and bundles it for the web |
-| UI | React | Common library for building screens from small components |
-| Bluetooth | [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) or its multi-brand fork [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) | Already decode GAN cube messages into turns and sticker state; the fork makes other brands easier later. The one that works more reliably with the i Carry 4 in the connection test is chosen |
-| 3D cube and notation | [cubing.js](https://js.cubing.net/cubing/) | Draws a live 3D cube, parses algorithms, generates scrambles |
-| Cube logic | Our own code | State tracking, stage detection, case recognition, orientation inference, and later the cross solver. This is the part Charles will want to follow closely |
-| Storage | IndexedDB (built into the browser) | Saves solves and settings on the user's computer, no server needed |
-| Tests | Vitest | Checks the cube logic automatically, for example that every OLL and PLL case is recognized in all four rotations |
-| Code and hosting | GitHub repository; the app runs locally on the user's computer. If it ever goes online, a free host that supports private repos (Cloudflare Pages or Netlify) | Web Bluetooth needs HTTPS or localhost, so local runs work with no hosting. GitHub Pages would need a paid plan for a private repo |
 
 ## Versions
 
@@ -167,21 +149,10 @@ other smart cubes (other GAN, MoYu and QiYi models). Kept as one large version f
 
 ## Open research
 
-- **Bluetooth library.** Test gan-web-bluetooth and smartcube-web-bluetooth on the i Carry 4
-  during the connection test: connection success, dropped or late turns, and reconnecting after
-  sleep. Record the results here and pick the more reliable one.
 - **Packaging.** Run the app locally for as long as possible, since hosting can cost money. If it
   later needs to be downloaded and run offline by other people, choose between an installable web
   app (a PWA, installed from Chrome) and a desktop app built with Electron. Both keep Web Bluetooth.
 
 ## Sources
 
-- [Can I use: Web Bluetooth](https://caniuse.com/web-bluetooth): browser support
-- [Flowtimer smart cube timer](https://flowtimer.io/smart-cube-timer): lists the GAN i Carry 4 as
-  confirmed over Web Bluetooth
-- [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) and
-  [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth): cube Bluetooth
-  libraries
-- [cubing.js](https://js.cubing.net/cubing/): 3D cube, notation, scrambles
-- [About GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages):
-  private repos need a paid plan
+Tech sources are listed in [TECH.md](TECH.md).
