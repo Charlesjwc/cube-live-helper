@@ -68,7 +68,8 @@ towards 1.0, and each ends with something Charles can try on his cube. Everythin
 ### v0.1 Connection test
 
 A bare page that connects to the i Carry 4, lists each turn as it happens and shows a live 3D
-cube. Both Bluetooth libraries are tried and the more reliable one is kept.
+cube. Both Bluetooth libraries are tried and the more reliable one is kept. The page stays in the
+app afterwards as a debug tool for later versions.
 
 *Done when:* Charles connects in Chrome, makes about 100 turns with none dropped, the 3D cube
 matches the real cube, and it reconnects after the cube goes to sleep.
