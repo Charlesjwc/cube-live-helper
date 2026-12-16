@@ -34,7 +34,9 @@ function of ours runs for every event.
 
 - **smartcube-web-bluetooth** (version 4.1, actively maintained) is a fork of gan-web-bluetooth
   that says it supports *all* GAN 3x3 cubes (protocol generations 1 to 4) plus MoYu, QiYi, GoCube
-  and Giiker through one `connectSmartCube()` call. Installed from GitHub, not from npm.
+  and Giiker through one `connectSmartCube()` call. Not on npm: we keep a ready-built copy of
+  4.1.0 in `vendor/smartcube-web-bluetooth/` (built from its GitHub source), so installing needs
+  no git and no build step.
 - **gan-web-bluetooth** (version 3.0.2, last release August 2024) lists named GAN models, not the
   i Carry 4.
 
