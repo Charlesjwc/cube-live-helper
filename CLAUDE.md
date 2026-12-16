@@ -11,6 +11,9 @@ live: it tracks the cube state, recognizes the case, and shows the next algorith
 - The living copy of the plan is the
   [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP). When a decision changes, update
   both so they stay in sync.
+- **[docs/GOALS.md](docs/GOALS.md) is the live task list:** what we're working on now and what is
+  left. Check it at the start of a session to see what is next, and update it when you finish a
+  task or new work comes up.
 
 ## Working with Charles
 
