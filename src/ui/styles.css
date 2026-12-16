@@ -1,0 +1,29 @@
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: #1d1d1f;
+  background: #f4f4f6;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+h1 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+.subtitle {
+  color: #777;
+}

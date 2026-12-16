@@ -11,7 +11,7 @@ with Charles agreeing.
 
 | Piece | Choice | What it is and why |
 | --- | --- | --- |
-| Runtime for building | Node.js 26 (current LTS) and npm | Runs the build tools on your computer. Not part of the app itself; the app runs in the browser |
+| Runtime for building | Node.js 22.12 or newer (26 LTS recommended) and npm | Runs the build tools on your computer. Not part of the app itself; the app runs in the browser |
 | Language | TypeScript 7 | JavaScript with types. A "type" says what shape data has, for example "a move is a face plus a direction", so mixing things up is caught before the app runs |
 | Build tool | Vite 8 | Starts a local web server with instant reload while we work, and packs the app into a few files for hosting |
 | UI | React 19 | Builds the screen from small pieces ("components"), such as Timer, CaseCard, CubeView. When data changes, React redraws only what changed |
@@ -21,8 +21,8 @@ with Charles agreeing.
 | Storage | IndexedDB through Dexie 4 | IndexedDB is a database built into the browser. Dexie makes it easy to use ("save this solve", "give me the last 50 solves"). Data stays on your computer, no server |
 | Tests | Vitest 5 | Runs automatic checks of the cube logic, for example "every OLL case is recognized in all four rotations". Most of the cube logic is tested without a cube or a browser |
 | Code and hosting | GitHub repository; the app runs locally on the user's computer. If it ever goes online, a free host that supports private repos (Cloudflare Pages or Netlify) | Web Bluetooth needs HTTPS or localhost, so local runs work with no hosting. GitHub Pages would need a paid plan for a private repo. Packaging (an installable PWA from Chrome, or an Electron desktop app) is decided later |
-| Automatic checks | GitHub Actions | Runs the tests, type check and ESLint on every pull request, so a change that breaks the cube logic is caught before it is merged. Free for this repository's usage |
-| Code quality | ESLint and Prettier | ESLint flags likely bugs; Prettier formats the code the same way every time |
+| Automatic checks | GitHub Actions | Runs the tests, type check, formatting check and build on every pull request, so a change that breaks the cube logic is caught before it is merged. ESLint is added once `typescript-eslint` supports TypeScript 7. Free for this repository's usage |
+| Code quality | Prettier now; ESLint later | Prettier formats the code the same way every time. ESLint flags likely bugs; it is added once `typescript-eslint` supports TypeScript 7, and until then TypeScript's strict checks stand in |
 
 ### 1.1 Bluetooth library
 
