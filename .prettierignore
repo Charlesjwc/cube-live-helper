@@ -1,0 +1,5 @@
+vendor/
+dist/
+package-lock.json
+docs/
+CLAUDE.md
