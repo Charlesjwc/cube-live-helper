@@ -17,13 +17,17 @@
   },
   "dependencies": {
     "cubing": "^0.66.1",
+    "gan-web-bluetooth": "^3.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "smartcube-web-bluetooth": "file:vendor/smartcube-web-bluetooth",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/web-bluetooth": "^0.0.22",
     "@vitejs/plugin-react": "^6.3.1",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",

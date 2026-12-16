@@ -8,5 +8,10 @@ export default defineConfig({
   server: { host: 'localhost', port: 5173 },
   preview: { host: 'localhost', port: 5173 },
   worker: { format: 'es' },
-  test: { environment: 'node' },
+  test: {
+    environment: 'node',
+    // The Bluetooth libraries import an old-style (CommonJS) package that Node can't load
+    // directly in tests, so Vite converts them the same way it does for the page.
+    server: { deps: { inline: ['gan-web-bluetooth', 'smartcube-web-bluetooth'] } },
+  },
 });
