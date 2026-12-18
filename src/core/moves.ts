@@ -139,20 +139,25 @@ export function invertTurns(turns: FaceTurn[]): FaceTurn[] {
   return [...turns].reverse().map((t) => turn(t.face, 4 - t.amount));
 }
 
-/** Merge neighbouring turns of the same face, dropping any that add up to nothing. */
+/**
+ * Merge turns of the same face that are next to each other, or separated only by turns of the
+ * opposite face (those commute, so `L R L'` is just `R`), dropping any that add up to nothing.
+ */
 export function simplifyTurns(turns: FaceTurn[]): FaceTurn[] {
   const out: FaceTurn[] = [];
   for (const t of turns) {
-    const last = out[out.length - 1];
-    if (last && last.face === t.face) {
-      out.pop();
-      const amount = mod4(last.amount + t.amount);
-      if (amount !== 0) out.push(turn(t.face, amount));
+    // Look back past turns of the opposite face for a turn of the same face.
+    let j = out.length - 1;
+    while (j >= 0 && out[j].face === OPPOSITE[t.face]) j--;
+    if (j >= 0 && out[j].face === t.face) {
+      const amount = mod4(out[j].amount + t.amount);
+      if (amount === 0) out.splice(j, 1);
+      else out[j] = turn(t.face, amount);
     } else {
       out.push(t);
     }
   }
-  // Removing a pair can bring two turns of the same face together, so repeat until stable.
+  // Removing a turn can bring two turns of the same face together, so repeat until stable.
   return out.length < turns.length ? simplifyTurns(out) : out;
 }
 

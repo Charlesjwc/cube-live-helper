@@ -240,12 +240,19 @@ describe('simplifyTurns', () => {
     ["R U2 U2 R U'", "R2 U'"],
     ["F R U U' R' F'", ''],
     ['', ''],
+    // Turns of opposite faces commute, so same-face turns merge across them.
+    ["F L' R' L R", 'F'],
+    ["L R L'", 'R'],
+    ["U D U D'", 'U2'],
+    ['R L R L', 'R2 L2'],
+    ["R L2 R' L2", ''],
+    ["R U L R'", "R U L R'"],
   ])('%s simplifies to "%s"', (input, output) => {
     expect(simplifyTurns(turns(input))).toEqual(turns(output));
   });
 
   it('keeps the cube result the same', () => {
-    const seq = turns("R R U U U F F' L L' D2 D2 B");
+    const seq = turns("R R U U U F F' L L' D2 D2 B L R L' D U D' B F'");
     const a = seq.reduce(applyTurn, SOLVED);
     const b = simplifyTurns(seq).reduce(applyTurn, SOLVED);
     expect(sameState(a, b)).toBe(true);
