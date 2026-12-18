@@ -17,14 +17,15 @@ export function startHelperController(): () => void {
     useHelper.setState({ tracker });
   });
   const stopResync = session.onResync(restart);
-  // The first time the cube state becomes known (it is read from the cube's stickers).
-  const stopKnown = useApp.subscribe((s, prev) => {
-    if (s.cube !== null && prev.cube === null) restart();
+  // Whenever the cube state is replaced rather than turned: first known, a connect, a resync,
+  // or "Mark as solved". (onView also calls this at once when the state is already known.)
+  const stopReset = session.onView((e) => {
+    if (e.type === 'reset') useHelper.setState({ tracker: startTracker(e.state) });
   });
   return () => {
     stopTurns();
     stopResync();
-    stopKnown();
+    stopReset();
   };
 }
 

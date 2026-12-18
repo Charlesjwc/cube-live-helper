@@ -209,3 +209,18 @@ test('a solved cube says solved, and a turn away from F2L waits', async ({ page 
   await play(page, 'R');
   await expect(panel(page)).toContainText('Waiting for F2L');
 });
+
+test('a new case read on a later connect restarts the helper', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  // While disconnected, the cube is turned: Sune solved, then a T perm set up.
+  await page.evaluate(
+    (s) => window.demoCube!.setup(s),
+    `${text(reported(SUNE))} ${setupFor(T_PERM)}`,
+  );
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(panel(page).locator('.ll-heading')).toHaveText('PLL: T');
+  await expect(panel(page).locator('.ll-count')).toHaveText('0 / 14');
+});
