@@ -4,6 +4,9 @@ import { display, formatResult, formatTime } from '../core/timer';
 import type { Splits } from '../core/timing';
 import { CubeView } from './CubeView';
 import { HistoryTable } from './HistoryTable';
+import { setHelper, startHelperController } from './helperController';
+import { useHelper } from './helperStore';
+import { LastLayerPanel } from './LastLayerPanel';
 import { session } from './session';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { useApp } from './store';
@@ -20,7 +23,9 @@ import { useTimer } from './timerStore';
 /** The timer page: scramble, hold-space timer, splits, the live cube and the solve history. */
 export function TimerPage() {
   useEffect(() => startTimerController(), []);
+  useEffect(() => startHelperController(), []);
   const expanded = useTimer((s) => s.expanded);
+  const helper = useHelper((s) => s.on);
   return (
     <main className="timer-page">
       <TopBar />
@@ -29,6 +34,7 @@ export function TimerPage() {
         <section className="timer-main">
           <ScrambleBox />
           <TimerDigits />
+          {helper && <LastLayerPanel />}
           <div className="panel">
             <SplitsTable splits={useShownSplits()} />
           </div>
@@ -49,6 +55,7 @@ function TopBar() {
   const { status, statusText, deviceName, battery } = useApp();
   const idle = useTimer((s) => s.timer.type === 'idle');
   const inspection = useTimer((s) => s.inspection);
+  const helper = useHelper((s) => s.on);
   const busy = status === 'connecting';
   const live = status === 'connected' || status === 'reconnecting';
   return (
@@ -79,6 +86,10 @@ function TopBar() {
           onChange={(e) => setInspection(e.target.checked)}
         />
         Inspection (15 s)
+      </label>
+      <label className="inline">
+        <input type="checkbox" checked={helper} onChange={(e) => setHelper(e.target.checked)} />
+        Helper
       </label>
       <a href="#debug">Debug page</a>
     </header>
