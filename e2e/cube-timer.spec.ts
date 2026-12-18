@@ -87,6 +87,10 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await expect(rows(page).first().locator('.time')).toHaveText(/^\d+\.\d\d$/);
   await rows(page).first().locator('.solve-row').click();
   await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
+  // PLL ends at the final time with 0 moves.
+  const pll = page.locator('.solve-details .splits tbody tr').nth(3).locator('td');
+  await expect(pll.nth(2)).toHaveText(await rows(page).first().locator('.time').innerText());
+  await expect(pll.nth(3)).toHaveText('0');
 
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { formatFaceTurn, isSolved, toFacelets, type CubeState, type FaceTurn } from '../core/cube';
-import { stagesDone, turnsFromSolved } from '../core/stages';
+import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
@@ -30,6 +30,8 @@ export class SolveRecorder {
   private startDone = 0;
   private turns: (TimedTurn & { done: number })[] = [];
   private resynced = false;
+  /** A resync found the cube solved: the solving turn itself was never recorded. */
+  private solvedByResync = false;
 
   /** True between a start with the cube and the end of that solve. */
   get recording(): boolean {
@@ -53,6 +55,7 @@ export class SolveRecorder {
     this.startState = null;
     this.turns = [];
     this.resynced = false;
+    this.solvedByResync = false;
   }
 
   /**
@@ -76,6 +79,7 @@ export class SolveRecorder {
     if (!this.recording) return null;
     this.resynced = true;
     if (state === null || !isSolved(state)) return null;
+    this.solvedByResync = true;
     const last = this.turns.at(-1);
     if (!last) return this.startedAt;
     return last.hostTime ?? fitTimes(this.turns).at(-1)!;
@@ -101,7 +105,7 @@ export class SolveRecorder {
       startFacelets: toFacelets(this.startState!),
       resynced: this.resynced,
       turns: this.turns.map((t, i) => ({ turn: formatFaceTurn(t.turn), at: times[i] })),
-      splits: this.splits(times),
+      splits: this.finalSplits(times, timeMs),
       timeMs,
       penalty,
     };
@@ -112,6 +116,17 @@ export class SolveRecorder {
   /** ms since the start for each turn, on the computer clock corrected with the cube clock. */
   private times(): number[] {
     return fitTimes(this.turns).map((t) => Math.round(t - this.startedAt));
+  }
+
+  /**
+   * The saved splits. When a resync found the cube solved, the solving turn was never recorded,
+   * so every stage not yet reached (usually PLL) ends at the solve's final time with 0 moves.
+   */
+  private finalSplits(times: number[], finalMs: number): Splits {
+    const splits = this.splits(times);
+    if (!this.solvedByResync) return splits;
+    for (const stage of STAGES) splits[stage] ??= { at: finalMs, moves: 0 };
+    return splits;
   }
 
   private splits(times = this.times()): Splits {

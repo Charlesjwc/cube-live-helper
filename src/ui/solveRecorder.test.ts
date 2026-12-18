@@ -118,6 +118,9 @@ describe('SolveRecorder', () => {
     const fields = recorder.finish(result({ stoppedBy: 'cube', timeMs: 2400 }), SOLVED)!;
     expect(fields.timeMs).toBe(2400);
     expect(fields.resynced).toBe(true);
+    // PLL was never reached by a recorded turn: it ends at the final time with 0 moves.
+    expect(fields.splits!.oll).toEqual({ at: 1100, moves: 7 });
+    expect(fields.splits!.pll).toEqual({ at: 2400, moves: 0 });
     expect(fields.penalty).toEqual(NO_PENALTY);
   });
 
@@ -125,6 +128,14 @@ describe('SolveRecorder', () => {
     const recorder = new SolveRecorder();
     recorder.start(STARTED_AT, true, scrambled);
     expect(recorder.resync(SOLVED)).toBe(STARTED_AT);
+    const fields = recorder.finish(result({ stoppedBy: 'cube', timeMs: 0 }), SOLVED)!;
+    expect(Object.values(fields.splits!)).toEqual(Array(4).fill({ at: 0, moves: 0 }));
+  });
+
+  it('leaves unreached stages null after a resync that does not solve', () => {
+    const { recorder, state } = play(CROSS);
+    recorder.resync(state);
+    expect(recorder.finish(result({}), state)!.splits!.pll).toBeNull();
   });
 
   it('does not record a cube that is solved at the start', () => {
