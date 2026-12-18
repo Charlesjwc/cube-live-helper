@@ -71,17 +71,18 @@ Things to know:
 src/
   core/        Pure cube logic. No React, no Bluetooth. Fully tested.
     cube.ts        Cube state and applying moves
-    moves.ts       Move parsing, wide/slice/rotation handling, inverses
+    moves.ts       Frames (how the cube is held) and the algorithm notation reader: wide,
+                   slice and rotation moves into center-relative turns
+    algorithms.ts  The one algorithm per case (here, not in data/, because core's tests need it)
     stages.ts      Cross / F2L / OLL / PLL detection
-    cases.ts       OLL and PLL case tables, built from the algorithms
-    frame.ts       Working out how the user holds the cube
-    tracker.ts     Following an algorithm turn by turn, mistakes
+    cases.ts       OLL and PLL recognition, AUF and how to hold the cube
+    tracker.ts     Working out the frame, following an algorithm turn by turn, mistakes
     timing.ts      Splits and the cube-clock fit
+    timer.ts, stats.ts  The timer and averages
   device/      Bluetooth: wraps the library, turns its events into our Move type
-  data/        Algorithms (one per case), Dexie database
-  ui/          React components and the Zustand store
+  data/        Dexie database, settings, export
+  ui/          React components and the Zustand stores
 ```
-
 The rule: `core` never imports from the other folders. That keeps the cube logic testable on its
 own, and lets us replace the Bluetooth library or the screen without touching it.
 
@@ -154,7 +155,9 @@ face"), the U turn needed before the algorithm.
   - 2 yellow corners: next to each other with headlights on the side = **U**, next to each other
     without = **T**, diagonal = **L** (bowtie).
 - The AUF is the U turn that puts the feature where the algorithm expects it, for example the
-  Sune's one yellow corner at front-left.
+  Sune's one yellow corner at front-left. It is not written by hand: we try the 4 U turns and
+  keep the one after which the algorithm reaches its goal, so it is always right for the chosen
+  algorithm.
 
 **PLL: headlights, blocks and the odd color out.** We read the 12 side stickers of the top layer:
 on each side, left corner, edge, right corner. On each side we note:
@@ -195,8 +198,11 @@ Algorithms are written from the user's point of view (R = whatever is on their r
 cube reports faces by center color. Yellow is on top during OLL and PLL, so there are only 4 ways
 the cube can be held: green, red, blue or orange in front. We call each one a **frame**.
 
-- **Before the user starts:** we know the case and the AUF from 3.4, so we can say it in colors,
-  for example "hold with red in front, then U, then the algorithm", and show the 3D cube that way.
+- **Before the user starts:** we know the case from 3.4, so we can say it in colors. If we know
+  how they held the cube for their last algorithm, we assume they still do and say "Front: red,
+  then U'". Otherwise we name the front color that needs no U turn ("Front: red"); one always
+  exists, because turning the whole cube and turning U have the same effect on the last layer.
+  The U turns they make before starting are followed live.
 - **Once they start turning:** we translate the expected algorithm into center-color turns for
   each of the 4 frames (and an optional AUF turn at the start). The frames whose translation
   matches the turns so far stay in the running; usually one is left after 1 or 2 turns. From then
@@ -214,9 +220,11 @@ turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
 2. After each turn, we look for the current state on the path. Progress = how far along it is.
 3. If the state is not on the path, it is a **wrong turn**. The undo is the inverse of the turns
    made since the last state on the path (for example "you did R, undo with R'"). Once they are
-   back on the path, guidance continues.
-4. **Wrong case:** if their turns match the start of a *different* case's algorithm in some
-   frame, we say which case that algorithm is for. Guided mode shows it straight away; case-only
+   back on the path, guidance continues. A slice or half turn reported as two turns, in either
+   order, is never called wrong. If the undo grows past 3 turns, the helper stops guiding ("off
+   the algorithm") and picks up again when F2L is solved.
+4. **Wrong case:** if their turns match the first 3 or more steps of a *different* case's
+   algorithm in some frame, we say which case that algorithm is for. Guided mode shows it straight away; case-only
    mode saves it for the review.
 
 ### 3.7 Timing and splits
