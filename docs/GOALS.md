@@ -6,14 +6,5 @@ later; work moves here only once we are actively working towards it.
 **Keep it current:** remove a task when it is finished, and add a task only when we start
 working towards it.
 
-## v0.1 Connection test
-
-A bare page that connects to the i Carry 4, lists each turn and shows a live 3D cube. See
-[Versions](PLAN.md#versions) for the full scope.
-
-- [ ] Set up the app project so it runs locally with one command
-- [ ] Connect to the i Carry 4 and show each turn as it happens
-- [ ] Show a live 3D cube that follows the real cube
-- [ ] Try both Bluetooth libraries and record which is more reliable in PLAN.md
-- [ ] Done when: about 100 turns with none dropped, the 3D cube matches the real cube, and it
-      reconnects after the cube goes to sleep
+No tasks right now. v0.1 (connection test) is finished. The next version, v0.2, is in
+[Versions](PLAN.md#versions); its tasks are added here once we start on it.

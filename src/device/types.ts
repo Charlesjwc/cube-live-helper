@@ -2,17 +2,15 @@ import type { Observable } from 'rxjs';
 import type { FaceTurn } from '../core/cube';
 
 /**
- * Our own event and connection types. Each Bluetooth library has its own, slightly different
- * types; the small "adapter" files (smartcube.ts, gan.ts) translate them into these, so the rest
- * of the app doesn't care which library is in use. That is what lets us swap libraries for the
- * reliability test, and later drop the one we don't keep.
+ * Our own event and connection types. The Bluetooth library has its own, slightly different
+ * types; a small "adapter" file (smartcube.ts) translates them into these, so the rest of the
+ * app doesn't depend on the library. The simulated cube (demo.ts) produces the same types.
  */
 
-export type LibraryId = 'smartcube' | 'gan' | 'demo';
+export type LibraryId = 'smartcube' | 'demo';
 
 export const LIBRARY_NAMES: Record<LibraryId, string> = {
   smartcube: 'smartcube-web-bluetooth 4.1',
-  gan: 'gan-web-bluetooth 3.0.2',
   demo: 'Simulated cube (no Bluetooth)',
 };
 

@@ -41,10 +41,18 @@ function of ours runs for every event.
 - **gan-web-bluetooth** (version 3.0.2, last release August 2024) lists named GAN models, not the
   i Carry 4.
 
-Recommendation: try smartcube-web-bluetooth first in the connection test, since it covers more
-cubes and is maintained, and fall back to gan-web-bluetooth if it is unreliable. The test checks:
-connecting, no missed or late moves over a few hundred turns, sticker state matching after a
-solve, and reconnecting after the cube sleeps.
+**Chosen: smartcube-web-bluetooth** (v0.1 connection test, December 2026). Charles tested both on
+the i Carry 4 with the v0.1 page (about 100 turns, sticker checks, sleep and reconnect) and both
+worked equally well, so the choice was made on other grounds:
+
+- It is maintained; gan-web-bluetooth has had no release since August 2024.
+- It supports other brands (MoYu, QiYi, GoCube, Giiker) through the same call, which v4.0 (other
+  cubes) needs.
+- It is a fork of gan-web-bluetooth with the same event stream, so it is as easy to work with.
+- Its one drawback, not being on npm, is handled by the vendored copy.
+
+gan-web-bluetooth was removed from the app. The library picker on the v0.1 debug page now lists
+smartcube-web-bluetooth (plus the simulated cube with `?demo`).
 
 Things to know:
 - **MAC address.** GAN cubes encrypt their messages with a key made from the cube's Bluetooth
