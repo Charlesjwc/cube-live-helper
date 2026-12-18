@@ -6,6 +6,7 @@ import { holdAdvice } from './cases';
 import { f2lDone } from './stages';
 import {
   OFF_AFTER_UNDO_TURNS,
+  OTHER_CASE_AFTER_TURNS,
   OTHER_CASE_AFTER_STEPS,
   startTracker,
   trackTurn,
@@ -99,8 +100,9 @@ describe('startTracker', () => {
   });
 
   it('exports the agreed constants', () => {
-    expect(OFF_AFTER_UNDO_TURNS).toBe(3);
+    expect(OFF_AFTER_UNDO_TURNS).toBe(5);
     expect(OTHER_CASE_AFTER_STEPS).toBe(3);
+    expect(OTHER_CASE_AFTER_TURNS).toBe(2);
   });
 });
 
@@ -298,18 +300,18 @@ describe('wrong turn and undo', () => {
 });
 
 describe('off', () => {
-  it('goes off after more than 3 undo turns, and a new look starts once F2L is back', () => {
+  it('goes off after more than 5 undo turns, and a new look starts once F2L is back', () => {
     const s = new Session(caseState(sune)).alg('R U');
-    const wrong = our('F R F R');
-    wrong.slice(0, 3).forEach((t) => s.turn(t));
+    const wrong = our('F R F R F R');
+    wrong.slice(0, 5).forEach((t) => s.turn(t));
     expect(s.tracker.kind).toBe('following');
     s.turn(wrong[3]);
     expect(s.tracker).toMatchObject({ kind: 'off', step: 'oll-corners' });
     s.clear();
-    s.turns(invertTurns(wrong).slice(0, 3));
+    s.turns(invertTurns(wrong).slice(0, 5));
     expect(s.tracker.kind).toBe('off');
     expect(s.events).toEqual([]);
-    s.turns(invertTurns(wrong).slice(3));
+    s.turns(invertTurns(wrong).slice(5));
     // Back at the state after R U, which still has F2L broken: still off.
     expect(s.tracker.kind).toBe('off');
     expect(s.events).toEqual([]);
@@ -327,7 +329,7 @@ describe('off', () => {
   it('finishing your own way ends the look reached but not followed', () => {
     const s = new Session(caseState(sune)).alg("R U R' U");
     expect(s.tracker).toMatchObject({ kind: 'following', done: 4 });
-    const wrong = our('F R F R');
+    const wrong = our('F R F R F R');
     s.turns(wrong);
     expect(s.tracker.kind).toBe('off');
     s.clear();
@@ -348,10 +350,10 @@ describe('off', () => {
       applyTurn,
       invertTurns(turnsOf(t, GREEN)).reduce(applyTurn, SOLVED),
     );
-    const s = new Session(start).alg("R U R' U").turns(our('F R F R'));
+    const s = new Session(start).alg("R U R' U").turns(our('F R F R F R'));
     expect(s.tracker.kind).toBe('off');
     s.clear()
-      .turns(invertTurns(our('F R F R')))
+      .turns(invertTurns(our('F R F R F R')))
       .alg("R U2 R'");
     expect(s.events).toEqual([
       { type: 'look-end', reached: true, followed: false, wrongTurns: 1 },
@@ -360,7 +362,7 @@ describe('off', () => {
   });
 
   it('stays off while F2L is broken', () => {
-    const s = new Session(caseState(sune)).alg('R U').turns(our('F R F R'));
+    const s = new Session(caseState(sune)).alg('R U').turns(our('F R F R F R'));
     s.turns(our('R U F'));
     expect(s.tracker.kind).toBe('off');
   });
@@ -749,5 +751,74 @@ describe('functional test fixes', () => {
       expect(following(s).wrong?.undo).toEqual(our("F'"));
       expect(s.tracker.kind).toBe('following');
     });
+  });
+});
+
+describe('helper polish: other case needs 2 or more turns since the last full step', () => {
+  it('Sune, red in front: R U then the slip B is a plain wrong turn', () => {
+    const red = LL_FRAMES[3];
+    expect(red.F).toBe('R');
+    const s = new Session(caseState(sune, red)).alg('R U', red);
+    expect(following(s).wrong).toBeNull();
+    s.alg('B', red);
+    expect(following(s).wrong).not.toBeNull();
+    expect(following(s).wrong?.otherCase).toBeNull();
+  });
+
+  it("Antisune case, Sune's first 3 steps: still names Sune (U is partway, R' is the 2nd turn)", () => {
+    const s = new Session(caseState(antisune)).alg("R U R'");
+    expect(following(s).look.sinceStep).toBe(2);
+    expect(following(s).wrong?.otherCase).toBe(sune);
+  });
+
+  it('a single slip after any number of correct steps never names another case', () => {
+    const faces = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
+    const slips: FaceTurn[] = faces.flatMap((face) =>
+      ([1, 2, 3] as const).map((amount) => ({ face, amount })),
+    );
+    let wrongSeen = 0;
+    for (const a of ALGORITHMS) {
+      for (const frame of LL_FRAMES) {
+        const steps = parseAlg(a.alg, frame).steps;
+        for (let k = 0; k <= Math.min(4, steps.length - 1); k++) {
+          for (const slip of slips) {
+            const s = new Session(caseState(a, frame));
+            steps.slice(0, k).forEach((st) => s.turns(st.turns));
+            s.turn(slip);
+            const t = s.tracker;
+            if ((t.kind === 'ready' || t.kind === 'following') && t.wrong) {
+              wrongSeen++;
+              expect(t.look.sinceStep).toBe(1);
+              expect(t.wrong.otherCase).toBeNull();
+            }
+          }
+        }
+      }
+    }
+    expect(wrongSeen).toBeGreaterThan(5000);
+  });
+
+  it('a partway turn counts towards the 2 turns, a full step resets them', () => {
+    const ua = algorithmFor('pll', 'Ua');
+    const s = new Session(caseState(ua)).turns(our('R2'));
+    expect(following(s).look.sinceStep).toBe(1);
+    s.turns(our('L2'));
+    expect(following(s).look.sinceStep).toBe(0);
+  });
+});
+
+describe("Charles's Ja", () => {
+  it('is the new algorithm, followed cleanly in every hold', () => {
+    const ja = algorithmFor('pll', 'Ja');
+    expect(ja.alg).toBe("R' U L' U2 R U' R' U2 R L");
+    for (const frame of LL_FRAMES) {
+      const s = new Session(caseState(ja, frame)).alg(ja.alg, frame);
+      expect(s.events.find((e) => e.type === 'look-end')).toEqual({
+        type: 'look-end',
+        reached: true,
+        followed: true,
+        wrongTurns: 0,
+      });
+    }
   });
 });

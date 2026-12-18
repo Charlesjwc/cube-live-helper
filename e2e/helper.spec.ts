@@ -61,6 +61,8 @@ test('Sune is named and followed step by step to solved', async ({ page }) => {
   );
   await expect(panel(page).locator('.ll-hold')).toHaveText('Front: green');
   await expect(panel(page).locator('.ll-count')).toHaveText('0 / 7');
+  // Real spaces between the steps, so copying the algorithm reads right.
+  expect(await panel(page).locator('.ll-alg').textContent()).toBe(SUNE);
   await expect(
     panel(page).getByRole('img', { name: 'Top layer, front at the bottom' }),
   ).toBeVisible();
@@ -112,7 +114,9 @@ test('a wrong turn shows the undo, and undoing it clears the warning', async ({ 
   await play(page, `${steps[0]} ${steps[1]}`);
   await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
   await play(page, 'F');
-  await expect(panel(page).locator('.ll-wrong')).toHaveText("Wrong turn: undo with F'");
+  await expect(panel(page).locator('.ll-wrong')).toHaveText(
+    "Wrong turn: undo with F' (yellow on top, green in front)",
+  );
   await play(page, "F'");
   await expect(panel(page).locator('.ll-wrong')).toHaveCount(0);
   await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
@@ -120,16 +124,16 @@ test('a wrong turn shows the undo, and undoing it clears the warning', async ({ 
   await expect(panel(page)).toContainText('Solved');
 });
 
-test('four wrong turns go off the algorithm', async ({ page }) => {
+test('six wrong turns go off the algorithm', async ({ page }) => {
   await open(page, setupFor(SUNE));
   const steps = stepTexts(SUNE);
   await play(page, `${steps[0]} ${steps[1]}`);
-  await play(page, 'F R F R');
+  await play(page, 'F R F R F R');
   await expect(panel(page).locator('.off-line')).toHaveText(
     'Off the algorithm. Finish this step your way; the helper picks up when F2L is solved again.',
   );
   // Undo everything: F2L is back and the helper picks the case up again.
-  await play(page, `R' F' R' F' ${text(invertTurns(reported('R U')))}`);
+  await play(page, `R' F' R' F' R' F' ${text(invertTurns(reported('R U')))}`);
   await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
 });
 
@@ -139,8 +143,9 @@ test("doing Sune's turns on an Antisune names the other case", async ({ page }) 
   const steps = stepTexts(SUNE);
   await play(page, steps.slice(0, 3).join(' '));
   await expect(panel(page).locator('.ll-other')).toContainText(
-    'That is the Sune algorithm; this case is Antisune. Undo with',
+    'That is the OLL 2 of 2: Sune algorithm; this case is OLL 2 of 2: Antisune. Undo with',
   );
+  await expect(panel(page).locator('.ll-other')).toContainText('(yellow on top, green in front)');
 });
 
 test('T perm then the final U turn', async ({ page }) => {

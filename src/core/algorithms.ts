@@ -45,7 +45,7 @@ export const ALGORITHMS: readonly Algorithm[] = [
   a('pll', 'E', 'E', "x' R U' R' D R U R' D' R U R' D R U' R' D' x"),
   a('pll', 'T', 'T', "R U R' U' R' F R2 U' R' U' R U R' F'"),
   a('pll', 'F', 'F', "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"),
-  a('pll', 'Ja', 'Ja', "x R2 F R F' R U2 r' U r U2 x'"),
+  a('pll', 'Ja', 'Ja', "R' U L' U2 R U' R' U2 R L"),
   a('pll', 'Jb', 'Jb', "R U R' F' R U R' U' R' F R2 U' R'"),
   a('pll', 'Ra', 'Ra', "R U' R' U' R U R D R' U' R D' R' U2 R'"),
   a('pll', 'Rb', 'Rb', "R2 F R U R U' R' F' R U2 R' U2 R"),

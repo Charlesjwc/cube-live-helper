@@ -59,7 +59,7 @@ function dateTime(ms: number): string {
 
 /**
  * The last-layer lines of the solve details: "OLL: Line → Sune (1 wrong turn)", "PLL: T (own
- * way)". None for format 1 solves or when there are no looks.
+ * way)", and "(not finished)" for a look whose step was never reached. None for format 1 solves or when there are no looks.
  */
 export function lastLayerLines(solve: SavedSolve): string[] {
   const looks = solve.lastLayer ?? [];
@@ -77,6 +77,7 @@ function lookText(look: SavedLook): string {
   if (look.wrongTurns > 0) {
     text += ` (${look.wrongTurns} wrong ${look.wrongTurns === 1 ? 'turn' : 'turns'})`;
   }
-  if (!look.followed) text += ' (own way)';
+  if (look.endTurn === null) text += ' (not finished)';
+  else if (!look.followed) text += ' (own way)';
   return text;
 }
