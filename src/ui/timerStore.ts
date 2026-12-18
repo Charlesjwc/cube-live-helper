@@ -18,6 +18,10 @@ export interface TimerStore {
   openId: number | null;
   /** The splits of the solve being timed (filled in by D2). */
   liveSplits: Splits | null;
+  /** Why the last scramble couldn't be made; null after a success. */
+  scrambleError: string | null;
+  /** Why the last solve couldn't be saved; null after a success. */
+  saveError: string | null;
 }
 
 export const useTimer = create<TimerStore>(() => ({
@@ -28,4 +32,6 @@ export const useTimer = create<TimerStore>(() => ({
   solves: [],
   openId: null,
   liveSplits: null,
+  scrambleError: null,
+  saveError: null,
 }));

@@ -87,10 +87,14 @@ function TopBar() {
 
 function ScrambleBox() {
   const scramble = useTimer((s) => s.scramble);
+  const scrambleError = useTimer((s) => s.scrambleError);
   const idle = useTimer((s) => s.timer.type === 'idle');
   return (
     <div className="scramble-box">
-      <p className="scramble">{scramble ?? 'Generating scramble…'}</p>
+      <div className="scramble-text">
+        <p className="scramble">{scramble ?? 'Generating scramble…'}</p>
+        {scrambleError && <p className="error-line">{scrambleError}</p>}
+      </div>
       <button disabled={!idle} onClick={() => void makeScramble()}>
         New scramble
       </button>
@@ -101,11 +105,13 @@ function ScrambleBox() {
 function TimerDigits() {
   const timer = useTimer((s) => s.timer);
   const now = useTimer((s) => s.now);
+  const saveError = useTimer((s) => s.saveError);
   const { text, color, call } = display(timer, now);
   return (
     <div className="timer-box">
       <div className={`digits digits-${color}`}>{text}</div>
       <div className="call">{call ?? ' '}</div>
+      {saveError && <p className="error-line">{saveError}</p>}
       {timer.type === 'idle' && (
         <p className="small hint">Hold space, let go to start. Space stops. Esc cancels.</p>
       )}

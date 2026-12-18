@@ -23,7 +23,11 @@ export function startTimerController(): () => void {
     if (typingInTextField(e)) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!e.repeat) send({ type: 'spaceDown', now: performance.now() });
+      if (e.repeat) return;
+      // No solve starts while the scramble is still being made, so every solve has one.
+      const { timer, scramble } = useTimer.getState();
+      if (timer.type === 'idle' && scramble === null) return;
+      send({ type: 'spaceDown', now: performance.now() });
     } else if (e.key === 'Escape' && !e.repeat) {
       send({ type: 'escape', now: performance.now() });
     }
@@ -113,9 +117,11 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
       const next = makeScramble();
       try {
         await addSolve(solve);
+        useTimer.setState({ saveError: null });
         await reloadSolves();
       } catch (err) {
         console.error('Saving the solve failed', err);
+        useTimer.setState({ saveError: `Couldn't save this solve: ${reason(err)}.` });
       }
       await next;
       return;
@@ -134,15 +140,23 @@ export async function makeScramble(): Promise<void> {
   try {
     const scramble = await newScramble();
     // Only the newest request counts, if two overlap.
-    if (request === scrambleRequest) useTimer.setState({ scramble });
+    if (request === scrambleRequest) useTimer.setState({ scramble, scrambleError: null });
   } catch (err) {
-    // Stays on "Generating scramble…"; New scramble tries again.
     console.error('Making a scramble failed', err);
+    if (request === scrambleRequest) {
+      useTimer.setState({
+        scrambleError: `Couldn't make a scramble: ${reason(err)}. Press New scramble to try again.`,
+      });
+    }
   }
 }
 
 async function reloadSolves(): Promise<void> {
-  useTimer.setState({ solves: await listSolves() });
+  try {
+    useTimer.setState({ solves: await listSolves() });
+  } catch (err) {
+    console.error('Loading the solves failed', err);
+  }
 }
 
 export function setInspection(on: boolean): void {
@@ -179,4 +193,9 @@ export function exportSolves(): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function reason(err: unknown): string {
+  const text = err instanceof Error ? err.message : String(err);
+  return text.replace(/\.$/, '');
 }

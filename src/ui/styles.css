@@ -247,8 +247,16 @@ label.inline input {
   gap: 12px;
   align-items: flex-start;
 }
-.scramble {
+.scramble-text {
   flex: 1;
+  min-width: 0;
+}
+.error-line {
+  color: #b42318;
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+.scramble {
   margin: 0;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 24px;

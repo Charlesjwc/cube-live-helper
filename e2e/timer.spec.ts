@@ -110,3 +110,19 @@ test('the Debug page link shows the connection page and Timer comes back', async
   await page.getByRole('link', { name: 'Timer' }).click();
   await expect(page.locator('.digits')).toBeVisible();
 });
+
+test('a failed save shows a red line under the timer', async ({ page }) => {
+  // Make the browser's database refuse to open, as some private windows do.
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new Error('The database is blocked');
+    };
+  });
+  await page.goto('/');
+  await waitForScramble(page);
+  await holdSpace(page, 400);
+  await page.waitForTimeout(300);
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await expect(page.locator('.timer-box .error-line')).toContainText("Couldn't save this solve:");
+});
