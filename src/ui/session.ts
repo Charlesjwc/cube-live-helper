@@ -36,10 +36,21 @@ export type ViewEvent = { type: 'reset'; state: CubeState } | { type: 'turn'; tu
 
 type ViewListener = (e: ViewEvent) => void;
 
+/** Every turn, after it was applied. `state` is null before the starting state is known. */
+export interface TurnEvent {
+  turn: FaceTurn;
+  hostTime: number | null;
+  cubeTime: number | null;
+  state: CubeState | null;
+}
+type TurnListener = (e: TurnEvent) => void;
+
 class CubeSession {
   private conn: CubeConnection | null = null;
   private sub: Subscription | null = null;
   private viewListeners = new Set<ViewListener>();
+  private turnListeners = new Set<TurnListener>();
+  private resyncListeners = new Set<() => void>();
   private userDisconnected = false;
   private lastSerial: number | undefined;
   private lastHostTime: number | null = null;
@@ -58,6 +69,21 @@ class CubeSession {
     const cube = useApp.getState().cube;
     if (cube) listener({ type: 'reset', state: cube });
     return () => this.viewListeners.delete(listener);
+  }
+
+  /** Called for every turn after it is applied. Returns a function that stops listening. */
+  onTurn(listener: TurnListener): () => void {
+    this.turnListeners.add(listener);
+    return () => this.turnListeners.delete(listener);
+  }
+
+  /**
+   * Called when a sticker check, or the check after a reconnect, differs from our state and the
+   * cube's state is taken. Returns a function that stops listening.
+   */
+  onResync(listener: () => void): () => void {
+    this.resyncListeners.add(listener);
+    return () => this.resyncListeners.delete(listener);
   }
 
   setLibrary(library: LibraryId): void {
@@ -208,10 +234,13 @@ class CubeSession {
         counterGaps: stats.counterGaps + gap,
       },
     });
-    if (cube) {
-      this.set({ cube: applyTurn(cube, e.turn) });
+    const after = cube ? applyTurn(cube, e.turn) : null;
+    if (after) {
+      this.set({ cube: after });
       this.emit({ type: 'turn', turn: e.turn });
     }
+    const turnEvent = { turn: e.turn, hostTime: e.hostTime, cubeTime: e.cubeTime, state: after };
+    this.turnListeners.forEach((l) => l(turnEvent));
     // Any reply to an earlier sticker request is now out of date.
     this.pendingCheck = null;
     window.clearTimeout(this.checkTimer);
@@ -239,6 +268,7 @@ class CubeSession {
         this.log('After reconnecting, the cube differs from what we tracked. Using the cube.');
         this.updateStats({ reconnectDiffered: stats.reconnectDiffered + 1 });
         this.setCube(reported, true);
+        this.resyncListeners.forEach((l) => l());
       } else {
         this.log('After reconnecting, the cube matches what we tracked.');
         this.updateStats({ reconnectMatched: stats.reconnectMatched + 1 });
@@ -255,6 +285,7 @@ class CubeSession {
       this.updateStats({ checksFailed: stats.checksFailed + 1 });
       this.log(`Mismatch after turn ${stats.moves}: a turn was missed or misread. Using the cube.`);
       this.setCube(reported, true);
+      this.resyncListeners.forEach((l) => l());
     }
   }
 

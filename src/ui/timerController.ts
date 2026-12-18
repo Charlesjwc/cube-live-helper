@@ -4,6 +4,9 @@ import { exportFileName, exportText } from '../data/export';
 import { saveInspection } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { newScramble } from './scramble';
+import { session } from './session';
+import { SolveRecorder } from './solveRecorder';
+import { useApp } from './store';
 import { useTimer } from './timerStore';
 
 /**
@@ -15,6 +18,8 @@ import { useTimer } from './timerStore';
 /** The scramble, date and inspection setting at the moment the solve started. */
 let started: { scramble: string; date: number; inspection: boolean } | null = null;
 let frame: number | undefined;
+/** Follows the cube during a solve (when connected): splits and the stop on the solving turn. */
+const recorder = new SolveRecorder();
 let scrambleRequest = 0;
 
 /** Start listening to the keyboard. Returns a function that stops it. */
@@ -41,6 +46,14 @@ export function startTimerController(): () => void {
   };
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);
+  const stopTurns = session.onTurn((e) => {
+    if (useTimer.getState().timer.type !== 'running') return;
+    const r = recorder.turn(e);
+    if (!r) return;
+    useTimer.setState({ liveSplits: r.splits });
+    if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
+  });
+  const stopResync = session.onResync(() => recorder.resync());
 
   if (useTimer.getState().scramble === null) void makeScramble();
   void reloadSolves();
@@ -50,6 +63,8 @@ export function startTimerController(): () => void {
   return () => {
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('keyup', onKeyUp, true);
+    stopTurns();
+    stopResync();
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
   };
@@ -94,6 +109,11 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         date: Date.now(),
         inspection: useTimer.getState().inspection,
       };
+      {
+        const { status, cube } = useApp.getState();
+        recorder.start(effect.startedAt, status === 'connected', cube);
+      }
+      useTimer.setState({ liveSplits: null });
       return;
     case 'solveFinished': {
       const { result } = effect;
@@ -111,6 +131,8 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         resynced: false,
         turns: [],
         splits: null,
+        // With the cube followed: its turns, splits, exact time and the space-stop penalty.
+        ...recorder.finish(result, useApp.getState().cube),
       };
       started = null;
       // The shown scramble is used up: start the next one straight away.
@@ -128,6 +150,8 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
     }
     case 'solveCancelled':
       started = null;
+      recorder.stop();
+      useTimer.setState({ liveSplits: null });
       return;
     case 'inspectionStarted':
       return;

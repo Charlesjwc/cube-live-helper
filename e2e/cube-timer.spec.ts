@@ -1,0 +1,77 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Times solves with the simulated cube: live splits, the stop on the solving turn, and the
+// space-stop penalty (+2 one turn away, DNF further).
+
+// The known solve from the stages spec (A), in our model's letters.
+const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
+const SOLUTION = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
+const SOLUTION_TURNS = SOLUTION.split(' ');
+
+const play = (page: Page, alg: string, everyMs: number) =>
+  page.evaluate(([a, ms]) => window.demoCube!.play(a, ms), [alg, everyMs] as const);
+
+async function startTimer(page: Page) {
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('Space');
+  await expect(page.locator('.hint')).toHaveCount(0);
+}
+
+async function stopWithSpace(page: Page) {
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+}
+
+const rows = (page: Page) => page.locator('.solve-list > li');
+
+test('the cube fills in the splits, stops the timer, and sets the space-stop penalty', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+
+  // A full solve, stopped by the cube.
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION, 150);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.hint')).toBeVisible();
+
+  const splitRows = page.locator('.timer-main .splits tbody tr');
+  const totals: number[] = [];
+  const moves: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const cells = splitRows.nth(i).locator('td');
+    totals.push(Number(await cells.nth(2).innerText()));
+    moves.push(Number(await cells.nth(3).innerText()));
+  }
+  expect(moves).toEqual([1, 3, 7, 14]);
+  for (let i = 1; i < 4; i++) expect(totals[i]).toBeGreaterThan(totals[i - 1]);
+  const total = Number(await rows(page).first().locator('.time').innerText());
+  expect(total).toBe(totals[3]);
+
+  // Stopped with space one turn before solved: +2.
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
+  await stopWithSpace(page);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).first().locator('.time')).toHaveText(/\+$/);
+  await play(page, SOLUTION_TURNS.at(-1)!, 20);
+
+  // Two turns before solved: DNF.
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION_TURNS.slice(0, -2).join(' '), 50);
+  await stopWithSpace(page);
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).first().locator('.time')).toHaveText(/^DNF/);
+
+  expect(errors).toEqual([]);
+});

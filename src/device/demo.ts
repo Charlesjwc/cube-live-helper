@@ -1,5 +1,5 @@
 import { Subject } from 'rxjs';
-import { FACES, SOLVED, applyTurn, toFacelets, type FaceTurn } from '../core/cube';
+import { FACES, SOLVED, applyTurn, parseFaceTurn, toFacelets, type FaceTurn } from '../core/cube';
 import type { CubeConnection, CubeEvent } from './types';
 
 /**
@@ -15,6 +15,10 @@ import type { CubeConnection, CubeEvent } from './types';
  * - `skipNextTurn()`: make the next turn without reporting it, like a turn lost over Bluetooth,
  *   so the page should notice a mismatch.
  * - `state()`: the pretend cube's true state.
+ * - `pause()` / `resume()`: stop and restart the random bursts (paused stays paused across
+ *   connects).
+ * - `play(alg, everyMs = 150)`: turn the pretend cube through `alg` (face turns only), reporting
+ *   each written turn as one move, `everyMs` apart. Resolves after the last turn.
  */
 const TURN_EVERY_MS = 500;
 const PAUSE_MS = 3000;
@@ -24,6 +28,7 @@ const MAX_BURST = 15;
 let state = SOLVED;
 let asleepUntil = 0;
 let skipNext = false;
+let paused = false;
 let current: { events: Subject<CubeEvent>; timer: number } | null = null;
 
 function stop(): void {
@@ -53,6 +58,10 @@ export async function connectDemo(): Promise<CubeConnection> {
   let left = randomBurstLength();
 
   const step = () => {
+    if (paused) {
+      session.timer = window.setTimeout(step, TURN_EVERY_MS);
+      return;
+    }
     const turn = randomTurn();
     state = applyTurn(state, turn);
     if (skipNext) skipNext = false;
@@ -89,6 +98,9 @@ declare global {
       sleep: (seconds?: number) => void;
       skipNextTurn: () => void;
       state: () => typeof state;
+      pause: () => void;
+      resume: () => void;
+      play: (alg: string, everyMs?: number) => Promise<void>;
     };
   }
 }
@@ -103,5 +115,26 @@ if (typeof window !== 'undefined') {
       skipNext = true;
     },
     state: () => state,
+    pause: () => {
+      paused = true;
+    },
+    resume: () => {
+      paused = false;
+    },
+    play: async (alg, everyMs = 150) => {
+      const turns = alg
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((text) => {
+          const turn = parseFaceTurn(text);
+          if (!turn) throw new Error(`Not a face turn: ${text}`);
+          return turn;
+        });
+      for (const turn of turns) {
+        await new Promise((r) => setTimeout(r, everyMs));
+        state = applyTurn(state, turn);
+        current?.events.next({ type: 'move', turn, hostTime: performance.now(), cubeTime: null });
+      }
+    },
   };
 }
