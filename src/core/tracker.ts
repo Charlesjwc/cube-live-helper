@@ -148,20 +148,46 @@ function locate(
   const next = skipRotations(steps, done);
   if (
     next < steps.length &&
-    partwayStates(path[next], steps[next]).some((s) => sameState(s, state))
+    partwayStates(path[next], partwayStep(steps, next)).some((s) => sameState(s, state))
   )
     return done;
   return null;
 }
 
-/** Another algorithm whose path from the ready state has `state` after 3 or more steps. */
+const OPPOSITE_FACE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
+
+/**
+ * The step whose partway states are checked. Two neighbouring steps that each turn one face,
+ * opposite faces (such as `U' D` or `F' f`), count as one, so doing them in either order or at
+ * once is never wrong.
+ */
+function partwayStep(steps: AlgStep[], next: number): AlgStep {
+  const a = steps[next];
+  const b = steps[next + 1];
+  if (
+    b &&
+    a.turns.length === 1 &&
+    b.turns.length === 1 &&
+    OPPOSITE_FACE[a.turns[0].face] === b.turns[0].face
+  ) {
+    return { text: `${a.text} ${b.text}`, turns: [...a.turns, ...b.turns] };
+  }
+  return a;
+}
+
+/**
+ * Another algorithm whose path from the ready state has `state` after 3 or more of its turning
+ * steps (rotations don't count).
+ */
 function findOtherCase(algorithm: Algorithm, readyState: CubeState, state: CubeState) {
   for (const other of ALGORITHMS) {
     if (other === algorithm) continue;
     for (const frame of LL_FRAMES) {
-      const { path } = pathOf(other, frame, readyState);
-      for (let i = OTHER_CASE_AFTER_STEPS; i < path.length; i++) {
-        if (sameState(path[i], state)) return other;
+      const { steps, path } = pathOf(other, frame, readyState);
+      let turning = 0;
+      for (let i = 1; i < path.length; i++) {
+        if (steps[i - 1].turns.length > 0) turning++;
+        if (turning >= OTHER_CASE_AFTER_STEPS && sameState(path[i], state)) return other;
       }
     }
   }
@@ -362,11 +388,15 @@ function afterOnPath(t: Following, events: LookEvent[]): Result {
 }
 
 function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Result {
-  // While wrong, F2L done but off the path: you finished some other algorithm.
-  if (t.wrong && f2lDone(after)) {
-    return endUnfollowed(t.algorithm.step, t.look, after, t.lastFrame);
-  }
   const offPath = [...t.look.offPath, turn];
+  // While wrong, F2L done off the path at this step or a later one: you finished some other
+  // algorithm. Not when you only turned U (our D) since the path: that is a wrong U to undo.
+  if (t.wrong && f2lDone(after) && !offPath.every((x) => x.face === 'D')) {
+    const rec = recognize(after);
+    const sameOrLater =
+      rec !== null && (!('name' in rec) || STEP_ORDER[rec.step] >= STEP_ORDER[t.algorithm.step]);
+    if (sameOrLater) return endUnfollowed(t.algorithm.step, t.look, after, t.lastFrame);
+  }
   const look: Look = {
     ...t.look,
     current: after,
