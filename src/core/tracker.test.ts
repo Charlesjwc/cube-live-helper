@@ -674,6 +674,35 @@ describe('functional test fixes', () => {
       expect(following(s).wrong?.undo).toEqual(our("D'"));
     });
 
+    it("Dot after F', then U R R' comes down to a U turn: stays wrong in the same look", () => {
+      const dot = algorithmFor('oll-edges', 'Dot');
+      const steps = parseAlg(dot.alg, GREEN).steps;
+      const s = new Session(caseState(dot));
+      steps.slice(0, 6).forEach((st) => s.turns(st.turns));
+      expect(f2lDone(s.cube)).toBe(true);
+      s.clear().u(1).turns(our("R R'"));
+      expect(s.events).toEqual([]);
+      expect(following(s).wrong?.undo).toEqual(our("D'"));
+      expect(following(s).algorithm).toBe(dot);
+    });
+
+    it('finishing another whole algorithm that lands on an earlier step starts that look', () => {
+      // The reviewer's repro: a T perm look (green), and you do the H OLL algorithm instead.
+      const t = algorithmFor('pll', 'T');
+      const h = algorithmFor('oll-corners', 'H');
+      const s = new Session(caseState(t)).clear().alg(h.alg);
+      // T perm also starts with R U R', so the T look is followed (look-frame) before going wrong.
+      s.events = s.events.filter((e) => e.type !== 'look-frame');
+      expect(s.events[0]).toEqual({
+        type: 'look-end',
+        reached: false,
+        followed: false,
+        wrongTurns: 1,
+      });
+      expect(s.events[1]).toMatchObject({ type: 'look-start', step: 'oll-corners' });
+      expect(s.tracker.kind).toBe('ready');
+    });
+
     it('finishing another algorithm that reaches this step or later still ends the look', () => {
       // From the Sune case: U2 then the whole Antisune (as in the spec): a new look starts.
       const s = new Session(caseState(sune)).u(2).clear().alg(antisune.alg);

@@ -389,13 +389,18 @@ function afterOnPath(t: Following, events: LookEvent[]): Result {
 
 function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Result {
   const offPath = [...t.look.offPath, turn];
-  // While wrong, F2L done off the path at this step or a later one: you finished some other
-  // algorithm. Not when you only turned U (our D) since the path: that is a wrong U to undo.
-  if (t.wrong && f2lDone(after) && !offPath.every((x) => x.face === 'D')) {
+  const undo = simplifyTurns(invertTurns(offPath));
+  // While wrong, F2L done off the path: you may have finished some other algorithm. Not when
+  // the turns since the path come down to your U turns (our D): that is a wrong U to undo.
+  // A short slip (undo of 3 turns or fewer) ends the look only at this step or a later one;
+  // after a longer detour it ends at any step.
+  if (t.wrong && f2lDone(after) && !simplifyTurns(offPath).every((x) => x.face === 'D')) {
     const rec = recognize(after);
     const sameOrLater =
       rec !== null && (!('name' in rec) || STEP_ORDER[rec.step] >= STEP_ORDER[t.algorithm.step]);
-    if (sameOrLater) return endUnfollowed(t.algorithm.step, t.look, after, t.lastFrame);
+    if (undo.length > OFF_AFTER_UNDO_TURNS || sameOrLater) {
+      return endUnfollowed(t.algorithm.step, t.look, after, t.lastFrame);
+    }
   }
   const look: Look = {
     ...t.look,
@@ -403,7 +408,6 @@ function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Resu
     offPath,
     wrongTurns: t.look.wrongTurns + (t.wrong ? 0 : 1),
   };
-  const undo = simplifyTurns(invertTurns(offPath));
   const otherCase = findOtherCase(t.algorithm, t.look.readyState, after);
   if (undo.length > OFF_AFTER_UNDO_TURNS && otherCase === null) {
     return {
