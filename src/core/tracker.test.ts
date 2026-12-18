@@ -554,3 +554,46 @@ describe('undoing back along the path', () => {
     expect(s.tracker).toMatchObject({ kind: 'following', done: 1, wrong: null });
   });
 });
+
+describe('review fixes', () => {
+  it('undoing back to the start returns to ready, so a U turn is an AUF', () => {
+    const s = new Session(caseState(sune)).alg("R R'");
+    expect(s.tracker).toMatchObject({ kind: 'ready', wrong: null });
+    s.clear().u(1);
+    expect(s.tracker).toMatchObject({ kind: 'ready', wrong: null });
+    expect(s.events).toEqual([]);
+    if (s.tracker.kind !== 'ready') return;
+    expect(s.tracker.look.wrongTurns).toBe(0);
+    // And the algorithm can then be started in the hold the advice names.
+    s.alg(sune.alg, s.tracker.advice.frame);
+    expect(s.events.find((e) => e.type === 'look-end')).toEqual({
+      type: 'look-end',
+      reached: true,
+      followed: true,
+      wrongTurns: 0,
+    });
+  });
+
+  it('a wrong U turn with F2L done is a wrong turn to undo, not the end of the look', () => {
+    // Sune: after R U R' F2L is done; U' instead of U.
+    const s = new Session(caseState(sune)).alg("R U R'").clear();
+    s.alg("U'");
+    expect(following(s).wrong?.undo).toEqual(our('D'));
+    expect(s.events).toEqual([]);
+    s.alg('U U');
+    expect(following(s)).toMatchObject({ done: 4, wrong: null });
+    s.alg("R U2 R'");
+    expect(s.events.find((e) => e.type === 'look-end')).toEqual({
+      type: 'look-end',
+      reached: true,
+      followed: true,
+      wrongTurns: 1,
+    });
+  });
+
+  it('while wrong in following, state is the cube state now', () => {
+    const s = new Session(caseState(sune)).alg('R U').turns(our('F'));
+    expect(sameState(following(s).state, s.cube)).toBe(true);
+    expect(sameState(following(s).look.current, s.cube)).toBe(true);
+  });
+});

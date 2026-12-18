@@ -310,6 +310,22 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): Result {
     .map((frame) => ({ frame, done: locate(t.algorithm, frame, t.look.readyState, t.done, after) }))
     .filter((x) => x.done !== null);
   if (located.length === 0) return wrongTurn(t, turn, after);
+  // Undone back to the start: you are ready again (so a U turn now is an AUF).
+  if (sameState(after, t.look.readyState)) {
+    return {
+      tracker: {
+        kind: 'ready',
+        state: t.look.readyState,
+        rec: t.rec,
+        algorithm: t.algorithm,
+        advice: holdAdvice(t.look.readyState, t.algorithm, t.lastFrame),
+        wrong: null,
+        look: { ...t.look, current: after, offPath: [] },
+        lastFrame: t.lastFrame,
+      },
+      events: [],
+    };
+  }
   const frames = located.map((x) => x.frame);
   const next: Following = {
     ...t,
@@ -346,10 +362,9 @@ function afterOnPath(t: Following, events: LookEvent[]): Result {
 }
 
 function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Result {
-  // F2L done but off the path: you finished some other algorithm.
-  if (f2lDone(after)) {
-    const look = { ...t.look, wrongTurns: t.look.wrongTurns + (t.wrong ? 0 : 1) };
-    return endUnfollowed(t.algorithm.step, look, after, t.lastFrame);
+  // While wrong, F2L done but off the path: you finished some other algorithm.
+  if (t.wrong && f2lDone(after)) {
+    return endUnfollowed(t.algorithm.step, t.look, after, t.lastFrame);
   }
   const offPath = [...t.look.offPath, turn];
   const look: Look = {
@@ -366,5 +381,7 @@ function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Resu
       events: [],
     };
   }
-  return { tracker: { ...t, wrong: { undo, otherCase }, look }, events: [] };
+  const wrong = { undo, otherCase };
+  if (t.kind === 'following') return { tracker: { ...t, state: after, wrong, look }, events: [] };
+  return { tracker: { ...t, wrong, look }, events: [] };
 }
