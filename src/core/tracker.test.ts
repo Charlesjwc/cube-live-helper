@@ -100,7 +100,7 @@ describe('startTracker', () => {
   });
 
   it('exports the agreed constants', () => {
-    expect(OFF_AFTER_UNDO_TURNS).toBe(5);
+    expect(OFF_AFTER_UNDO_TURNS).toBe(8);
     expect(OTHER_CASE_AFTER_STEPS).toBe(3);
     expect(OTHER_CASE_AFTER_TURNS).toBe(2);
   });
@@ -300,18 +300,18 @@ describe('wrong turn and undo', () => {
 });
 
 describe('off', () => {
-  it('goes off after more than 5 undo turns, and a new look starts once F2L is back', () => {
+  it('goes off after more than 8 undo turns, and a new look starts once F2L is back', () => {
     const s = new Session(caseState(sune)).alg('R U');
-    const wrong = our('F R F R F R');
-    wrong.slice(0, 5).forEach((t) => s.turn(t));
+    const wrong = our('F R F R F R F R F');
+    wrong.slice(0, 8).forEach((t) => s.turn(t));
     expect(s.tracker.kind).toBe('following');
-    s.turn(wrong[3]);
+    s.turn(wrong[8]);
     expect(s.tracker).toMatchObject({ kind: 'off', step: 'oll-corners' });
     s.clear();
-    s.turns(invertTurns(wrong).slice(0, 5));
+    s.turns(invertTurns(wrong).slice(0, 8));
     expect(s.tracker.kind).toBe('off');
     expect(s.events).toEqual([]);
-    s.turns(invertTurns(wrong).slice(5));
+    s.turns(invertTurns(wrong).slice(8));
     // Back at the state after R U, which still has F2L broken: still off.
     expect(s.tracker.kind).toBe('off');
     expect(s.events).toEqual([]);
@@ -329,7 +329,7 @@ describe('off', () => {
   it('finishing your own way ends the look reached but not followed', () => {
     const s = new Session(caseState(sune)).alg("R U R' U");
     expect(s.tracker).toMatchObject({ kind: 'following', done: 4 });
-    const wrong = our('F R F R F R');
+    const wrong = our('F R F R F R F R F');
     s.turns(wrong);
     expect(s.tracker.kind).toBe('off');
     s.clear();
@@ -350,10 +350,10 @@ describe('off', () => {
       applyTurn,
       invertTurns(turnsOf(t, GREEN)).reduce(applyTurn, SOLVED),
     );
-    const s = new Session(start).alg("R U R' U").turns(our('F R F R F R'));
+    const s = new Session(start).alg("R U R' U").turns(our('F R F R F R F R F'));
     expect(s.tracker.kind).toBe('off');
     s.clear()
-      .turns(invertTurns(our('F R F R F R')))
+      .turns(invertTurns(our('F R F R F R F R F')))
       .alg("R U2 R'");
     expect(s.events).toEqual([
       { type: 'look-end', reached: true, followed: false, wrongTurns: 1 },
@@ -362,7 +362,7 @@ describe('off', () => {
   });
 
   it('stays off while F2L is broken', () => {
-    const s = new Session(caseState(sune)).alg('R U').turns(our('F R F R F R'));
+    const s = new Session(caseState(sune)).alg('R U').turns(our('F R F R F R F R F'));
     s.turns(our('R U F'));
     expect(s.tracker.kind).toBe('off');
   });
@@ -391,12 +391,17 @@ describe('another case', () => {
   });
 
   it('stays guiding however long the undo list is while the other case fits', () => {
-    const s = new Session(caseState(sune)).u(2);
-    s.alg("R U2 R' U' R U'");
-    if (s.tracker.kind !== 'following' && s.tracker.kind !== 'ready')
-      throw new Error(s.tracker.kind);
-    expect(s.tracker.wrong?.otherCase).toBe(antisune);
-    expect(s.tracker.wrong!.undo.length).toBeGreaterThan(OFF_AFTER_UNDO_TURNS);
+    // Sune case, U, then the H algorithm: the undo list grows past the limit while H still fits.
+    const h = algorithmFor('oll-corners', 'H');
+    const s = new Session(caseState(sune)).u(1);
+    let longest = 0;
+    for (const step of parseAlg(h.alg, GREEN).steps) {
+      s.turns(step.turns);
+      const t = s.tracker;
+      if (t.kind !== 'following' && t.kind !== 'ready') break;
+      if (t.wrong?.otherCase === h) longest = Math.max(longest, t.wrong.undo.length);
+    }
+    expect(longest).toBeGreaterThan(OFF_AFTER_UNDO_TURNS);
   });
 
   it('doing all of another case ends the look and starts the next one', () => {
@@ -689,10 +694,11 @@ describe('functional test fixes', () => {
     });
 
     it('finishing another whole algorithm that lands on an earlier step starts that look', () => {
-      // The reviewer's repro: a T perm look (green), and you do the H OLL algorithm instead.
+      // The reviewer's repro: a T perm look (green, after a U), and you do the H OLL algorithm
+      // instead; the detour is longer than OFF_AFTER_UNDO_TURNS.
       const t = algorithmFor('pll', 'T');
       const h = algorithmFor('oll-corners', 'H');
-      const s = new Session(caseState(t)).clear().alg(h.alg);
+      const s = new Session(caseState(t)).u(1).clear().alg(h.alg);
       // T perm also starts with R U R', so the T look is followed (look-frame) before going wrong.
       s.events = s.events.filter((e) => e.type !== 'look-frame');
       expect(s.events[0]).toEqual({

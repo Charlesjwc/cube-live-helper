@@ -17,7 +17,7 @@ import { finalAuf, holdAdvice, preAuf, recognize, type Auf, type Recognition } f
 import { f2lDone } from './stages';
 
 /** More undo turns than this, with no other case in sight, and the helper stops guiding. */
-export const OFF_AFTER_UNDO_TURNS = 5;
+export const OFF_AFTER_UNDO_TURNS = 8;
 /** Another case's algorithm is named once this many of its steps are done. */
 export const OTHER_CASE_AFTER_STEPS = 3;
 /** ...and only after this many of your turns since the last full step of your own path. */

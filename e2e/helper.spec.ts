@@ -124,16 +124,16 @@ test('a wrong turn shows the undo, and undoing it clears the warning', async ({ 
   await expect(panel(page)).toContainText('Solved');
 });
 
-test('six wrong turns go off the algorithm', async ({ page }) => {
+test('nine wrong turns go off the algorithm', async ({ page }) => {
   await open(page, setupFor(SUNE));
   const steps = stepTexts(SUNE);
   await play(page, `${steps[0]} ${steps[1]}`);
-  await play(page, 'F R F R F R');
+  await play(page, 'F R F R F R F R F');
   await expect(panel(page).locator('.off-line')).toHaveText(
     'Off the algorithm. Finish this step your way; the helper picks up when F2L is solved again.',
   );
   // Undo everything: F2L is back and the helper picks the case up again.
-  await play(page, `R' F' R' F' R' F' ${text(invertTurns(reported('R U')))}`);
+  await play(page, `F' R' F' R' F' R' F' R' F' ${text(invertTurns(reported('R U')))}`);
   await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
 });
 

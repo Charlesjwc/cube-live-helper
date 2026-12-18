@@ -126,6 +126,8 @@ finishes without wrong cases or lost turns.
 - Inspection: make the 8 s and 12 s warnings bigger, so they can be read out of the corner of
   the eye; during the +2 window (15 to 17 s) keep counting instead of hiding the count; show
   nothing after a DNF.
+- To consider: when the user's turns match several algorithms, say which ones they may be
+  doing (for example Dot and Line start the same), narrowing down as they go.
 
 *Done when:* to be defined before work on v2.0 starts.
 
