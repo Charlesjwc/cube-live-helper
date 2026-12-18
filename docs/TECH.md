@@ -223,7 +223,8 @@ turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
 - **Timer:** hold space, release to start (csTimer style), optional 15-second inspection. The
   timer stops on the move that solves the cube, or on space.
 - **Penalties:** WCA rules. Inspection over 15 s gives +2, over 17 s DNF. Stopping with space when
-  the cube is one face turn from solved gives +2, further gives DNF (the cube tells us exactly).
+  the cube is one face turn from solved gives +2, further gives DNF (the cube tells us exactly). Penalties add up as in WCA: two +2s make +4, and
+  DNF beats any +2s.
 - **Splits:** each stage-done moment from 3.3 is the timestamp of the move that completed it.
 - **Accurate times:** we record each move's time on both the cube clock and the computer clock and
   correct the drift with the straight-line fit from 1.1.
