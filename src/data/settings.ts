@@ -21,3 +21,25 @@ export function saveInspection(on: boolean): void {
     // be remembered.
   }
 }
+
+/**
+ * The Helper switch (show the last-layer panel), kept the same way. A missing or unreadable
+ * value means on.
+ */
+const HELPER_KEY = 'cube-live-helper.helper';
+
+export function loadHelper(): boolean {
+  try {
+    return localStorage.getItem(HELPER_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function saveHelper(on: boolean): void {
+  try {
+    localStorage.setItem(HELPER_KEY, on ? 'on' : 'off');
+  } catch {
+    // Storage blocked: the setting just won't be remembered.
+  }
+}

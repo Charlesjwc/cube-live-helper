@@ -20,6 +20,8 @@ import type { CubeConnection, CubeEvent } from './types';
  * - `play(alg, everyMs = 150)`: turn the pretend cube through `alg` (face turns only), reporting
  *   each written turn as one move, `everyMs` apart (`skipNextTurn` applies here too). Resolves
  *   after the last turn.
+ * - `setup(turns)`: apply face turns to the pretend cube without reporting them, to set up a
+ *   position (for example a last-layer case). The page reads it at its next sticker check.
  */
 const TURN_EVERY_MS = 500;
 const PAUSE_MS = 3000;
@@ -102,6 +104,7 @@ declare global {
       pause: () => void;
       resume: () => void;
       play: (alg: string, everyMs?: number) => Promise<void>;
+      setup: (turns: string) => void;
     };
   }
 }
@@ -123,14 +126,7 @@ if (typeof window !== 'undefined') {
       paused = false;
     },
     play: async (alg, everyMs = 150) => {
-      const turns = alg
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((text) => {
-          const turn = parseFaceTurn(text);
-          if (!turn) throw new Error(`Not a face turn: ${text}`);
-          return turn;
-        });
+      const turns = faceTurns(alg);
       for (const turn of turns) {
         await new Promise((r) => setTimeout(r, everyMs));
         state = applyTurn(state, turn);
@@ -139,5 +135,19 @@ if (typeof window !== 'undefined') {
           current?.events.next({ type: 'move', turn, hostTime: performance.now(), cubeTime: null });
       }
     },
+    setup: (alg) => {
+      state = faceTurns(alg).reduce(applyTurn, state);
+    },
   };
+}
+
+function faceTurns(alg: string): FaceTurn[] {
+  return alg
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((text) => {
+      const turn = parseFaceTurn(text);
+      if (!turn) throw new Error(`Not a face turn: ${text}`);
+      return turn;
+    });
 }

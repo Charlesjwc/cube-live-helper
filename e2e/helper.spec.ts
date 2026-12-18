@@ -1,0 +1,211 @@
+import { expect, test, type Page } from '@playwright/test';
+import { algorithmFor } from '../src/core/algorithms';
+import { formatFaceTurn, type FaceTurn } from '../src/core/cube';
+import { LL_FRAMES, invertTurns, parseAlg } from '../src/core/moves';
+
+// The last-layer panel with the simulated cube (/?demo). Each test sets the pretend cube up as
+// a last-layer case before connecting, so the first sticker read gives the case.
+
+const GREEN = LL_FRAMES[0];
+const text = (turns: FaceTurn[]) => turns.map(formatFaceTurn).join(' ');
+/** The face turns the cube reports for an algorithm held with green in front. */
+const reported = (alg: string) => parseAlg(alg, GREEN).steps.flatMap((s) => s.turns);
+/** Each written step's reported turns, as text. */
+const stepTexts = (alg: string) => parseAlg(alg, GREEN).steps.map((s) => text(s.turns));
+/** Turns that make the case an algorithm solves, from solved (green in front). */
+const setupFor = (alg: string) => text(invertTurns(reported(alg)));
+
+const SUNE = algorithmFor('oll-corners', 'Sune').alg;
+const ANTISUNE = algorithmFor('oll-corners', 'Antisune').alg;
+const T_PERM = algorithmFor('pll', 'T').alg;
+
+const panel = (page: Page) => page.locator('.last-layer');
+
+async function open(page: Page, setup: string) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    // A missing file is reported by its URL below instead. Two are known and not the
+    // helper's: the browser's own favicon.ico request, and cubing.js's scramble worker, which
+    // the dev server can't serve from its dependency cache (cubing.js then makes the scramble
+    // without the worker).
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
+      errors.push(m.text());
+    }
+  });
+  page.on('response', (r) => {
+    const known = r.url().endsWith('/favicon.ico') || r.url().endsWith('/search-worker-entry.js');
+    if (r.status() >= 400 && !known) {
+      errors.push(`${r.status()} ${r.url()}`);
+    }
+  });
+  await page.goto('/?demo');
+  await page.evaluate((s) => {
+    window.demoCube!.pause();
+    window.demoCube!.setup(s);
+  }, setup);
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  return errors;
+}
+
+const play = (page: Page, alg: string, everyMs = 60) =>
+  page.evaluate(([a, ms]) => window.demoCube!.play(a, ms), [alg, everyMs] as const);
+
+test('Sune is named and followed step by step to solved', async ({ page }) => {
+  const errors = await open(page, setupFor(SUNE));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+  await expect(panel(page).locator('.ll-why')).toHaveText(
+    'One yellow corner; the front-right yellow faces you: Sune',
+  );
+  await expect(panel(page).locator('.ll-hold')).toHaveText('Front: green');
+  await expect(panel(page).locator('.ll-count')).toHaveText('0 / 7');
+  await expect(
+    panel(page).getByRole('img', { name: 'Top layer, front at the bottom' }),
+  ).toBeVisible();
+  const written = SUNE.split(' ');
+  const steps = stepTexts(SUNE);
+  for (let i = 0; i < steps.length; i++) {
+    await play(page, steps[i]);
+    if (i < steps.length - 1) {
+      await expect(panel(page).locator('.ll-count')).toHaveText(`${i + 1} / 7`);
+      await expect(panel(page).locator('.step-next')).toHaveText(written[i + 1]);
+      await expect(panel(page).locator('.step-done')).toHaveCount(i + 1);
+    }
+  }
+  await expect(panel(page)).toContainText('Solved');
+  expect(errors).toEqual([]);
+});
+
+test('the top picture shows the case: one yellow corner on top for Sune', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  const view = panel(page).locator('svg.top-view');
+  // 9 top + 12 side stickers.
+  await expect(view.locator('[data-sticker]')).toHaveCount(21);
+  // Sune: all 4 top edges and the center yellow, 1 corner yellow.
+  await expect(view.locator('[data-sticker^="t"][data-color="D"]')).toHaveCount(6);
+  // The other 3 corners show yellow on the sides.
+  await expect(view.locator('[data-sticker]:not([data-sticker^="t"])[data-color="D"]')).toHaveCount(
+    3,
+  );
+  // Yellow-up corner at the front-left of the picture (the Sune hold).
+  await expect(view.locator('[data-sticker="t6"]')).toHaveAttribute('data-color', 'D');
+});
+
+test('a U turn before starting changes the advised front', async ({ page }) => {
+  // Sune with an extra U turn: the panel names a front that needs no U turn.
+  await open(page, `${setupFor(SUNE)} D`);
+  const hold = panel(page).locator('.ll-hold');
+  await expect(hold).toHaveText(/^Front: \w+$/);
+  const before = await hold.innerText();
+  await play(page, 'D');
+  await expect(hold).not.toHaveText(before);
+  await expect(hold).toHaveText(/^Front: \w+$/);
+  await expect(panel(page).locator('.ll-wrong')).toHaveCount(0);
+  await expect(panel(page).locator('.ll-count')).toHaveText('0 / 7');
+});
+
+test('a wrong turn shows the undo, and undoing it clears the warning', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  const steps = stepTexts(SUNE);
+  await play(page, `${steps[0]} ${steps[1]}`);
+  await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
+  await play(page, 'F');
+  await expect(panel(page).locator('.ll-wrong')).toHaveText("Wrong turn: undo with F'");
+  await play(page, "F'");
+  await expect(panel(page).locator('.ll-wrong')).toHaveCount(0);
+  await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
+  await play(page, steps.slice(2).join(' '));
+  await expect(panel(page)).toContainText('Solved');
+});
+
+test('four wrong turns go off the algorithm', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  const steps = stepTexts(SUNE);
+  await play(page, `${steps[0]} ${steps[1]}`);
+  await play(page, 'F R F R');
+  await expect(panel(page).locator('.off-line')).toHaveText(
+    'Off the algorithm. Finish this step your way; the helper picks up when F2L is solved again.',
+  );
+  // Undo everything: F2L is back and the helper picks the case up again.
+  await play(page, `R' F' R' F' ${text(invertTurns(reported('R U')))}`);
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+});
+
+test("doing Sune's turns on an Antisune names the other case", async ({ page }) => {
+  await open(page, setupFor(ANTISUNE));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Antisune');
+  const steps = stepTexts(SUNE);
+  await play(page, steps.slice(0, 3).join(' '));
+  await expect(panel(page).locator('.ll-other')).toContainText(
+    'That is the Sune algorithm; this case is Antisune. Undo with',
+  );
+});
+
+test('T perm then the final U turn', async ({ page }) => {
+  // A U turn after the T perm is left: the cube is one U from solved after it.
+  await open(page, `D ${setupFor(T_PERM)}`);
+  await expect(panel(page).locator('.ll-heading')).toHaveText('PLL: T');
+  await expect(panel(page).locator('.ll-hold')).toHaveText('Front: green');
+  await expect(panel(page).locator('.ll-count')).toHaveText('0 / 14');
+  await play(page, text(reported(T_PERM)), 40);
+  await expect(panel(page).locator('.ll-done')).toHaveText("Last layer done: finish with U'");
+  await play(page, "D'");
+  await expect(panel(page).locator('.ll-done')).toHaveText('Solved');
+});
+
+test('a full last layer: Line, Sune, T perm', async ({ page }) => {
+  const line = algorithmFor('oll-edges', 'Line').alg;
+  const all = `${line} ${SUNE} ${T_PERM}`;
+  await open(page, setupFor(all));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 1 of 2: Line');
+  await play(page, text(reported(line)));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+  // The hold is now known from Line, so the hold line keeps green.
+  await expect(panel(page).locator('.ll-hold')).toHaveText('Front: green');
+  await play(page, text(reported(SUNE)));
+  await expect(panel(page).locator('.ll-heading')).toHaveText('PLL: T');
+  await play(page, text(reported(T_PERM)), 40);
+  await expect(panel(page).locator('.ll-done')).toHaveText('Solved');
+});
+
+test('the Helper switch hides the panel and is remembered', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  const sw = page.getByRole('checkbox', { name: 'Helper' });
+  await expect(sw).toBeChecked();
+  await expect(panel(page)).toBeVisible();
+  await sw.uncheck();
+  await expect(panel(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Helper' })).not.toBeChecked();
+  await expect(panel(page)).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Helper' }).check();
+  await expect(panel(page)).toBeVisible();
+});
+
+test('the tracker keeps running while the panel is hidden', async ({ page }) => {
+  await open(page, setupFor(SUNE));
+  await page.getByRole('checkbox', { name: 'Helper' }).uncheck();
+  const steps = stepTexts(SUNE);
+  await play(page, steps.slice(0, 3).join(' '));
+  await page.getByRole('checkbox', { name: 'Helper' }).check();
+  await expect(panel(page).locator('.ll-count')).toHaveText('3 / 7');
+});
+
+test('a scrambled cube waits for F2L', async ({ page }) => {
+  const errors = await open(
+    page,
+    "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2",
+  );
+  await expect(panel(page)).toContainText('Waiting for F2L');
+  await expect(panel(page).locator('.ll-heading')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a solved cube says solved, and a turn away from F2L waits', async ({ page }) => {
+  await open(page, '');
+  await expect(panel(page)).toContainText('Solved');
+  await play(page, 'R');
+  await expect(panel(page)).toContainText('Waiting for F2L');
+});

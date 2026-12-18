@@ -476,3 +476,64 @@ button.selected:hover:not(:disabled) {
   cursor: help;
   vertical-align: middle;
 }
+
+/* ---- Last-layer panel ---- */
+.last-layer h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.last-layer .grey {
+  color: #777;
+  margin: 4px 0;
+}
+.ll-heading {
+  margin: 0;
+  font-size: 18px;
+}
+.ll-why {
+  font-size: 13px;
+}
+.ll-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+.top-view {
+  flex: none;
+}
+.ll-hold {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.ll-alg {
+  margin: 0 0 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.ll-alg span {
+  margin-right: 0.5em;
+}
+.ll-alg .step-done {
+  color: #aaa;
+}
+.ll-alg .step-next {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.ll-count {
+  margin: 0;
+  color: #555;
+}
+.ll-wrong {
+  color: #b42318;
+  font-weight: 600;
+}
+.ll-other {
+  color: #9a6700;
+  font-weight: 600;
+}
+.ll-done {
+  font-weight: 600;
+}

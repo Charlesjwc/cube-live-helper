@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadInspection, saveInspection } from './settings';
+import { loadHelper, loadInspection, saveHelper, saveInspection } from './settings';
 
 describe('inspection setting', () => {
   beforeEach(() => {
@@ -35,5 +35,53 @@ describe('inspection setting', () => {
       },
     });
     expect(loadInspection()).toBe(false);
+  });
+});
+
+describe('helper setting', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+  });
+
+  it('is on by default', () => {
+    expect(loadHelper()).toBe(true);
+  });
+
+  it('loads off after saving off, and on after saving on', () => {
+    saveHelper(false);
+    expect(loadHelper()).toBe(false);
+    expect(localStorage.getItem('cube-live-helper.helper')).toBe('off');
+    saveHelper(true);
+    expect(loadHelper()).toBe(true);
+    expect(localStorage.getItem('cube-live-helper.helper')).toBe('on');
+  });
+
+  it('loads a junk value as on', () => {
+    localStorage.setItem('cube-live-helper.helper', 'maybe');
+    expect(loadHelper()).toBe(true);
+  });
+
+  it('does not touch the inspection setting', () => {
+    saveHelper(false);
+    expect(loadInspection()).toBe(false);
+    saveInspection(true);
+    expect(loadHelper()).toBe(false);
+  });
+
+  it('is on when storage cannot be read, and saving does not throw', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    expect(loadHelper()).toBe(true);
+    expect(() => saveHelper(false)).not.toThrow();
   });
 });
