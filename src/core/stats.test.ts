@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, best, effectiveMs } from './stats';
+import { averageOf, best, effectiveMs, splitMeans } from './stats';
 import { NO_PENALTY } from './timer';
 
 const ok = (s: number) => ({ timeMs: s * 1000, penalty: NO_PENALTY });
@@ -43,5 +43,88 @@ describe('stats', () => {
     const list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((s) => ok(s + 10));
     // Drop 11 and 22; the rest (12..21) average 16.5.
     expect(averageOf(list, 12)).toBe(16500);
+  });
+});
+
+describe('splitMeans', () => {
+  const split = (at: number, moves: number) => ({ at, moves });
+  // Stage times 2, 8, 3, 2 s; 40 moves.
+  const full = {
+    cross: split(2000, 8),
+    f2l: split(10000, 20),
+    oll: split(13000, 7),
+    pll: split(15000, 5),
+  };
+  const withSplits = (s: number, splits: typeof full | null, extra = {}) => ({
+    ...ok(s),
+    splits,
+    ...extra,
+  });
+
+  it('averages time, stage times and moves', () => {
+    const solves = [
+      withSplits(15, full),
+      // Stage times 4, 10, 0 (skip), 6 s; 44 moves.
+      withSplits(20, {
+        cross: split(4000, 10),
+        f2l: split(14000, 24),
+        oll: split(14000, 0),
+        pll: split(20000, 10),
+      }),
+    ];
+    expect(splitMeans(solves)).toEqual({
+      time: 17500,
+      cross: 3000,
+      f2l: 9000,
+      oll: 1500,
+      pll: 4000,
+      moves: 42,
+    });
+  });
+
+  it('leaves out DNFs everywhere and solves without the cube from the splits', () => {
+    const solves = [
+      withSplits(15, full),
+      withSplits(5, full, { penalty: { plus2s: 0, dnf: true } }),
+      withSplits(25, null),
+    ];
+    expect(splitMeans(solves)).toEqual({
+      time: 20000,
+      cross: 2000,
+      f2l: 8000,
+      oll: 3000,
+      pll: 2000,
+      moves: 40,
+    });
+  });
+
+  it('adds 2 s to the time for a +2', () => {
+    expect(splitMeans([withSplits(15, full, { penalty: { plus2s: 1, dnf: false } })]).time).toBe(
+      17000,
+    );
+  });
+
+  it('leaves a stage never reached out of that column only, and moves out', () => {
+    const partial = { ...full, oll: null, pll: null };
+    const m = splitMeans([withSplits(15, full), withSplits(20, partial as never)]);
+    expect(m.cross).toBe(2000);
+    expect(m.oll).toBe(3000);
+    expect(m.moves).toBe(40);
+  });
+
+  it('uses only the newest n', () => {
+    const list = [withSplits(10, null), withSplits(20, null), withSplits(90, null)];
+    expect(splitMeans(list, 2).time).toBe(15000);
+  });
+
+  it('gives all nulls for an empty list', () => {
+    expect(splitMeans([])).toEqual({
+      time: null,
+      cross: null,
+      f2l: null,
+      oll: null,
+      pll: null,
+      moves: null,
+    });
   });
 });
