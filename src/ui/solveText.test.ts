@@ -132,7 +132,7 @@ describe('lastLayerLines', () => {
         withLooks([
           look('oll-edges', 'Line'),
           look('oll-corners', 'U', { wrongTurns: 1 }),
-          look('pll', 'T', { followed: false, endTurn: null }),
+          look('pll', 'T', { followed: false }),
         ]),
       ),
     ).toEqual(['OLL: Line → U (headlights) (1 wrong turn)', 'PLL: T (own way)']);
@@ -155,5 +155,54 @@ describe('lastLayerLines', () => {
 
   it('shows only PLL when OLL was skipped, and a case name it does not know as is', () => {
     expect(lastLayerLines(withLooks([look('pll', 'Zz')]))).toEqual(['PLL: Zz']);
+  });
+});
+
+describe('not finished looks', () => {
+  const base = {
+    format: 2 as const,
+    date: 0,
+    scramble: '',
+    inspection: false,
+    inspectionMs: null,
+    penalty: NO_PENALTY,
+    timeMs: 1,
+    stoppedBy: 'space' as const,
+    cubeConnected: true,
+    startFacelets: null,
+    resynced: false,
+    turns: [],
+    splits: null,
+  };
+  const look = (extra: Partial<SavedLook>): SavedLook => ({
+    step: 'pll',
+    name: 'T',
+    front: 'green',
+    startTurn: 0,
+    endTurn: 5,
+    wrongTurns: 0,
+    followed: true,
+    ...extra,
+  });
+
+  it('says "(not finished)" for a look with endTurn null, instead of "(own way)"', () => {
+    expect(
+      lastLayerLines({ ...base, lastLayer: [look({ endTurn: null, followed: false })] }),
+    ).toEqual(['PLL: T (not finished)']);
+  });
+
+  it('keeps the wrong turns before "(not finished)"', () => {
+    expect(
+      lastLayerLines({
+        ...base,
+        lastLayer: [look({ endTurn: null, followed: false, wrongTurns: 2 })],
+      }),
+    ).toEqual(['PLL: T (2 wrong turns) (not finished)']);
+  });
+
+  it('still says "(own way)" for a reached look not followed', () => {
+    expect(lastLayerLines({ ...base, lastLayer: [look({ followed: false })] })).toEqual([
+      'PLL: T (own way)',
+    ]);
   });
 });

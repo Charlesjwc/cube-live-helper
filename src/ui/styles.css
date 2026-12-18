@@ -511,9 +511,8 @@ button.selected:hover:not(:disabled) {
   font-family: ui-monospace, monospace;
   font-size: 18px;
   line-height: 1.6;
-}
-.ll-alg span {
-  margin-right: 0.5em;
+  /* Steps are separated by real spaces; word-spacing keeps the earlier look. */
+  word-spacing: 0.2em;
 }
 .ll-alg .step-done {
   color: #aaa;

@@ -1,4 +1,5 @@
-import type { Step } from '../core/algorithms';
+import { Fragment } from 'react';
+import type { Algorithm, Step } from '../core/algorithms';
 import { lastLayerSides, lastLayerTop, type Auf } from '../core/cases';
 import type { CubeState, Face, FaceTurn } from '../core/cube';
 import { COLOR_NAMES, parseAlg, userTurnText, type Frame } from '../core/moves';
@@ -28,6 +29,13 @@ const AUF_TEXT: Record<Auf, string> = { 0: '', 1: 'U', 2: 'U2', 3: "U'" };
 
 const undoText = (undo: FaceTurn[], frame: Frame) =>
   undo.map((t) => userTurnText(t, frame)).join(' ');
+
+/** How the undo turns are written: "(yellow on top, red in front)". */
+const holdText = (frame: Frame) =>
+  `(${COLOR_NAMES[frame.U]} on top, ${COLOR_NAMES[frame.F]} in front)`;
+
+/** A case with its step, as in the heading: "OLL 2 of 2: L (bowtie)". */
+const caseName = (a: Algorithm) => `${STEP_NAMES[a.step]}: ${a.label}`;
 
 function TrackerView({ tracker: t }: { tracker: Tracker }) {
   switch (t.kind) {
@@ -67,18 +75,21 @@ function TrackerView({ tracker: t }: { tracker: Tracker }) {
               </p>
               <p className="ll-alg">
                 {steps.map((s, i) => (
-                  <span
-                    key={i}
-                    className={
-                      i < done
-                        ? 'step-done'
-                        : i === done && t.kind === 'following'
-                          ? 'step-next'
-                          : 'step'
-                    }
-                  >
-                    {s.text}
-                  </span>
+                  <Fragment key={i}>
+                    {/* A real space between steps, so copying the algorithm reads right. */}
+                    {i > 0 && ' '}
+                    <span
+                      className={
+                        i < done
+                          ? 'step-done'
+                          : i === done && t.kind === 'following'
+                            ? 'step-next'
+                            : 'step'
+                      }
+                    >
+                      {s.text}
+                    </span>
+                  </Fragment>
                 ))}
               </p>
               <p className="ll-count">
@@ -89,11 +100,13 @@ function TrackerView({ tracker: t }: { tracker: Tracker }) {
           {t.wrong &&
             (t.wrong.otherCase ? (
               <p className="ll-other">
-                That is the {t.wrong.otherCase.label} algorithm; this case is {t.algorithm.label}.
-                Undo with {undoText(t.wrong.undo, frame)}
+                That is the {caseName(t.wrong.otherCase)} algorithm; this case is{' '}
+                {caseName(t.algorithm)}. Undo with {undoText(t.wrong.undo, frame)} {holdText(frame)}
               </p>
             ) : (
-              <p className="ll-wrong">Wrong turn: undo with {undoText(t.wrong.undo, frame)}</p>
+              <p className="ll-wrong">
+                Wrong turn: undo with {undoText(t.wrong.undo, frame)} {holdText(frame)}
+              </p>
             ))}
         </div>
       );

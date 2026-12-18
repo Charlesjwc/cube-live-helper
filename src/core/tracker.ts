@@ -17,9 +17,11 @@ import { finalAuf, holdAdvice, preAuf, recognize, type Auf, type Recognition } f
 import { f2lDone } from './stages';
 
 /** More undo turns than this, with no other case in sight, and the helper stops guiding. */
-export const OFF_AFTER_UNDO_TURNS = 3;
+export const OFF_AFTER_UNDO_TURNS = 8;
 /** Another case's algorithm is named once this many of its steps are done. */
 export const OTHER_CASE_AFTER_STEPS = 3;
+/** ...and only after this many of your turns since the last full step of your own path. */
+export const OTHER_CASE_AFTER_TURNS = 2;
 
 export interface Wrong {
   /** The turns that take you back to the last state on the path. */
@@ -38,6 +40,8 @@ export interface Look {
   wrongTurns: number;
   /** Turns made since the last state on the path (or partway through a step). */
   offPath: FaceTurn[];
+  /** Turns made since the last full step of the path (or the ready state); partway counts. */
+  sinceStep: number;
 }
 
 interface Common {
@@ -129,7 +133,7 @@ function partwayStates(from: CubeState, step: AlgStep): CubeState[] {
 
 /**
  * Where `state` is on the path of `algorithm` held in `frame`: the step reached, the same `done`
- * when partway through the next step, or null when it is on neither.
+ * (with `partway`) when partway through the next step, or null when it is on neither.
  */
 function locate(
   algorithm: Algorithm,
@@ -137,20 +141,20 @@ function locate(
   start: CubeState,
   done: number,
   state: CubeState,
-): number | null {
+): { done: number; partway: boolean } | null {
   const { steps, path } = pathOf(algorithm, frame, start);
   const matches = path.flatMap((s, i) => (sameState(s, state) ? [i] : []));
   if (matches.length > 0) {
     // Closest to where you were; if two are as close, the later one.
     const best = matches.reduce((a, b) => (Math.abs(b - done) <= Math.abs(a - done) ? b : a));
-    return skipRotations(steps, best);
+    return { done: skipRotations(steps, best), partway: false };
   }
   const next = skipRotations(steps, done);
   if (
     next < steps.length &&
     partwayStates(path[next], partwayStep(steps, next)).some((s) => sameState(s, state))
   )
-    return done;
+    return { done, partway: true };
   return null;
 }
 
@@ -225,7 +229,7 @@ function recognizeState(state: CubeState, lastFrame: Frame | null): Result {
     algorithm,
     advice,
     wrong: null,
-    look: { readyState: state, current: state, wrongTurns: 0, offPath: [] },
+    look: { readyState: state, current: state, wrongTurns: 0, offPath: [], sinceStep: 0 },
     lastFrame,
   };
   return { tracker, events: [{ type: 'look-start', step: rec.step, name: rec.name }] };
@@ -289,7 +293,7 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
           state: after,
           rec,
           advice: holdAdvice(after, t.algorithm, t.lastFrame),
-          look: { ...t.look, readyState: after, current: after, offPath: [] },
+          look: { ...t.look, readyState: after, current: after, offPath: [], sinceStep: 0 },
         },
         events: [],
       };
@@ -299,8 +303,8 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
   // 2. The first turn(s) of the algorithm, in any hold that needs no U turn.
   const candidates = LL_FRAMES.filter((f) => preAuf(t.state, t.algorithm, f) === 0);
   const located = candidates
-    .map((frame) => ({ frame, done: locate(t.algorithm, frame, t.state, 0, after) }))
-    .filter((x) => x.done !== null && !sameState(after, t.state));
+    .map((frame) => ({ frame, at: locate(t.algorithm, frame, t.state, 0, after) }))
+    .filter((x) => x.at !== null && !sameState(after, t.state));
   if (located.length > 0) {
     const frames = located.map((x) => x.frame);
     const following: Following = {
@@ -310,9 +314,14 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
       algorithm: t.algorithm,
       frames,
       steps: parseAlg(t.algorithm.alg, frames[0]).steps,
-      done: located[0].done!,
+      done: located[0].at!.done,
       wrong: null,
-      look: { ...t.look, current: after, offPath: [] },
+      look: {
+        ...t.look,
+        current: after,
+        offPath: [],
+        sinceStep: sinceStep(t.look, located[0].at!),
+      },
       frameSent: false,
       lastFrame: t.lastFrame,
     };
@@ -322,7 +331,11 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
   // Back to the ready state itself: no longer wrong.
   if (sameState(after, t.state)) {
     return {
-      tracker: { ...t, wrong: null, look: { ...t.look, current: after, offPath: [] } },
+      tracker: {
+        ...t,
+        wrong: null,
+        look: { ...t.look, current: after, offPath: [], sinceStep: 0 },
+      },
       events: [],
     };
   }
@@ -333,8 +346,8 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
 
 function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): Result {
   const located = t.frames
-    .map((frame) => ({ frame, done: locate(t.algorithm, frame, t.look.readyState, t.done, after) }))
-    .filter((x) => x.done !== null);
+    .map((frame) => ({ frame, at: locate(t.algorithm, frame, t.look.readyState, t.done, after) }))
+    .filter((x) => x.at !== null);
   if (located.length === 0) return wrongTurn(t, turn, after);
   // Undone back to the start: you are ready again (so a U turn now is an AUF).
   if (sameState(after, t.look.readyState)) {
@@ -346,7 +359,7 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): Result {
         algorithm: t.algorithm,
         advice: holdAdvice(t.look.readyState, t.algorithm, t.lastFrame),
         wrong: null,
-        look: { ...t.look, current: after, offPath: [] },
+        look: { ...t.look, current: after, offPath: [], sinceStep: 0 },
         lastFrame: t.lastFrame,
       },
       events: [],
@@ -358,9 +371,9 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): Result {
     state: after,
     frames,
     steps: frames[0] === t.frames[0] ? t.steps : parseAlg(t.algorithm.alg, frames[0]).steps,
-    done: located[0].done!,
+    done: located[0].at!.done,
     wrong: null,
-    look: { ...t.look, current: after, offPath: [] },
+    look: { ...t.look, current: after, offPath: [], sinceStep: sinceStep(t.look, located[0].at!) },
   };
   return afterOnPath(next, []);
 }
@@ -387,12 +400,17 @@ function afterOnPath(t: Following, events: LookEvent[]): Result {
   return { tracker, events: out };
 }
 
+/** Turns since the last full step after landing on the path: 0, or one more when partway. */
+function sinceStep(look: Look, at: { partway: boolean }): number {
+  return at.partway ? look.sinceStep + 1 : 0;
+}
+
 function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Result {
   const offPath = [...t.look.offPath, turn];
   const undo = simplifyTurns(invertTurns(offPath));
   // While wrong, F2L done off the path: you may have finished some other algorithm. Not when
   // the turns since the path come down to your U turns (our D): that is a wrong U to undo.
-  // A short slip (undo of 3 turns or fewer) ends the look only at this step or a later one;
+  // A short slip (undo of OFF_AFTER_UNDO_TURNS turns or fewer) ends the look only at this step or a later one;
   // after a longer detour it ends at any step.
   if (t.wrong && f2lDone(after) && !simplifyTurns(offPath).every((x) => x.face === 'D')) {
     const rec = recognize(after);
@@ -407,8 +425,13 @@ function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Resu
     current: after,
     offPath,
     wrongTurns: t.look.wrongTurns + (t.wrong ? 0 : 1),
+    sinceStep: t.look.sinceStep + 1,
   };
-  const otherCase = findOtherCase(t.algorithm, t.look.readyState, after);
+  // A single slip after correct steps is a plain wrong turn, never another case.
+  const otherCase =
+    look.sinceStep >= OTHER_CASE_AFTER_TURNS
+      ? findOtherCase(t.algorithm, t.look.readyState, after)
+      : null;
   if (undo.length > OFF_AFTER_UNDO_TURNS && otherCase === null) {
     return {
       tracker: { kind: 'off', step: t.algorithm.step, look, lastFrame: t.lastFrame },
