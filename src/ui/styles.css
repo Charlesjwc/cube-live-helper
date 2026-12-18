@@ -24,6 +24,162 @@ h1 {
   font-size: 22px;
   margin: 0 0 12px;
 }
+h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555;
+}
 .subtitle {
   color: #777;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr 260px;
+  gap: 16px;
+}
+.panel {
+  background: white;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.cube-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+}
+.cube-view {
+  flex: 1;
+  min-height: 380px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 10px;
+}
+select,
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+button {
+  padding: 7px 14px;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid #c8c8cc;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: #f0f0f3;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.status {
+  font-weight: 600;
+}
+.status-connected {
+  color: #1a7f37;
+}
+.status-reconnecting,
+.status-connecting {
+  color: #9a6700;
+}
+.status-disconnected {
+  color: #b42318;
+}
+.small {
+  font-size: 12px;
+  color: #666;
+}
+.ok {
+  color: #1a7f37;
+}
+.bad {
+  color: #b42318;
+  font-weight: 600;
+}
+.warning {
+  background: #fff4e5;
+  border: 1px solid #f5c26b;
+  padding: 10px;
+  border-radius: 8px;
+}
+.stats {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+.stats td {
+  padding: 3px 0;
+  border-bottom: 1px solid #eee;
+}
+.stats td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.moves {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 560px;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+.moves li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 2px 0;
+  border-bottom: 1px solid #f2f2f2;
+}
+.moves li.flag {
+  background: #fff4e5;
+}
+.moves .n {
+  width: 36px;
+  text-align: right;
+  color: #999;
+  font-size: 12px;
+}
+.moves .turn {
+  width: 32px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.cube-status p {
+  margin: 6px 0;
+  text-align: center;
+}
+.cube-status .buttons {
+  justify-content: center;
+}
+.log {
+  margin-top: 16px;
+}
+.log ul {
+  font-size: 13px;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
 }

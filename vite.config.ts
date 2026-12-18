@@ -10,6 +10,8 @@ export default defineConfig({
   worker: { format: 'es' },
   test: {
     environment: 'node',
+    // Unit tests only; the browser test in e2e/ runs with Playwright (npm run test:e2e).
+    include: ['src/**/*.test.ts'],
     // The Bluetooth libraries import an old-style (CommonJS) package that Node can't load
     // directly in tests, so Vite converts them the same way it does for the page.
     server: { deps: { inline: ['gan-web-bluetooth', 'smartcube-web-bluetooth'] } },
