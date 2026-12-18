@@ -67,9 +67,18 @@ export class SolveRecorder {
     return { splits: this.splits(), solvedAt };
   }
 
-  /** The cube's stickers disagreed with our state and its state was taken. */
-  resync(): void {
-    if (this.recording) this.resynced = true;
+  /**
+   * The cube's stickers disagreed with our state and its state (`state`) was taken. If that
+   * state is solved (a lost turn on the final move), returns the time to stop the timer at: the
+   * last recorded turn's time, or the start if no turn was recorded. Otherwise null.
+   */
+  resync(state: CubeState | null): number | null {
+    if (!this.recording) return null;
+    this.resynced = true;
+    if (state === null || !isSolved(state)) return null;
+    const last = this.turns.at(-1);
+    if (!last) return this.startedAt;
+    return last.hostTime ?? fitTimes(this.turns).at(-1)!;
   }
 
   /**

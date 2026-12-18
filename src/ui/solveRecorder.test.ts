@@ -106,8 +106,25 @@ describe('SolveRecorder', () => {
 
   it('marks the solve resynced', () => {
     const { recorder, state } = play(CROSS);
-    recorder.resync();
+    expect(recorder.resync(state)).toBeNull();
     expect(recorder.finish(result({}), state)!.resynced).toBe(true);
+  });
+
+  it('stops at the last turn when a resync lands on solved', () => {
+    // The final turn was lost: the last recorded turn is the one before it, at 2400.
+    const allButLast = SOLUTION.split(' ').slice(0, -1).join(' ');
+    const { recorder } = play(allButLast);
+    expect(recorder.resync(SOLVED)).toBe(STARTED_AT + 2400);
+    const fields = recorder.finish(result({ stoppedBy: 'cube', timeMs: 2400 }), SOLVED)!;
+    expect(fields.timeMs).toBe(2400);
+    expect(fields.resynced).toBe(true);
+    expect(fields.penalty).toEqual(NO_PENALTY);
+  });
+
+  it('stops at the start when a resync lands on solved before any turn', () => {
+    const recorder = new SolveRecorder();
+    recorder.start(STARTED_AT, true, scrambled);
+    expect(recorder.resync(SOLVED)).toBe(STARTED_AT);
   });
 
   it('does not record a cube that is solved at the start', () => {
@@ -130,7 +147,7 @@ describe('SolveRecorder', () => {
 
   it('ignores a resync when not recording', () => {
     const recorder = new SolveRecorder();
-    recorder.resync();
+    expect(recorder.resync(SOLVED)).toBeNull();
     const { state } = play(CROSS, scrambled, recorder);
     expect(recorder.finish(result({}), state)!.resynced).toBe(false);
   });

@@ -77,7 +77,12 @@ function listenToCube(): void {
     useTimer.setState({ liveSplits: r.splits });
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
   });
-  session.onResync(() => recorder.resync());
+  session.onResync(() => {
+    const solvedAt = recorder.resync(useApp.getState().cube);
+    if (solvedAt !== null && useTimer.getState().timer.type === 'running') {
+      send({ type: 'cubeSolved', at: solvedAt });
+    }
+  });
 }
 
 function typingInTextField(e: KeyboardEvent): boolean {

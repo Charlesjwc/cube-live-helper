@@ -18,7 +18,8 @@ import type { CubeConnection, CubeEvent } from './types';
  * - `pause()` / `resume()`: stop and restart the random bursts (paused stays paused across
  *   connects).
  * - `play(alg, everyMs = 150)`: turn the pretend cube through `alg` (face turns only), reporting
- *   each written turn as one move, `everyMs` apart. Resolves after the last turn.
+ *   each written turn as one move, `everyMs` apart (`skipNextTurn` applies here too). Resolves
+ *   after the last turn.
  */
 const TURN_EVERY_MS = 500;
 const PAUSE_MS = 3000;
@@ -133,7 +134,9 @@ if (typeof window !== 'undefined') {
       for (const turn of turns) {
         await new Promise((r) => setTimeout(r, everyMs));
         state = applyTurn(state, turn);
-        current?.events.next({ type: 'move', turn, hostTime: performance.now(), cubeTime: null });
+        if (skipNext) skipNext = false;
+        else
+          current?.events.next({ type: 'move', turn, hostTime: performance.now(), cubeTime: null });
       }
     },
   };

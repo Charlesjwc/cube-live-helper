@@ -74,5 +74,19 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).first().locator('.time')).toHaveText(/^DNF/);
 
+  await play(page, SOLUTION_TURNS.slice(-2).join(' '), 20);
+
+  // The solving turn is lost over Bluetooth: the sticker check finds the cube solved and the
+  // timer stops at the last turn it saw.
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
+  await page.evaluate(() => window.demoCube!.skipNextTurn());
+  await play(page, SOLUTION_TURNS.at(-1)!, 20);
+  await expect(rows(page)).toHaveCount(4, { timeout: 10_000 });
+  await expect(rows(page).first().locator('.time')).toHaveText(/^\d+\.\d\d$/);
+  await rows(page).first().locator('.solve-row').click();
+  await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
+
   expect(errors).toEqual([]);
 });
