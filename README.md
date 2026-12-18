@@ -31,6 +31,17 @@ On Windows:
    download them as a file, as a backup.
 6. The **Debug page** link opens the connection test page; its **Timer** link comes back.
 
+With the cube connected (**Connect** at the top), solve with white on the bottom and green in
+front:
+
+- The splits table fills in as you finish the cross, F2L, OLL and PLL, with the time and move
+  count of each stage. "skip" means a stage was already done when the one before it finished.
+- The timer stops by itself on the turn that solves the cube.
+- If you stop with space before the cube is solved, WCA rules apply: one face turn away gives
+  +2, further gives DNF. This adds to an inspection +2 (+2 and +2 make +4).
+- Each solve keeps its turns and splits. "Resynced" on a solve means a turn was missed and the
+  splits may be off.
+
 ## Test with your cube
 
 The debug page (the **Debug page** link on the timer page, or http://localhost:5173/#debug)
