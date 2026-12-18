@@ -537,3 +537,7 @@ button.selected:hover:not(:disabled) {
 .ll-done {
   font-weight: 600;
 }
+.last-layer-line {
+  margin: 4px 0;
+  font-size: 13px;
+}

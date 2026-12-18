@@ -6,7 +6,7 @@ import type { SavedSolve } from './solve';
 export function exportText(solves: SavedSolve[], now: Date): string {
   const oldestFirst = [...solves].sort((a, b) => a.date - b.date);
   return JSON.stringify(
-    { app: 'cube-live-helper', format: 1, exportedAt: now.toISOString(), solves: oldestFirst },
+    { app: 'cube-live-helper', format: 2, exportedAt: now.toISOString(), solves: oldestFirst },
     null,
     2,
   );

@@ -2,7 +2,9 @@ import { formatFaceTurn, isSolved, toFacelets, type CubeState, type FaceTurn } f
 import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
-import type { SavedSolve } from '../data/solve';
+import { COLOR_NAMES } from '../core/moves';
+import { startTracker, trackTurn, type LookEvent, type Tracker } from '../core/tracker';
+import type { SavedLook, SavedSolve } from '../data/solve';
 
 /** One turn as the session reports it, after it was applied to our tracked state. */
 export interface TurnInfo {
@@ -16,7 +18,14 @@ export interface TurnInfo {
 /** What the recorder adds to a saved solve when the cube was followed. */
 export type CubeFields = Pick<
   SavedSolve,
-  'cubeConnected' | 'startFacelets' | 'resynced' | 'turns' | 'splits' | 'timeMs' | 'penalty'
+  | 'cubeConnected'
+  | 'startFacelets'
+  | 'resynced'
+  | 'turns'
+  | 'splits'
+  | 'timeMs'
+  | 'penalty'
+  | 'lastLayer'
 >;
 
 /**
@@ -32,6 +41,14 @@ export class SolveRecorder {
   private resynced = false;
   /** A resync found the cube solved: the solving turn itself was never recorded. */
   private solvedByResync = false;
+  /**
+   * Our own last-layer tracker (core/tracker.ts), so the looks line up exactly with the turns
+   * recorded here. It is pure, so it gives the same answers as the panel's.
+   */
+  private tracker: Tracker = startTracker(null);
+  /** Finished looks, and the one still open. */
+  private looks: SavedLook[] = [];
+  private openLook: SavedLook | null = null;
 
   /** True between a start with the cube and the end of that solve. */
   get recording(): boolean {
@@ -48,6 +65,7 @@ export class SolveRecorder {
     this.startedAt = startedAt;
     this.startState = state;
     this.startDone = stagesDone(state);
+    this.tracker = startTracker(state);
   }
 
   /** Forget the solve (cancelled or finished). */
@@ -56,6 +74,9 @@ export class SolveRecorder {
     this.turns = [];
     this.resynced = false;
     this.solvedByResync = false;
+    this.tracker = startTracker(null);
+    this.looks = [];
+    this.openLook = null;
   }
 
   /**
@@ -66,6 +87,9 @@ export class SolveRecorder {
     if (!this.recording || info.state === null) return null;
     const done = stagesDone(info.state);
     this.turns.push({ turn: info.turn, hostTime: info.hostTime, cubeTime: info.cubeTime, done });
+    const tracked = trackTurn(this.tracker, info.turn, info.state);
+    this.tracker = tracked.tracker;
+    this.addLookEvents(tracked.events, this.turns.length - 1);
     const solvedAt = done === 4 ? (info.hostTime ?? performance.now()) : null;
     return { splits: this.splits(), solvedAt };
   }
@@ -78,6 +102,9 @@ export class SolveRecorder {
   resync(state: CubeState | null): number | null {
     if (!this.recording) return null;
     this.resynced = true;
+    // The looks restart from the cube's state: the open one is kept as never reached.
+    this.closeOpenLook();
+    this.tracker = startTracker(state);
     if (state === null || !isSolved(state)) return null;
     this.solvedByResync = true;
     const last = this.turns.at(-1);
@@ -108,9 +135,54 @@ export class SolveRecorder {
       splits: this.finalSplits(times, timeMs),
       timeMs,
       penalty,
+      lastLayer: this.finishLooks(),
     };
     this.stop();
     return fields;
+  }
+
+  /** Turn the tracker's look events after turn `index` into saved looks. */
+  private addLookEvents(events: LookEvent[], index: number): void {
+    for (const e of events) {
+      if (e.type === 'look-start') {
+        this.closeOpenLook();
+        this.openLook = {
+          step: e.step,
+          name: e.name,
+          front: null,
+          startTurn: index,
+          endTurn: null,
+          wrongTurns: 0,
+          followed: false,
+        };
+      } else if (this.openLook && e.type === 'look-frame') {
+        this.openLook.front = COLOR_NAMES[e.front];
+      } else if (this.openLook && e.type === 'look-end') {
+        this.openLook.endTurn = e.reached ? index : null;
+        this.openLook.wrongTurns = e.wrongTurns;
+        this.openLook.followed = e.followed;
+        this.looks.push(this.openLook);
+        this.openLook = null;
+      }
+      // A look-end for a look that began before the timer started is not recorded.
+    }
+  }
+
+  /** Save the open look as never reached, with its wrong turns so far. */
+  private closeOpenLook(): void {
+    if (!this.openLook) return;
+    const t = this.tracker;
+    const wrongTurns =
+      t.kind === 'ready' || t.kind === 'following' || t.kind === 'off'
+        ? t.look.wrongTurns
+        : this.openLook.wrongTurns;
+    this.looks.push({ ...this.openLook, endTurn: null, wrongTurns });
+    this.openLook = null;
+  }
+
+  private finishLooks(): SavedLook[] {
+    this.closeOpenLook();
+    return this.looks;
   }
 
   /** ms since the start for each turn, on the computer clock corrected with the cube clock. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_PENALTY } from '../core/timer';
-import type { SavedSolve } from '../data/solve';
-import { solveText } from './solveText';
+import type { SavedLook, SavedSolve } from '../data/solve';
+import { lastLayerLines, solveText } from './solveText';
 
 const date = new Date(2026, 11, 17, 17, 37).getTime();
 
@@ -92,5 +92,68 @@ describe('solveText', () => {
     const lines = solveText(skipped, 1).split('\n');
     expect(lines[5]).toBe('OLL     skip   (11.50)  0 moves');
     expect(lines[6]).toBe('PLL     —');
+  });
+});
+
+describe('lastLayerLines', () => {
+  const look = (step: SavedLook['step'], name: string, extra: Partial<SavedLook> = {}) => ({
+    step,
+    name,
+    front: 'green',
+    startTurn: 0,
+    endTurn: 1,
+    wrongTurns: 0,
+    followed: true,
+    ...extra,
+  });
+  const withLooks = (lastLayer: SavedLook[] | null | undefined): SavedSolve => ({
+    ...noCube,
+    format: 2,
+    lastLayer,
+  });
+
+  it('shows nothing for format 1 solves, null or empty looks', () => {
+    expect(lastLayerLines(noCube)).toEqual([]);
+    expect(lastLayerLines(withLooks(null))).toEqual([]);
+    expect(lastLayerLines(withLooks([]))).toEqual([]);
+  });
+
+  it('joins the OLL looks with an arrow and shows PLL on its own line', () => {
+    expect(
+      lastLayerLines(
+        withLooks([look('oll-edges', 'Line'), look('oll-corners', 'Sune'), look('pll', 'T')]),
+      ),
+    ).toEqual(['OLL: Line → Sune', 'PLL: T']);
+  });
+
+  it('uses the labels and notes wrong turns and own way', () => {
+    expect(
+      lastLayerLines(
+        withLooks([
+          look('oll-edges', 'Line'),
+          look('oll-corners', 'U', { wrongTurns: 1 }),
+          look('pll', 'T', { followed: false, endTurn: null }),
+        ]),
+      ),
+    ).toEqual(['OLL: Line → U (headlights) (1 wrong turn)', 'PLL: T (own way)']);
+    expect(
+      lastLayerLines(withLooks([look('oll-corners', 'L', { wrongTurns: 2, followed: false })])),
+    ).toEqual(['OLL: L (bowtie) (2 wrong turns) (own way)']);
+  });
+
+  it('matches the spec examples', () => {
+    expect(
+      lastLayerLines(
+        withLooks([
+          look('oll-edges', 'Line'),
+          look('oll-corners', 'Sune', { wrongTurns: 1 }),
+          look('pll', 'T', { followed: false }),
+        ]),
+      ),
+    ).toEqual(['OLL: Line → Sune (1 wrong turn)', 'PLL: T (own way)']);
+  });
+
+  it('shows only PLL when OLL was skipped, and a case name it does not know as is', () => {
+    expect(lastLayerLines(withLooks([look('pll', 'Zz')]))).toEqual(['PLL: Zz']);
   });
 });
