@@ -40,6 +40,8 @@ export function startTimerController(): () => void {
 
   if (useTimer.getState().scramble === null) void makeScramble();
   void reloadSolves();
+  // Coming back from the debug page during a solve: keep the digits moving.
+  keepAnimating();
 
   return () => {
     window.removeEventListener('keydown', onKeyDown, true);
@@ -107,9 +109,15 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         splits: null,
       };
       started = null;
-      await addSolve(solve);
-      await reloadSolves();
-      await makeScramble();
+      // The shown scramble is used up: start the next one straight away.
+      const next = makeScramble();
+      try {
+        await addSolve(solve);
+        await reloadSolves();
+      } catch (err) {
+        console.error('Saving the solve failed', err);
+      }
+      await next;
       return;
     }
     case 'solveCancelled':
@@ -123,9 +131,14 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
 export async function makeScramble(): Promise<void> {
   const request = ++scrambleRequest;
   useTimer.setState({ scramble: null });
-  const scramble = await newScramble();
-  // Only the newest request counts, if two overlap.
-  if (request === scrambleRequest) useTimer.setState({ scramble });
+  try {
+    const scramble = await newScramble();
+    // Only the newest request counts, if two overlap.
+    if (request === scrambleRequest) useTimer.setState({ scramble });
+  } catch (err) {
+    // Stays on "Generating scramble…"; New scramble tries again.
+    console.error('Making a scramble failed', err);
+  }
 }
 
 async function reloadSolves(): Promise<void> {
