@@ -428,18 +428,18 @@ button.selected:hover:not(:disabled) {
   min-height: 0;
   overflow-y: auto;
 }
-.splits.wide thead {
+.splits.wide > thead {
   position: sticky;
   top: 0;
   z-index: 1;
   background: white;
 }
-.splits.wide .mean-row > * {
+.splits.wide > thead > .mean-row > * {
   background: #f4f4f6;
   font-weight: 600;
   white-space: nowrap;
 }
-.splits.wide .mean-row th {
+.splits.wide > thead > .mean-row th {
   text-align: left;
 }
 .solve-tr {
