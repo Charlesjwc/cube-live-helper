@@ -16,7 +16,7 @@ with Charles agreeing.
 | Build tool | Vite 8 | Starts a local web server with instant reload while we work, and packs the app into a few files for hosting |
 | UI | React 19 | Builds the screen from small pieces ("components"), such as Timer, CaseCard, CubeView. When data changes, React redraws only what changed |
 | App state | Zustand 5 | A tiny shared "store" that holds what the screen needs (connection status, current stage, current case, timer). Components read from it; the cube logic writes to it. Simpler than the alternatives (Redux) for an app this size |
-| Bluetooth | [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) first, [gan-web-bluetooth](https://www.npmjs.com/package/gan-web-bluetooth) as fallback | See 1.1 |
+| Bluetooth | [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) (chosen after the v0.1 test) | See 1.1 |
 | 3D cube, notation, scrambles | [cubing.js](https://js.cubing.net/cubing/) 0.66 | Draws the live 3D cube (`<twisty-player>`), parses algorithm text such as `R U R' U'`, and makes random-state scrambles. License MPL-2.0: free to use, we only publish changes to cubing.js itself, which we won't make |
 | Storage | IndexedDB through Dexie 4 | IndexedDB is a database built into the browser. Dexie makes it easy to use ("save this solve", "give me the last 50 solves"). Data stays on your computer, no server |
 | Tests | Vitest 5 | Runs automatic checks of the cube logic, for example "every OLL case is recognized in all four rotations". Most of the cube logic is tested without a cube or a browser |
@@ -41,10 +41,18 @@ function of ours runs for every event.
 - **gan-web-bluetooth** (version 3.0.2, last release August 2024) lists named GAN models, not the
   i Carry 4.
 
-Recommendation: try smartcube-web-bluetooth first in the connection test, since it covers more
-cubes and is maintained, and fall back to gan-web-bluetooth if it is unreliable. The test checks:
-connecting, no missed or late moves over a few hundred turns, sticker state matching after a
-solve, and reconnecting after the cube sleeps.
+**Chosen: smartcube-web-bluetooth** (v0.1 connection test, December 2026). Charles tested both on
+the i Carry 4 with the v0.1 page (about 100 turns, sticker checks, sleep and reconnect) and both
+worked equally well, so the choice was made on other grounds:
+
+- It is maintained; gan-web-bluetooth has had no release since August 2024.
+- It supports other brands (MoYu, QiYi, GoCube, Giiker) through the same call, which v4.0 (other
+  cubes) needs.
+- It is a fork of gan-web-bluetooth with the same event stream, so it is as easy to work with.
+- Its one drawback, not being on npm, is handled by the vendored copy.
+
+gan-web-bluetooth was removed from the app. The library picker on the v0.1 debug page now lists
+smartcube-web-bluetooth (plus the simulated cube with `?demo`).
 
 Things to know:
 - **MAC address.** GAN cubes encrypt their messages with a key made from the cube's Bluetooth
@@ -230,9 +238,7 @@ turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
 
 ## Open research
 
-- **Bluetooth library.** Test smartcube-web-bluetooth and gan-web-bluetooth on the i Carry 4
-  during the connection test: connection success, dropped or late turns, and reconnecting after
-  sleep. Record the results here and keep the more reliable one.
+None right now. (The Bluetooth library question was settled by the v0.1 test; see 1.1.)
 
 ## Sources
 

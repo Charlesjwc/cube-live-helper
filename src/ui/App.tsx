@@ -44,7 +44,7 @@ function ConnectPanel() {
   const [macText, setMacText] = useState(loadMac());
   const busy = status === 'connecting';
   const live = status === 'connected' || status === 'reconnecting';
-  const libraries: LibraryId[] = DEMO ? ['smartcube', 'gan', 'demo'] : ['smartcube', 'gan'];
+  const libraries: LibraryId[] = DEMO ? ['smartcube', 'demo'] : ['smartcube'];
 
   return (
     <div>

@@ -20,18 +20,16 @@ On Windows:
 ## Test with your cube
 
 The page connects to the cube, lists every turn, shows a 3D cube that follows it, and counts
-anything that goes wrong, so we can compare the two Bluetooth libraries.
+anything that goes wrong. It stays in the app as a debug page for later versions.
 
 Before the first test:
 
 - In Chrome, open `chrome://flags/#enable-experimental-web-platform-features`, set it to
-  **Enabled** and restart Chrome. It helps the libraries read the cube's MAC address by
-  themselves.
+  **Enabled** and restart Chrome. It helps the library read the cube's MAC address by
+  itself.
 - If the page asks for the cube's MAC address (six pairs like `AB:12:CD:34:EF:56`): you can find it
   in Windows Bluetooth settings (the cube's device properties), or in a cube app such as
   csTimer's smart cube connect, which shows it. The page remembers it after the first time.
-
-Do this once with each library (pick it in the dropdown before connecting):
 
 1. `npm start`; Chrome opens the page. The cube can be solved or scrambled.
 2. Press **Connect** and pick your cube in the Bluetooth window. If asked for the MAC, type it.
@@ -40,8 +38,7 @@ Do this once with each library (pick it in the dropdown before connecting):
 4. Make about 100 turns (no need to solve). Stop now and then: "matches the cube" should appear.
 5. Leave the cube alone until it sleeps (the status turns amber, "Reconnecting…"). Turn it to
    wake it: it should reconnect by itself.
-6. Press **Copy report** and paste the report into the thread. Press **Start a new count** before
-   the next library.
+6. Press **Copy report** to copy the counters and log, for example to paste into a bug report.
 
 ## Checks
 

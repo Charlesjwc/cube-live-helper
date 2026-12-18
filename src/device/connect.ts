@@ -1,5 +1,4 @@
 import { connectDemo } from './demo';
-import { connectWithGan } from './gan';
 import { withPicker, withRememberedDevice } from './rememberDevice';
 import { connectWithSmartcube } from './smartcube';
 import type { ConnectOptions, CubeConnection, LibraryId } from './types';
@@ -14,8 +13,7 @@ export function connectCube(
   reconnect = false,
 ): Promise<CubeConnection> {
   if (library === 'demo') return connectDemo();
-  const run =
-    library === 'smartcube' ? () => connectWithSmartcube(opts) : () => connectWithGan(opts);
+  const run = () => connectWithSmartcube(opts);
   return reconnect ? withRememberedDevice(run) : withPicker(run);
 }
 

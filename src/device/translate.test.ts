@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { GanCubeEvent } from 'gan-web-bluetooth';
 import type { SmartCubeEvent } from 'smartcube-web-bluetooth';
-import { translate as fromGan } from './gan';
 import { translate as fromSmartcube } from './smartcube';
 
 const SOLVED = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
 const SOLVED_2X2 = 'UUUURRRRFFFFDDDDLLLLBBBB';
 
-// Both libraries send events of the same shape, so the same inputs test both adapters. The
-// events are built by hand, so they are cast to each library's type.
-const ADAPTERS = [
-  ['smartcube', (e: object) => fromSmartcube(e as SmartCubeEvent)],
-  ['gan', (e: object) => fromGan(e as GanCubeEvent)],
-] as const;
+// The events are built by hand, so they are cast to the library's type.
+const translate = (e: object) => fromSmartcube(e as SmartCubeEvent);
 
-describe.each(ADAPTERS)('%s event translation', (_name, translate) => {
+describe('smartcube event translation', () => {
   it('turns a MOVE into a turn', () => {
     const e = translate({
       type: 'MOVE',
