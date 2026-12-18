@@ -26,7 +26,7 @@ Before the first test:
 
 - In Chrome, open `chrome://flags/#enable-experimental-web-platform-features`, set it to
   **Enabled** and restart Chrome. It helps the library read the cube's MAC address by
-  themselves.
+  itself.
 - If the page asks for the cube's MAC address (six pairs like `AB:12:CD:34:EF:56`): you can find it
   in Windows Bluetooth settings (the cube's device properties), or in a cube app such as
   csTimer's smart cube connect, which shows it. The page remembers it after the first time.

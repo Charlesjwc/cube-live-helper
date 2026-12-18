@@ -16,7 +16,7 @@ with Charles agreeing.
 | Build tool | Vite 8 | Starts a local web server with instant reload while we work, and packs the app into a few files for hosting |
 | UI | React 19 | Builds the screen from small pieces ("components"), such as Timer, CaseCard, CubeView. When data changes, React redraws only what changed |
 | App state | Zustand 5 | A tiny shared "store" that holds what the screen needs (connection status, current stage, current case, timer). Components read from it; the cube logic writes to it. Simpler than the alternatives (Redux) for an app this size |
-| Bluetooth | [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) first, [gan-web-bluetooth](https://www.npmjs.com/package/gan-web-bluetooth) as fallback | See 1.1 |
+| Bluetooth | [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) (chosen after the v0.1 test) | See 1.1 |
 | 3D cube, notation, scrambles | [cubing.js](https://js.cubing.net/cubing/) 0.66 | Draws the live 3D cube (`<twisty-player>`), parses algorithm text such as `R U R' U'`, and makes random-state scrambles. License MPL-2.0: free to use, we only publish changes to cubing.js itself, which we won't make |
 | Storage | IndexedDB through Dexie 4 | IndexedDB is a database built into the browser. Dexie makes it easy to use ("save this solve", "give me the last 50 solves"). Data stays on your computer, no server |
 | Tests | Vitest 5 | Runs automatic checks of the cube logic, for example "every OLL case is recognized in all four rotations". Most of the cube logic is tested without a cube or a browser |
@@ -238,9 +238,7 @@ turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
 
 ## Open research
 
-- **Bluetooth library.** Test smartcube-web-bluetooth and gan-web-bluetooth on the i Carry 4
-  during the connection test: connection success, dropped or late turns, and reconnecting after
-  sleep. Record the results here and keep the more reliable one.
+None right now. (The Bluetooth library question was settled by the v0.1 test; see 1.1.)
 
 ## Sources
 
