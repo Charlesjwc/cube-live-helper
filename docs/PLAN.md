@@ -56,8 +56,9 @@ version 2.0.
 | Case only | Shows the case name, not the algorithm | Shows where the user went wrong, or that they used the algorithm for a different case |
 | No help | Shows nothing but the timer | Full review: each stage, its case, what the user did and what the standard algorithm was |
 
-Every solve records total time plus splits for cross, each F2L pair, OLL (both looks) and PLL,
-along with move counts and the cases seen. Solves are saved in the browser so the user can look
+By version 1.0, every solve records total time plus splits for cross, each F2L pair, OLL (both
+looks) and PLL, along with move counts and the cases seen. Version 0.2 records four splits
+(cross, F2L, OLL, PLL); the per-pair and per-look splits come later. Solves are saved in the browser so the user can look
 back at them.
 
 ## Versions
@@ -65,7 +66,7 @@ back at them.
 Agreed with Charles on 2026-12-16; expected to change as we go. The 0.x versions are steps
 towards 1.0, and each ends with something Charles can try on his cube. Everything runs locally.
 
-### v0.1 Connection test
+### v0.1 Connection test (done)
 
 A bare page that connects to the i Carry 4, lists each turn as it happens and shows a live 3D
 cube. Both Bluetooth libraries are tried and the more reliable one is kept. The page stays in the
@@ -74,11 +75,12 @@ app afterwards as a debug tool for later versions.
 *Done when:* Charles connects in Chrome, makes about 100 turns with none dropped, the 3D cube
 matches the real cube, and it reconnects after the cube goes to sleep.
 
-### v0.2 Timer and splits
+### v0.2 Timer and splits (done)
 
 Scramble display, hold-space timer, optional inspection, automatic stage detection (white cross,
-F2L, OLL, PLL) and saved solve history. Separate splits for each F2L pair and for the two OLL
-steps come later (v0.3 or after, perhaps as an option).
+F2L, OLL, PLL) and saved solve history. Penalties follow WCA rules and add up: two +2s make +4,
+and a DNF beats any +2s. Version 0.2 records four splits (cross, F2L, OLL, PLL); separate splits
+for each F2L pair and for the two OLL steps are the v1.0 target.
 
 *Done when:* Charles does 10 real solves and every one is saved with correct splits.
 
@@ -121,6 +123,9 @@ finishes without wrong cases or lost turns.
 - Choosing alternate algorithms for a case, or adding your own.
 - Tap-to-start timer that stops when the cube is solved.
 - Solve history and statistics views.
+- Inspection: make the 8 s and 12 s warnings bigger, so they can be read out of the corner of
+  the eye; during the +2 window (15 to 17 s) keep counting instead of hiding the count; show
+  nothing after a DNF.
 
 *Done when:* to be defined before work on v2.0 starts.
 
