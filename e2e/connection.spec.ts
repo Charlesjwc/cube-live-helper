@@ -47,7 +47,7 @@ test('the page follows the simulated cube, resyncs and reconnects', async ({ pag
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/?demo');
+  await page.goto('/?demo#debug');
   await page.getByRole('combobox').selectOption('demo');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.status')).toHaveText(/Connected to Demo cube/);

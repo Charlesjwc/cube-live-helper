@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Drives the timer page with the keyboard alone: hold-space timing, a too-short hold,
+// inspection with a +2, Escape, deleting a solve, and switching to the debug page and back.
+
+const rows = (page: Page) => page.locator('.solve-list > li');
+
+async function waitForScramble(page: Page) {
+  await expect(page.locator('.scramble')).not.toHaveText('Generating scramble…', {
+    timeout: 30_000,
+  });
+}
+
+/** Hold space for `ms` and let go. */
+async function holdSpace(page: Page, ms: number) {
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(ms);
+  await page.keyboard.up('Space');
+}
+
+test('times a solve with space, keeps it after a reload, and ignores a short hold', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await waitForScramble(page);
+
+  // A 100 ms hold starts nothing.
+  await holdSpace(page, 100);
+  await page.waitForTimeout(300);
+  await expect(page.locator('.digits')).toHaveText('0.00');
+
+  // Hold 400 ms, release, wait about 1 s, stop.
+  const scramble = await page.locator('.scramble').innerText();
+  await holdSpace(page, 400);
+  await page.waitForTimeout(1000);
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+
+  await expect(rows(page)).toHaveCount(1);
+  const time = Number(await rows(page).first().locator('.time').innerText());
+  expect(time).toBeGreaterThanOrEqual(0.9);
+  expect(time).toBeLessThanOrEqual(2);
+  await expect(page.locator('.summary')).toContainText('Solves: 1');
+  // A new scramble comes after the solve.
+  await waitForScramble(page);
+  await expect(page.locator('.scramble')).not.toHaveText(scramble);
+
+  await page.reload();
+  await expect(rows(page)).toHaveCount(1);
+  await rows(page).first().locator('.solve-row').click();
+  await expect(page.locator('.solve-details')).toContainText(scramble);
+  await expect(page.locator('.solve-details')).toContainText('No cube: total time only');
+  expect(errors).toEqual([]);
+});
+
+test('inspection over 15 s gives +2', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await waitForScramble(page);
+  await page.getByLabel('Inspection (15 s)').check();
+  // Take focus off the checkbox, as a person would.
+  await page.locator('.digits').click();
+
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await expect(page.locator('.digits')).toHaveText('15');
+  await page.clock.fastForward(16_000);
+  await expect(page.locator('.digits')).toHaveText('+2');
+
+  await page.keyboard.down('Space');
+  await page.clock.fastForward(400);
+  await page.keyboard.up('Space');
+  await page.clock.fastForward(1000);
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first().locator('.time')).toHaveText(/\+$/);
+});
+
+test('Escape cancels a solve, and Delete removes one', async ({ page }) => {
+  await page.goto('/');
+  await waitForScramble(page);
+
+  await holdSpace(page, 400);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await expect(rows(page)).toHaveCount(0);
+
+  await holdSpace(page, 400);
+  await page.waitForTimeout(300);
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await expect(rows(page)).toHaveCount(1);
+
+  await rows(page).first().locator('.solve-row').click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('.confirm')).toContainText('Delete this solve?');
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('the Debug page link shows the connection page and Timer comes back', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Debug page' }).click();
+  await expect(page.locator('.subtitle')).toHaveText('Debug: connection test');
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await expect(page.locator('.digits')).toBeVisible();
+});
