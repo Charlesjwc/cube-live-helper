@@ -402,3 +402,62 @@ button.selected:hover:not(:disabled) {
     max-height: none;
   }
 }
+
+/* ---- Expanded history table ---- */
+[hidden] {
+  display: none !important;
+}
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.history-head h2 {
+  margin: 0;
+}
+.history-table {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 110px);
+}
+.history-table .buttons {
+  margin-top: 0;
+}
+.history-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.splits.wide > thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+}
+.splits.wide > thead > .mean-row > * {
+  background: #f4f4f6;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.splits.wide > thead > .mean-row th {
+  text-align: left;
+}
+.solve-tr {
+  cursor: pointer;
+}
+.solve-tr:hover,
+.solve-tr.open {
+  background: #fafafc;
+}
+.details-tr td {
+  text-align: left;
+  background: #fafafc;
+}
+.details-tr .splits td,
+.details-tr .splits th {
+  text-align: right;
+}
+.details-tr .splits td:first-child,
+.details-tr .splits th:first-child {
+  text-align: left;
+}

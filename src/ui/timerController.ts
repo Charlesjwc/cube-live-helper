@@ -26,6 +26,12 @@ let scrambleRequest = 0;
 export function startTimerController(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     if (typingInTextField(e)) return;
+    if (useTimer.getState().expanded) {
+      // The expanded table is open: space does nothing, Esc goes back to the timer.
+      if (e.code === 'Space') e.preventDefault();
+      if (e.key === 'Escape') setExpanded(false);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return;
@@ -39,6 +45,10 @@ export function startTimerController(): () => void {
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (typingInTextField(e)) return;
+    if (useTimer.getState().expanded) {
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       send({ type: 'spaceUp', now: performance.now() });
@@ -212,6 +222,12 @@ async function reloadSolves(): Promise<void> {
 export function setInspection(on: boolean): void {
   saveInspection(on);
   useTimer.setState({ inspection: on });
+}
+
+/** Open or close the expanded history table. It opens only while the timer is idle. */
+export function setExpanded(on: boolean): void {
+  if (on && useTimer.getState().timer.type !== 'idle') return;
+  useTimer.setState({ expanded: on });
 }
 
 export function toggleOpen(id: number): void {
