@@ -76,8 +76,9 @@ matches the real cube, and it reconnects after the cube goes to sleep.
 
 ### v0.2 Timer and splits
 
-Scramble display, hold-space timer, optional inspection, automatic stage detection (cross, each
-F2L pair, OLL, PLL) and saved solve history.
+Scramble display, hold-space timer, optional inspection, automatic stage detection (white cross,
+F2L, OLL, PLL) and saved solve history. Separate splits for each F2L pair and for the two OLL
+steps come later (v0.3 or after, perhaps as an option).
 
 *Done when:* Charles does 10 real solves and every one is saved with correct splits.
 
