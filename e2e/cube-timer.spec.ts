@@ -63,6 +63,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await stopWithSpace(page);
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first().locator('.time')).toHaveText(/\+$/);
+  await expect(page.locator('.digits')).toHaveText(/\+$/);
   await play(page, SOLUTION_TURNS.at(-1)!, 20);
 
   // Two turns before solved: DNF.
