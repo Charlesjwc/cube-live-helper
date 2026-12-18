@@ -13,8 +13,14 @@ export function startHelperController(): () => void {
   restart();
   const stopTurns = session.onTurn((e) => {
     if (e.state === null) return;
-    const { tracker } = trackTurn(useHelper.getState().tracker, e.turn, e.state);
-    useHelper.setState({ tracker });
+    try {
+      const { tracker } = trackTurn(useHelper.getState().tracker, e.turn, e.state);
+      useHelper.setState({ tracker });
+    } catch (err) {
+      // Never let the helper break the page: start over from the cube state.
+      console.error('Following the last layer failed', err);
+      useHelper.setState({ tracker: startTracker(e.state) });
+    }
   });
   const stopResync = session.onResync(restart);
   // Whenever the cube state is replaced rather than turned: first known, a connect, a resync,

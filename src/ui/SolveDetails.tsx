@@ -3,7 +3,7 @@ import { STAGES } from '../core/stages';
 import { formatTime, type Penalty } from '../core/timer';
 import { stageTime, type Splits } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { inspectionText, solveText } from './solveText';
+import { inspectionText, lastLayerLines, solveText } from './solveText';
 import { changePenalty, removeSolve } from './timerController';
 
 // Parts shared by the history column and the expanded history table.
@@ -76,6 +76,11 @@ export function SolveDetails({ solve, number }: { solve: SavedSolve; number: num
       ) : (
         <p className="small">No cube: total time only</p>
       )}
+      {lastLayerLines(solve).map((line) => (
+        <p key={line} className="last-layer-line">
+          {line}
+        </p>
+      ))}
       {solve.turns.length > 0 && (
         <p className="turns">{solve.turns.map((t) => t.turn).join(' ')}</p>
       )}

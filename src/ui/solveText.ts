@@ -1,7 +1,8 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { stageTime } from '../core/timing';
-import type { SavedSolve } from '../data/solve';
+import { ALGORITHMS } from '../core/algorithms';
+import type { SavedLook, SavedSolve } from '../data/solve';
 
 export const STAGE_NAMES: Record<Stage, string> = {
   cross: 'Cross',
@@ -54,4 +55,28 @@ function dateTime(ms: number): string {
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
     `${pad(d.getHours())}:${pad(d.getMinutes())}`
   );
+}
+
+/**
+ * The last-layer lines of the solve details: "OLL: Line → Sune (1 wrong turn)", "PLL: T (own
+ * way)". None for format 1 solves or when there are no looks.
+ */
+export function lastLayerLines(solve: SavedSolve): string[] {
+  const looks = solve.lastLayer ?? [];
+  const lines: string[] = [];
+  const oll = looks.filter((l) => l.step !== 'pll');
+  const pll = looks.filter((l) => l.step === 'pll');
+  if (oll.length > 0) lines.push(`OLL: ${oll.map(lookText).join(' → ')}`);
+  if (pll.length > 0) lines.push(`PLL: ${pll.map(lookText).join(' → ')}`);
+  return lines;
+}
+
+function lookText(look: SavedLook): string {
+  const label = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name)?.label;
+  let text = label ?? look.name;
+  if (look.wrongTurns > 0) {
+    text += ` (${look.wrongTurns} wrong ${look.wrongTurns === 1 ? 'turn' : 'turns'})`;
+  }
+  if (!look.followed) text += ' (own way)';
+  return text;
 }

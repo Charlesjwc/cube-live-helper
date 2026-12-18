@@ -143,7 +143,7 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
     case 'solveFinished': {
       const { result } = effect;
       const solve: SavedSolve = {
-        format: 1,
+        format: 2,
         date: started?.date ?? Date.now(),
         scramble: started?.scramble ?? '',
         inspection: started?.inspection ?? result.inspectionMs !== null,
@@ -156,6 +156,7 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         resynced: false,
         turns: [],
         splits: null,
+        lastLayer: null,
         // With the cube followed: its turns, splits, exact time and the space-stop penalty.
         ...recorder.finish(result, useApp.getState().cube),
       };

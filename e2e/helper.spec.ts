@@ -224,3 +224,28 @@ test('a new case read on a later connect restarts the helper', async ({ page }) 
   await expect(panel(page).locator('.ll-heading')).toHaveText('PLL: T');
   await expect(panel(page).locator('.ll-count')).toHaveText('0 / 14');
 });
+
+test('a timed solve saves its last-layer cases, shown in the details after a reload', async ({
+  page,
+}) => {
+  // The known solve: cross, F2L, Sune, T perm (our model's letters).
+  const scramble = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
+  const solution = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
+  const errors = await open(page, scramble);
+  // No solve starts while the scramble is still being made.
+  await expect(page.locator('.scramble')).not.toHaveText('Generating scramble…', {
+    timeout: 30_000,
+  });
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('Space');
+  await expect(page.locator('.hint')).toHaveCount(0);
+  await play(page, solution, 80);
+  const rows = page.locator('.solve-list > li');
+  await expect(rows).toHaveCount(1);
+  await page.reload();
+  await rows.first().locator('.solve-row').click();
+  const lines = page.locator('.solve-details .last-layer-line');
+  await expect(lines).toHaveText(['OLL: Sune', 'PLL: T']);
+  expect(errors).toEqual([]);
+});

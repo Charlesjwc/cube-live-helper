@@ -162,4 +162,201 @@ describe('SolveRecorder', () => {
     const { state } = play(CROSS, scrambled, recorder);
     expect(recorder.finish(result({}), state)!.resynced).toBe(false);
   });
+
+  describe('last-layer looks', () => {
+    // The known solve: cross 1 turn (index 0), F2L 3 (1-3), Sune 7 (4-10), T perm 14 (11-24).
+    it('records Sune then T perm, followed, with green in front', () => {
+      const { recorder } = play(SOLUTION);
+      const fields = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!;
+      expect(fields.lastLayer).toEqual([
+        {
+          step: 'oll-corners',
+          name: 'Sune',
+          front: 'green',
+          startTurn: 3,
+          endTurn: 10,
+          wrongTurns: 0,
+          followed: true,
+        },
+        {
+          step: 'pll',
+          name: 'T',
+          front: 'green',
+          startTurn: 10,
+          endTurn: 24,
+          wrongTurns: 0,
+          followed: true,
+        },
+      ]);
+    });
+
+    it('counts a wrong turn and its undo', () => {
+      const ollTurns = OLL.split(' ');
+      const alg = [
+        CROSS,
+        F2L,
+        ollTurns.slice(0, 2).join(' '),
+        "F F'",
+        ollTurns.slice(2).join(' '),
+        PLL,
+      ].join(' ');
+      const { recorder } = play(alg);
+      const looks = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!.lastLayer!;
+      expect(looks.map((l) => [l.name, l.wrongTurns, l.followed])).toEqual([
+        ['Sune', 1, true],
+        ['T', 0, true],
+      ]);
+      // Two more turns in OLL: it ends at 12, and PLL ends at 26.
+      expect(looks[0].endTurn).toBe(12);
+      expect(looks[1].endTurn).toBe(26);
+    });
+
+    it('keeps an unfinished PLL look with endTurn null when stopped with space', () => {
+      const pllTurns = PLL.split(' ');
+      const alg = [CROSS, F2L, OLL, pllTurns.slice(0, 5).join(' ')].join(' ');
+      const { recorder, state } = play(alg);
+      const looks = recorder.finish(result({}), state)!.lastLayer!;
+      expect(looks).toHaveLength(2);
+      expect(looks[1]).toEqual({
+        step: 'pll',
+        name: 'T',
+        front: 'green',
+        startTurn: 10,
+        endTurn: null,
+        wrongTurns: 0,
+        followed: false,
+      });
+    });
+
+    it('a resync closes the open look and records new ones from the cube state', () => {
+      const ollTurns = OLL.split(' ');
+      const { recorder, state } = play([CROSS, F2L, ollTurns.slice(0, 3).join(' ')].join(' '));
+      // The cube's stickers say something else: say the OLL was in fact already done.
+      const afterOll = applyAlg(applyAlg(scrambled, [CROSS, F2L].join(' ')), OLL);
+      recorder.resync(afterOll);
+      // From there, the T perm.
+      let s = afterOll;
+      PLL.split(' ').forEach((text, i) => {
+        const turn = parseFaceTurn(text)!;
+        s = applyTurn(s, turn);
+        recorder.turn({ turn, hostTime: STARTED_AT + 2000 + i * 100, cubeTime: null, state: s });
+      });
+      const looks = recorder.finish(result({ stoppedBy: 'cube' }), s)!.lastLayer!;
+      expect(state).not.toEqual(afterOll);
+      expect(looks[0]).toEqual({
+        step: 'oll-corners',
+        name: 'Sune',
+        front: 'green',
+        startTurn: 3,
+        endTurn: null,
+        wrongTurns: 0,
+        followed: false,
+      });
+      // The T perm read at the resync opens a look at the last recorded turn (index 6).
+      expect(looks).toHaveLength(2);
+      expect(looks[1]).toEqual({
+        step: 'pll',
+        name: 'T',
+        front: 'green',
+        startTurn: 6,
+        endTurn: 20,
+        wrongTurns: 0,
+        followed: true,
+      });
+    });
+
+    it('looks after a resync are recorded from the restarted tracker', () => {
+      const { recorder } = play(CROSS);
+      // Resync to a state where F2L is one turn from done.
+      const nearF2l = applyAlg(scrambled, [CROSS, F2L].join(' ').split(' ').slice(0, -1).join(' '));
+      recorder.resync(nearF2l);
+      let s = nearF2l;
+      const rest = [F2L.split(' ').at(-1)!, OLL, PLL].join(' ').split(' ');
+      rest.forEach((text, i) => {
+        const turn = parseFaceTurn(text)!;
+        s = applyTurn(s, turn);
+        recorder.turn({ turn, hostTime: STARTED_AT + 500 + i * 100, cubeTime: null, state: s });
+      });
+      const looks = recorder.finish(result({ stoppedBy: 'cube' }), s)!.lastLayer!;
+      // CROSS was turn 0; the F2L-finishing turn is index 1 after the resync.
+      expect(looks.map((l) => [l.name, l.startTurn, l.endTurn, l.followed])).toEqual([
+        ['Sune', 1, 8, true],
+        ['T', 8, 22, true],
+      ]);
+    });
+
+    it('a case already on the cube when the timer starts opens at -1', () => {
+      const afterF2l = applyAlg(scrambled, [CROSS, F2L].join(' '));
+      const { recorder } = play([OLL, PLL].join(' '), afterF2l);
+      const looks = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!.lastLayer!;
+      expect(looks.map((l) => [l.name, l.startTurn, l.endTurn, l.followed])).toEqual([
+        ['Sune', -1, 6, true],
+        ['T', 6, 20, true],
+      ]);
+    });
+
+    it('a resync before any turn that lands on a case opens it at -1', () => {
+      const recorder = new SolveRecorder();
+      recorder.start(STARTED_AT, true, scrambled);
+      const afterOll = applyAlg(applyAlg(scrambled, [CROSS, F2L].join(' ')), OLL);
+      recorder.resync(afterOll);
+      const looks = recorder.finish(result({}), afterOll)!.lastLayer!;
+      expect(looks).toEqual([
+        {
+          step: 'pll',
+          name: 'T',
+          front: null,
+          startTurn: -1,
+          endTurn: null,
+          wrongTurns: 0,
+          followed: false,
+        },
+      ]);
+    });
+
+    it('a failure in following the last layer never stops the timing', () => {
+      const { recorder } = play(CROSS);
+      // A broken tracker value: trackTurn throws on it.
+      (recorder as unknown as { tracker: unknown }).tracker = { kind: 'following' };
+      const turn = parseFaceTurn('L')!;
+      const s = applyTurn(applyAlg(scrambled, CROSS), turn);
+      const errors: unknown[] = [];
+      const original = console.error;
+      console.error = (...a: unknown[]) => void errors.push(a);
+      try {
+        const r = recorder.turn({ turn, hostTime: STARTED_AT + 200, cubeTime: null, state: s });
+        expect(r).not.toBeNull();
+        expect(r!.splits.cross).toEqual({ at: 100, moves: 1 });
+      } finally {
+        console.error = original;
+      }
+      expect(errors).toHaveLength(1);
+      expect(recorder.finish(result({}), s)!.lastLayer).toEqual([]);
+    });
+
+    it('doing another algorithm is saved as not followed, and the next case starts', () => {
+      // After F2L, U2 and then Antisune's turns (our letters, green): L D2 L' D' L D' L'.
+      // That is wrong for Sune from its second step. It doesn't solve the OLL (it leaves an
+      // Antisune), so the Sune look ends not reached, and an Antisune look starts.
+      const alg = [CROSS, F2L, "D2 L D2 L' D' L D' L'"].join(' ');
+      const { recorder, state } = play(alg);
+      const looks = recorder.finish(result({}), state)!.lastLayer!;
+      expect(looks[0]).toMatchObject({
+        step: 'oll-corners',
+        name: 'Sune',
+        followed: false,
+        endTurn: null,
+        wrongTurns: 1,
+      });
+      expect(looks[1]).toMatchObject({ name: 'Antisune', startTurn: 11, endTurn: null });
+    });
+
+    it('starts empty for every solve', () => {
+      const recorder = new SolveRecorder();
+      play(SOLUTION, scrambled, recorder);
+      recorder.finish(result({ stoppedBy: 'cube' }), SOLVED);
+      play(CROSS, scrambled, recorder);
+      expect(recorder.finish(result({}), SOLVED)!.lastLayer).toEqual([]);
+    });
+  });
 });
