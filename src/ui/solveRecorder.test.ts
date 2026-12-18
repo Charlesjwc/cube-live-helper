@@ -252,8 +252,17 @@ describe('SolveRecorder', () => {
         wrongTurns: 0,
         followed: false,
       });
-      // The PLL look began at the resync (the tracker restarted in ready): not recorded.
-      expect(looks).toHaveLength(1);
+      // The T perm read at the resync opens a look at the last recorded turn (index 6).
+      expect(looks).toHaveLength(2);
+      expect(looks[1]).toEqual({
+        step: 'pll',
+        name: 'T',
+        front: 'green',
+        startTurn: 6,
+        endTurn: 20,
+        wrongTurns: 0,
+        followed: true,
+      });
     });
 
     it('looks after a resync are recorded from the restarted tracker', () => {
@@ -276,11 +285,53 @@ describe('SolveRecorder', () => {
       ]);
     });
 
-    it('a look that began before the timer started is not recorded', () => {
+    it('a case already on the cube when the timer starts opens at -1', () => {
       const afterF2l = applyAlg(scrambled, [CROSS, F2L].join(' '));
       const { recorder } = play([OLL, PLL].join(' '), afterF2l);
       const looks = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!.lastLayer!;
-      expect(looks.map((l) => [l.name, l.startTurn, l.endTurn])).toEqual([['T', 6, 20]]);
+      expect(looks.map((l) => [l.name, l.startTurn, l.endTurn, l.followed])).toEqual([
+        ['Sune', -1, 6, true],
+        ['T', 6, 20, true],
+      ]);
+    });
+
+    it('a resync before any turn that lands on a case opens it at -1', () => {
+      const recorder = new SolveRecorder();
+      recorder.start(STARTED_AT, true, scrambled);
+      const afterOll = applyAlg(applyAlg(scrambled, [CROSS, F2L].join(' ')), OLL);
+      recorder.resync(afterOll);
+      const looks = recorder.finish(result({}), afterOll)!.lastLayer!;
+      expect(looks).toEqual([
+        {
+          step: 'pll',
+          name: 'T',
+          front: null,
+          startTurn: -1,
+          endTurn: null,
+          wrongTurns: 0,
+          followed: false,
+        },
+      ]);
+    });
+
+    it('a failure in following the last layer never stops the timing', () => {
+      const { recorder } = play(CROSS);
+      // A broken tracker value: trackTurn throws on it.
+      (recorder as unknown as { tracker: unknown }).tracker = { kind: 'following' };
+      const turn = parseFaceTurn('L')!;
+      const s = applyTurn(applyAlg(scrambled, CROSS), turn);
+      const errors: unknown[] = [];
+      const original = console.error;
+      console.error = (...a: unknown[]) => void errors.push(a);
+      try {
+        const r = recorder.turn({ turn, hostTime: STARTED_AT + 200, cubeTime: null, state: s });
+        expect(r).not.toBeNull();
+        expect(r!.splits.cross).toEqual({ at: 100, moves: 1 });
+      } finally {
+        console.error = original;
+      }
+      expect(errors).toHaveLength(1);
+      expect(recorder.finish(result({}), s)!.lastLayer).toEqual([]);
     });
 
     it('doing another algorithm is saved as not followed, and the next case starts', () => {

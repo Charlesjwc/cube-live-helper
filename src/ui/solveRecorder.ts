@@ -65,7 +65,7 @@ export class SolveRecorder {
     this.startedAt = startedAt;
     this.startState = state;
     this.startDone = stagesDone(state);
-    this.tracker = startTracker(state);
+    this.restartTracker(state, -1);
   }
 
   /** Forget the solve (cancelled or finished). */
@@ -87,9 +87,17 @@ export class SolveRecorder {
     if (!this.recording || info.state === null) return null;
     const done = stagesDone(info.state);
     this.turns.push({ turn: info.turn, hostTime: info.hostTime, cubeTime: info.cubeTime, done });
-    const tracked = trackTurn(this.tracker, info.turn, info.state);
-    this.tracker = tracked.tracker;
-    this.addLookEvents(tracked.events, this.turns.length - 1);
+    try {
+      const tracked = trackTurn(this.tracker, info.turn, info.state);
+      this.tracker = tracked.tracker;
+      this.addLookEvents(tracked.events, this.turns.length - 1);
+    } catch (err) {
+      // The looks are extra: never let them stop the timing. Stop following the last layer
+      // for the rest of this solve.
+      console.error('Following the last layer failed', err);
+      this.closeOpenLook();
+      this.tracker = startTracker(null);
+    }
     const solvedAt = done === 4 ? (info.hostTime ?? performance.now()) : null;
     return { splits: this.splits(), solvedAt };
   }
@@ -104,7 +112,7 @@ export class SolveRecorder {
     this.resynced = true;
     // The looks restart from the cube's state: the open one is kept as never reached.
     this.closeOpenLook();
-    this.tracker = startTracker(state);
+    this.restartTracker(state, this.turns.length - 1);
     if (state === null || !isSolved(state)) return null;
     this.solvedByResync = true;
     const last = this.turns.at(-1);
@@ -141,6 +149,18 @@ export class SolveRecorder {
     return fields;
   }
 
+  /**
+   * Start the tracker from a state (timer start or resync). If that state is already a
+   * last-layer case, its look opens here, at `index` (-1 = at the start).
+   */
+  private restartTracker(state: CubeState | null, index: number): void {
+    this.tracker = startTracker(state);
+    if (this.tracker.kind === 'ready' && 'name' in this.tracker.rec) {
+      const { step, name } = this.tracker.rec;
+      this.addLookEvents([{ type: 'look-start', step, name }], index);
+    }
+  }
+
   /** Turn the tracker's look events after turn `index` into saved looks. */
   private addLookEvents(events: LookEvent[], index: number): void {
     for (const e of events) {
@@ -164,7 +184,6 @@ export class SolveRecorder {
         this.looks.push(this.openLook);
         this.openLook = null;
       }
-      // A look-end for a look that began before the timer started is not recorded.
     }
   }
 
