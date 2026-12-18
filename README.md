@@ -87,4 +87,5 @@ Before the first test:
   `npx playwright install chromium`). Open http://localhost:5173/?demo to try the simulated
   cube yourself (its Connect uses the simulated cube).
 
-GitHub runs these and a build on every pull request.
+GitHub runs the tests, type check, layout check and a build on every pull request. It does not run
+the browser tests (`npm run test:e2e`); run those yourself before review.
