@@ -84,11 +84,11 @@ for each F2L pair and for the two OLL steps are the v1.0 target.
 
 *Done when:* Charles does 10 real solves and every one is saved with correct splits.
 
-### v0.3 Last-layer helper
+### v0.3 Last-layer helper (done)
 
 Recognizes the 10 two-look OLL cases and the 21 PLL cases, works out how the cube is held and the
 AUF, shows the algorithm, highlights each turn and warns on a wrong turn (guided help). The
-default algorithms are picked together at the start of this version.
+default algorithms were picked together with Charles (the list is in `src/core/algorithms.ts`).
 
 *Done when:* automated tests recognize every case in all four rotations, and in Charles's solves
 the app names the right case and follows his turns.
@@ -118,7 +118,7 @@ finishes without wrong cases or lost turns.
 
 ### v2.0 Full CFOP helper with a nice UI
 
-- A designed interface, plus extras.
+- A designed interface, plus extras, including a cleanup of the v0.1 to v0.3 screens.
 - Case only and no help modes, and the after-solve review.
 - Choosing alternate algorithms for a case, or adding your own.
 - Tap-to-start timer that stops when the cube is solved.
