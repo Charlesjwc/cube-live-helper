@@ -8,6 +8,13 @@ import { SolveDetails, rowDate } from './SolveDetails';
 import { setExpanded, toggleOpen } from './timerController';
 import { useTimer } from './timerStore';
 
+const HELP_REST =
+  'Times include +2s. Each split column counts only the solves that reached that stage, and a ' +
+  'skip counts as 0. Moves counts only solves with all four splits.';
+const HELP_LAST_12 =
+  'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + HELP_REST;
+const HELP_ALL = 'All your solves, minus any DNFs, averaged. ' + HELP_REST;
+
 const STAGE_HEADERS = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 
 /**
@@ -36,8 +43,8 @@ export function HistoryTable() {
               <th>Moves</th>
               <th>Date</th>
             </tr>
-            <MeanRow label="Mean of last 12" means={splitMeans(solves, 12)} />
-            <MeanRow label="Mean of all" means={splitMeans(solves)} />
+            <MeanRow label="Mean of last 12" help={HELP_LAST_12} means={splitMeans(solves, 12)} />
+            <MeanRow label="Mean of all" help={HELP_ALL} means={splitMeans(solves)} />
           </thead>
           <tbody>
             {solves.map((solve, i) => {
@@ -86,11 +93,16 @@ function StageCell({ solve, stage }: { solve: SavedSolve; stage: (typeof STAGES)
   );
 }
 
-function MeanRow({ label, means }: { label: string; means: SplitMeans }) {
+function MeanRow({ label, help, means }: { label: string; help: string; means: SplitMeans }) {
   const time = (ms: number | null) => (ms === null ? '—' : formatTime(ms));
   return (
     <tr className="mean-row">
-      <th>{label}</th>
+      <th>
+        {label}{' '}
+        <span className="help" tabIndex={0} title={help} aria-label={help}>
+          ?
+        </span>
+      </th>
       <td>{time(means.time)}</td>
       {STAGES.map((stage) => (
         <td key={stage}>{time(means[stage])}</td>

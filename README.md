@@ -28,6 +28,16 @@ On Windows:
 4. Every solve appears in the history on the right, with best, ao5 and ao12. Click a solve to see
    its details, change its penalty, copy it as text or delete it. **Expand** opens a full table
    of every solve's cross, F2L, OLL and PLL times with their averages; Esc goes back.
+
+   How the average rows work (hover the **?** next to each for the same text):
+
+   - **Mean of last 12:** your newest 12 solves, minus any DNFs, averaged. It can use fewer
+     than 12.
+   - **Mean of all:** the same, starting from all your solves.
+   - DNF solves are left out of every column, the time and the splits. Times include +2s.
+   - Each split column counts only the solves that reached that stage, and a skip counts as 0.
+   - Moves counts only solves with all four splits.
+
 5. Solves are kept in this browser on this computer only. Press **Export solves** now and then to
    download them as a file, as a backup.
 6. The **Debug page** link opens the connection test page; its **Timer** link comes back.

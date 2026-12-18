@@ -144,6 +144,17 @@ test('Expand shows every solve with the average rows; space does nothing; Esc go
   const table = page.locator('.history-table');
   await expect(table.locator('tbody .solve-tr')).toHaveCount(2);
   await expect(table.locator('.mean-row')).toHaveText([/Mean of last 12/, /Mean of all/]);
+  const rest =
+    'Times include +2s. Each split column counts only the solves that reached that stage, and ' +
+    'a skip counts as 0. Moves counts only solves with all four splits.';
+  await expect(table.locator('.mean-row .help').nth(0)).toHaveAttribute(
+    'title',
+    'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + rest,
+  );
+  await expect(table.locator('.mean-row .help').nth(1)).toHaveAttribute(
+    'title',
+    'All your solves, minus any DNFs, averaged. ' + rest,
+  );
   await expect(page.locator('.digits')).toBeHidden();
 
   // Space starts nothing while the table is open.

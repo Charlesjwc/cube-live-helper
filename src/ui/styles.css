@@ -461,3 +461,18 @@ button.selected:hover:not(:disabled) {
 .details-tr .splits th:first-child {
   text-align: left;
 }
+
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  border: 1px solid #999;
+  color: #777;
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: help;
+  vertical-align: middle;
+}
