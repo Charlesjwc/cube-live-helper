@@ -261,7 +261,8 @@ check that every position belongs to exactly one case in every slot, and that ev
 keeps the cross and the other three slots.
 
 **Not a case.** If the corner or edge is in another pair's slot, the position is not one of the
-41: the helper names that slot and shows no algorithm until the piece is out.
+41: the helper names that slot and shows no algorithm until the piece is out. Taking it out (for
+example with R U R') makes the helper recognize the pairs again.
 
 **Which pair.** Every unsolved pair is recognized after each turn. The one with the fewest turns
 (U turn included) is the suggestion. While you have not started, your U turns are followed live,
@@ -270,7 +271,7 @@ as in 3.5.
 **Following.** As in 3.6 we compare states along each candidate pair's path, so the helper
 knows which pair you are doing, even if it is not the suggestion. The screen shows no progress
 and no undo turns. When the undo back to the path would need more than 5 turns, the helper stops
-("off") and picks up again as soon as any pair is solved. There is no other-case warning, since
+("off") and picks up again as soon as any pair is solved or a stuck piece is taken out. There is no other-case warning, since
 most F2L algorithms start with the same moves. When the pair is in, the remaining pairs are
 recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
 
