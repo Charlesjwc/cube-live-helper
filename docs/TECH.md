@@ -261,16 +261,23 @@ check that every position belongs to exactly one case in every slot, and that ev
 keeps the cross and the other three slots.
 
 **Not a case.** If the corner or edge is in another pair's slot, the position is not one of the
-41: the helper names that slot and shows no algorithm until the piece is out.
+41: the helper names that slot and shows no algorithm until the piece is out. Taking it out (for
+example with R U R') makes the helper recognize the pairs again.
 
-**Which pair.** Every unsolved pair is recognized after each turn. The one with the fewest turns
-(U turn included) is the suggestion. While you have not started, your U turns are followed live,
-as in 3.5.
+**Which pair.** The unsolved pairs are recognized when the cross is done and after each pair
+goes in. The one with the fewest turns (U turn included) is the suggestion.
+
+**U and d turns.** The cube reports a U turn and a `d` the same way (one turn of the top face),
+so a U turn before starting could be lining a pair up or be an algorithm's own first U or d. The
+helper does not decide at once: U turns of one face add up in any order, so the first turn that
+is not a U picks the pair whose path it lands on, which needs the U turns before it to add up
+to that pair's U turn plus the U and d turns its algorithm starts with. No algorithm is special,
+so this also works for custom algorithms. Until then the screen does not change.
 
 **Following.** As in 3.6 we compare states along each candidate pair's path, so the helper
 knows which pair you are doing, even if it is not the suggestion. The screen shows no progress
 and no undo turns. When the undo back to the path would need more than 5 turns, the helper stops
-("off") and picks up again as soon as any pair is solved. There is no other-case warning, since
+("off") and picks up again as soon as any pair is solved or a stuck piece is taken out. There is no other-case warning, since
 most F2L algorithms start with the same moves. When the pair is in, the remaining pairs are
 recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
 

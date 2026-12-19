@@ -104,7 +104,7 @@ guided help. Agreed with Charles on 2026-12-18:
   follows whichever pair the user starts.
 - Unlike the last layer, it shows no progress and no undo turns: the algorithm stays on screen
   until the pair is in, or until the user is more than 5 turns off it. Then the helper waits
-  until a pair is solved.
+  until a pair is solved or a stuck piece is taken out.
 - A piece stuck in another pair's slot is named, with no algorithm. Left-hand (mirrored) inserts
   are not followed; they come with alternate algorithms in v2.0.
 - The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
