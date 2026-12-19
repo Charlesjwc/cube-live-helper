@@ -175,11 +175,44 @@ test('six turns off the path go off the algorithm', async ({ page }) => {
   await expect(panel(page).locator('.f2l-heading')).toBeVisible();
   await play(page, 'D');
   await expect(panel(page).locator('.off-line')).toHaveText(
-    'Off the algorithm. Finish this pair your way; the helper picks up when a pair is in.',
+    'Off the algorithm. Finish this pair your way; the helper picks up when a pair is in, or when you stop turning for 5 seconds.',
   );
   // Undo it all and finish the pair: the helper picks up again.
   await play(page, `D' L' D' L' D' L' ${steps.slice(1).join(' ')}`);
   await expect(panel(page)).toContainText('Solved');
+  expect(errors).toEqual([]);
+});
+
+test('a pause with the cross intact picks up again', async ({ page }) => {
+  await page.clock.install();
+  const errors = await open(page, setupFor(17, 0));
+  const off = panel(page).locator('.off-line');
+  // Two own-way take-outs in solved slots: six turns off the path, the cross intact.
+  await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
+  await expect(off).toBeVisible();
+  // From here time moves only when the test says so.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 100);
+  /** Play turns while the clock is paused: the pretend cube waits 10 ms between turns. */
+  const playPaused = async (alg: string) => {
+    const done = play(page, alg, 10);
+    await page.clock.runFor(100);
+    await done;
+  };
+  // One R: the cross is broken, so a pause does nothing.
+  await playPaused(text(reported('R', 3)));
+  await page.clock.runFor(6000);
+  await expect(off).toBeVisible();
+  // R': the cross is intact again (broken for only 1 turn), still off.
+  await playPaused(text(reported("R'", 3)));
+  await expect(off).toBeVisible();
+  await page.clock.runFor(4900);
+  await expect(off).toBeVisible();
+  await page.clock.runFor(200);
+  await expect(off).toHaveCount(0);
+  await expect(panel(page).locator('.f2l-heading')).toHaveText(
+    /^F2L pair \d of 4: [a-z-]+, case \d+$/,
+  );
   expect(errors).toEqual([]);
 });
 

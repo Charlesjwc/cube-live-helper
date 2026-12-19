@@ -5,6 +5,7 @@ import { pairFrame, recognizePairs, suggestPair, type PairStatus } from './f2l';
 import {
   F2L_OFF_AFTER_UNDO_TURNS,
   F2L_RESTART_AFTER_BROKEN_TURNS,
+  f2lPause,
   startF2lTracker,
   trackF2lTurn,
   type F2lTracker,
@@ -717,5 +718,41 @@ describe('start, idle and done', () => {
     expect(t.pairs).toHaveLength(4);
     expect(t.suggested).toBe(3);
     expect(t.offPath).toEqual([]);
+  });
+});
+
+describe('a pause (f2lPause)', () => {
+  it('from off with the cross done starts fresh, as startF2lTracker would', () => {
+    const p = new Player(twoCasePositions(50, 1)[0]);
+    // Off with the cross done: own-way R U R' in slots, 9 off-path turns.
+    p.play(turnsOf("R U R'", pairFrame(0)));
+    p.play(turnsOf("R U R'", pairFrame(2)));
+    p.play(turnsOf("R U R'", pairFrame(0)));
+    expect(p.kind).toBe('off');
+    expect(crossDone(p.state)).toBe(true);
+    const resumed = f2lPause(p.tracker, p.state);
+    expect(resumed).toEqual(startF2lTracker(p.state));
+    expect(resumed.kind).toBe('ready');
+  });
+
+  it('from off with the cross broken returns the same tracker', () => {
+    const p = new Player(twoCasePositions(51, 1)[0]);
+    startSuggested(p);
+    p.play(offTurnsAfter(p.lastPlayed!));
+    expect(p.kind).toBe('off');
+    expect(crossDone(p.state)).toBe(false);
+    expect(f2lPause(p.tracker, p.state)).toBe(p.tracker);
+  });
+
+  it('from ready, following, idle and done returns the same tracker', () => {
+    const p = new Player(twoCasePositions(52, 1)[0]);
+    expect(f2lPause(p.tracker, p.state)).toBe(p.tracker);
+    startSuggested(p);
+    expect(p.kind).toBe('following');
+    expect(f2lPause(p.tracker, p.state)).toBe(p.tracker);
+    const idle = startF2lTracker(applyAlg(SOLVED, 'R'));
+    expect(f2lPause(idle, applyAlg(SOLVED, 'R'))).toBe(idle);
+    const done = startF2lTracker(SOLVED);
+    expect(f2lPause(done, SOLVED)).toBe(done);
   });
 });

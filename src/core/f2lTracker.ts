@@ -5,8 +5,9 @@
  * Every unsolved pair's algorithm is followed at once, by comparing cube states along each
  * path, so doing another pair than the suggested one simply narrows the candidates to it. The
  * screen shows no progress and no undo turns: the undo is only measured, and when it would need
- * more than 5 turns the helper stops ("off") until any pair is solved or a stuck piece is taken
- * out.
+ * more than 5 turns the helper stops ("off"). It picks up again when a pair is solved, a stuck
+ * piece is taken out, F2L is done, the cross is done again after being broken for 6 or more
+ * turns in a row, or (f2lPause) no turns are made for 5 seconds with the cross done.
  *
  * Everything here is immutable: each turn gives a new tracker value.
  */
@@ -25,6 +26,9 @@ export const F2L_OFF_AFTER_UNDO_TURNS = 5;
  * scrambled, rebuilt or undid things: the helper starts fresh.
  */
 export const F2L_RESTART_AFTER_BROKEN_TURNS = 6;
+
+/** When off, no turns for this long with the cross done and the helper starts fresh. */
+export const F2L_RESUME_AFTER_PAUSE_MS = 5000;
 
 export interface Candidate {
   pair: number;
@@ -205,4 +209,10 @@ function offPathTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): F2
     return { kind: 'off', pairs: t.pairs, brokenRun: 0 };
   }
   return { ...t, offPath };
+}
+
+/** The tracker after no turns for F2L_RESUME_AFTER_PAUSE_MS; `state` is the cube state now. */
+export function f2lPause(t: F2lTracker, state: CubeState): F2lTracker {
+  if (t.kind === 'off' && crossDone(state)) return recognizeState(state);
+  return t;
 }
