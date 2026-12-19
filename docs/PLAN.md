@@ -93,7 +93,7 @@ default algorithms were picked together with Charles (the list is in the app).
 *Done when:* automated tests recognize every case in all four rotations, and in Charles's solves
 the app names the right case and follows his turns.
 
-### v0.4 F2L helper
+### v0.4 F2L helper (done)
 
 Recognizes the 41 standard F2L cases for every unsolved pair, in any of the four slots, with
 guided help. Agreed with Charles on 2026-12-18:
@@ -104,7 +104,8 @@ guided help. Agreed with Charles on 2026-12-18:
   follows whichever pair the user starts.
 - Unlike the last layer, it shows no progress and no undo turns: the algorithm stays on screen
   until the pair is in, or until the user is more than 5 turns off it. Then the helper waits
-  until a pair is solved, a stuck piece is taken out, or the user starts over.
+  until a pair is solved, a stuck piece is taken out, the user starts over, or the user stops
+  turning for 5 seconds with the white cross intact (agreed 2026-12-19).
 - A piece stuck in another pair's slot is named, with no algorithm. Left-hand (mirrored) inserts
   are not followed; they come with alternate algorithms in v2.0.
 - The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
@@ -139,6 +140,8 @@ finishes without wrong cases or lost turns.
 - Inspection: make the 8 s and 12 s warnings bigger, so they can be read out of the corner of
   the eye; during the +2 window (15 to 17 s) keep counting instead of hiding the count; show
   nothing after a DNF.
+- F2L: make the hold and U-turn instructions (which color in front, the U turn to make first)
+  much easier to notice; they are easy to miss today.
 - To consider: when the user's turns match several algorithms, say which ones they may be
   doing (for example Dot and Line start the same), narrowing down as they go.
 
