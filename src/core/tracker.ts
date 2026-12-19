@@ -10,11 +10,12 @@
  * Everything here is immutable: each turn gives a new tracker value.
  */
 
-import { applyTurn, sameState, type CubeState, type Face, type FaceTurn } from './cube';
+import { sameState, type CubeState, type Face, type FaceTurn } from './cube';
 import { ALGORITHMS, type Algorithm, type Step } from './algorithms';
 import { LL_FRAMES, invertTurns, parseAlg, simplifyTurns, type AlgStep, type Frame } from './moves';
 import { finalAuf, holdAdvice, preAuf, recognize, type Auf, type Recognition } from './cases';
 import { f2lDone } from './stages';
+import { locate, pathOf } from './follow';
 
 /** More undo turns than this, with no other case in sight, and the helper stops guiding. */
 export const OFF_AFTER_UNDO_TURNS = 8;
@@ -91,94 +92,6 @@ export type LookEvent =
 
 type Result = { tracker: Tracker; events: LookEvent[] };
 
-// ---- paths -----------------------------------------------------------------------------------
-
-/** The algorithm's steps in a frame, and the state after each (path[0] is the start). */
-function pathOf(algorithm: Algorithm, frame: Frame, start: CubeState) {
-  const { steps } = parseAlg(algorithm.alg, frame);
-  const path: CubeState[] = [start];
-  for (const step of steps) path.push(step.turns.reduce(applyTurn, path[path.length - 1]));
-  return { steps, path };
-}
-
-/** Move `done` past any rotation steps that follow it: they need no turn. */
-function skipRotations(steps: AlgStep[], done: number): number {
-  let d = done;
-  while (d < steps.length && steps[d].turns.length === 0) d++;
-  return d;
-}
-
-/** The states reached by doing only part of a step's turns (never none, never all). */
-function partwayStates(from: CubeState, step: AlgStep): CubeState[] {
-  const choices = step.turns.map((t) => (t.amount === 2 ? [0, 1, 2, 3] : [0, t.amount]));
-  const out: CubeState[] = [];
-  const full = step.turns.map((t) => t.amount as number);
-  const walk = (i: number, picked: number[]) => {
-    if (i === choices.length) {
-      const none = picked.every((p) => p === 0);
-      const all = picked.every((p, k) => p === full[k]);
-      if (none || all) return;
-      let s = from;
-      picked.forEach((p, k) => {
-        if (p !== 0) s = applyTurn(s, { face: step.turns[k].face, amount: p as 1 | 2 | 3 });
-      });
-      out.push(s);
-      return;
-    }
-    for (const c of choices[i]) walk(i + 1, [...picked, c]);
-  };
-  walk(0, []);
-  return out;
-}
-
-/**
- * Where `state` is on the path of `algorithm` held in `frame`: the step reached, the same `done`
- * (with `partway`) when partway through the next step, or null when it is on neither.
- */
-function locate(
-  algorithm: Algorithm,
-  frame: Frame,
-  start: CubeState,
-  done: number,
-  state: CubeState,
-): { done: number; partway: boolean } | null {
-  const { steps, path } = pathOf(algorithm, frame, start);
-  const matches = path.flatMap((s, i) => (sameState(s, state) ? [i] : []));
-  if (matches.length > 0) {
-    // Closest to where you were; if two are as close, the later one.
-    const best = matches.reduce((a, b) => (Math.abs(b - done) <= Math.abs(a - done) ? b : a));
-    return { done: skipRotations(steps, best), partway: false };
-  }
-  const next = skipRotations(steps, done);
-  if (
-    next < steps.length &&
-    partwayStates(path[next], partwayStep(steps, next)).some((s) => sameState(s, state))
-  )
-    return { done, partway: true };
-  return null;
-}
-
-const OPPOSITE_FACE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
-
-/**
- * The step whose partway states are checked. Two neighbouring steps that each turn one face,
- * opposite faces (such as `U' D` or `F' f`), count as one, so doing them in either order or at
- * once is never wrong.
- */
-function partwayStep(steps: AlgStep[], next: number): AlgStep {
-  const a = steps[next];
-  const b = steps[next + 1];
-  if (
-    b &&
-    a.turns.length === 1 &&
-    b.turns.length === 1 &&
-    OPPOSITE_FACE[a.turns[0].face] === b.turns[0].face
-  ) {
-    return { text: `${a.text} ${b.text}`, turns: [...a.turns, ...b.turns] };
-  }
-  return a;
-}
-
 /**
  * Another algorithm whose path from the ready state has `state` after 3 or more of its turning
  * steps (rotations don't count).
@@ -187,7 +100,7 @@ function findOtherCase(algorithm: Algorithm, readyState: CubeState, state: CubeS
   for (const other of ALGORITHMS) {
     if (other === algorithm) continue;
     for (const frame of LL_FRAMES) {
-      const { steps, path } = pathOf(other, frame, readyState);
+      const { steps, path } = pathOf(other.alg, frame, readyState);
       let turning = 0;
       for (let i = 1; i < path.length; i++) {
         if (steps[i - 1].turns.length > 0) turning++;
@@ -303,7 +216,7 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
   // 2. The first turn(s) of the algorithm, in any hold that needs no U turn.
   const candidates = LL_FRAMES.filter((f) => preAuf(t.state, t.algorithm, f) === 0);
   const located = candidates
-    .map((frame) => ({ frame, at: locate(t.algorithm, frame, t.state, 0, after) }))
+    .map((frame) => ({ frame, at: locate(t.algorithm.alg, frame, t.state, 0, after) }))
     .filter((x) => x.at !== null && !sameState(after, t.state));
   if (located.length > 0) {
     const frames = located.map((x) => x.frame);
@@ -346,7 +259,10 @@ function fromReady(t: Ready, turn: FaceTurn, after: CubeState): Result {
 
 function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): Result {
   const located = t.frames
-    .map((frame) => ({ frame, at: locate(t.algorithm, frame, t.look.readyState, t.done, after) }))
+    .map((frame) => ({
+      frame,
+      at: locate(t.algorithm.alg, frame, t.look.readyState, t.done, after),
+    }))
     .filter((x) => x.at !== null);
   if (located.length === 0) return wrongTurn(t, turn, after);
   // Undone back to the start: you are ready again (so a U turn now is an AUF).
