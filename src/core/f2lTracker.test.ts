@@ -64,17 +64,23 @@ function asCase(p: PairStatus): CaseStatus {
   return p;
 }
 
+/** Your U turns for `pre`, as quarter turns (U2 as two U). */
+const preTurns = (pre: number): FaceTurn[] =>
+  pre === 0 ? [] : Array<FaceTurn>(pre === 3 ? 1 : pre).fill(quarterU(pre));
+
 /**
- * Play one turn (or one written step) of `pair`'s shown algorithm, the way the screen shows it:
- * from ready, a quarter U for the U turns first, else the first written step; while following,
- * the next written step of that pair's candidate.
+ * Play the next part of `pair`'s shown algorithm, the way the screen shows it. From ready: the
+ * U turns first (quarter turns), the algorithm's leading U and d turns, and its first step that
+ * is not a U, which starts following. While following: the next written step of that pair.
  */
 function playNext(p: Player, pair: number): void {
   const t = p.tracker;
   if (t.kind === 'ready') {
+    if (t.offPath.length > 0) throw new Error('ready with off-path turns');
     const status = asCase(t.pairs[pair]);
-    if (status.pre !== 0) p.play(quarterU(status.pre));
-    else p.play(parseAlg(status.alg, status.frame).steps[0].turns);
+    const steps = parseAlg(status.alg, status.frame).steps;
+    const first = steps.findIndex((x) => x.turns.some((turn) => turn.face !== 'D'));
+    p.play([...preTurns(status.pre), ...steps.slice(0, first + 1).flatMap((x) => x.turns)]);
   } else if (t.kind === 'following') {
     const c = t.candidates.find((x) => x.pair === pair);
     if (!c) throw new Error(`pair ${pair} is no longer a candidate`);
@@ -113,27 +119,29 @@ describe('every case, every pair, every U turn', () => {
         for (let a = 0; a < 4; a++) {
           const label = `case ${c.number} a ${a}`;
           const p = new Player(casePosition(pair, c.number, a));
-          // Your U turns first: each gives a new ready, until the shown pre is 0.
-          for (let i = 0; i < 3 && asCase(p.ready().pairs[pair]).pre !== 0; i++) {
-            p.play(quarterU(asCase(p.ready().pairs[pair]).pre));
-            expect(p.kind, label).toBe('ready');
+          const ready = p.ready();
+          const status = asCase(ready.pairs[pair]);
+          // Your U turns first: the tracker stays the same ready, so the screen does not change.
+          for (const turn of preTurns(status.pre)) {
+            p.play(turn);
+            expect(p.ready().pairs, label).toBe(ready.pairs);
+            expect(p.ready().state, label).toBe(ready.state);
           }
-          expect(asCase(p.ready().pairs[pair]).pre, label).toBe(0);
-          // A U turn at the start of the shown algorithm is followed live too.
-          for (let i = 0; i < 3; i++) {
-            const shown = asCase(p.ready().pairs[pair]).alg;
-            if (!/^U/.test(shown)) break;
-            p.play(parseAlg(shown, pairFrame(pair)).steps[0].turns);
-            expect(p.kind, label).toBe('ready');
+          // The algorithm's own U and d turns too; its first turn that is not a U starts following.
+          const steps = parseAlg(status.alg, status.frame).steps;
+          let started = false;
+          for (const step of steps) {
+            p.play(step.turns);
+            if (!started && step.turns.every((t) => t.face === 'D')) {
+              expect(p.ready().pairs, label).toBe(ready.pairs);
+              continue;
+            }
+            if (!started && p.kind !== 'done') {
+              expect(p.following().candidates[0].pair, label).toBe(pair);
+            }
+            started = true;
+            if (p.kind !== 'done') expect(p.kind, label).toBe('following');
           }
-          expect(asCase(p.ready().pairs[pair]).alg, label).not.toMatch(/^U/);
-          // The first non-U turn starts following this pair.
-          playNext(p, pair);
-          if (p.kind !== 'done') {
-            expect(p.kind, label).toBe('following');
-            expect(p.following().candidates[0].pair, label).toBe(pair);
-          }
-          insertPair(p, pair);
           expect(p.kind, label).toBe('done');
           expect(p.history, label).not.toContain('idle');
           expect(p.history, label).not.toContain('off');
@@ -143,26 +151,135 @@ describe('every case, every pair, every U turn', () => {
   }
 });
 
+/** The `n`th call (counted from 1) of randomCrossDone with this seed. */
+function nthRandom(seed: number, n: number): CubeState {
+  const random = seededRandom(seed);
+  let s = SOLVED;
+  for (let i = 0; i < n; i++) s = randomCrossDone(random);
+  return s;
+}
+
+describe('U turns next to case 9', () => {
+  const position = () => nthRandom(11, 677);
+
+  it('is the functional test position: pair 0 case 12 with a U turn first, pair 1 case 9', () => {
+    const pairs = recognizePairs(position())!;
+    expect(asCase(pairs[0])).toMatchObject({ pre: 3 });
+    expect(asCase(pairs[0]).f2lCase.number).toBe(12);
+    expect(asCase(pairs[1]).f2lCase.number).toBe(9);
+  });
+
+  it("U' played as three U turns stays the same ready; then pair 0 is followed and goes in", () => {
+    const p = new Player(position());
+    const ready = p.ready();
+    for (let i = 0; i < 3; i++) {
+      p.play({ face: 'D', amount: 1 });
+      expect(p.ready().pairs).toBe(ready.pairs);
+    }
+    const status = asCase(ready.pairs[0]);
+    const steps = parseAlg(status.alg, status.frame).steps;
+    p.play(steps[0].turns);
+    expect(p.following().candidates[0].pair).toBe(0);
+    insertPair(p, 0);
+    expect(p.ready().pairs[0].kind).toBe('solved');
+  });
+
+  it("case 9's algorithm is followed from its R' and puts pair 1 in", () => {
+    const p = new Player(position());
+    const ready = p.ready();
+    const status = asCase(ready.pairs[1]);
+    const steps = parseAlg(status.alg, status.frame).steps;
+    expect(status.alg.split(' ')[0]).toBe('d');
+    p.play([...preTurns(status.pre), ...steps[0].turns]);
+    expect(p.ready().pairs).toBe(ready.pairs);
+    p.play(steps[1].turns);
+    expect(p.following().candidates[0].pair).toBe(1);
+    insertPair(p, 1);
+    expect(p.ready().pairs[1].kind).toBe('solved');
+  });
+});
+
 describe('starting with d (case 9)', () => {
   for (let pair = 0; pair < 4; pair++) {
-    it(`follows the d in pair ${pair} instead of taking it as a U turn`, () => {
-      const p = new Player(casePosition(pair, 9, 0));
-      const status = asCase(p.ready().pairs[pair]);
-      expect(status).toMatchObject({ pre: 0, alg: "d R' U2 R d' R U R'" });
-      const dTurn = parseAlg('d', pairFrame(pair)).steps[0].turns;
-      expect(dTurn[0].face).toBe('D'); // the cube reports it like a U turn
-      p.play(dTurn);
-      expect(p.following().candidates[0]).toMatchObject({ pair, done: 1 });
-      insertPair(p, pair);
-      expect(p.kind).toBe('done');
-    });
+    for (let a = 0; a < 4; a++) {
+      it(`pair ${pair}, top turned ${a}: the pre and the d stay ready, the R' starts`, () => {
+        const p = new Player(casePosition(pair, 9, a));
+        const ready = p.ready();
+        const status = asCase(ready.pairs[pair]);
+        expect(status.alg).toBe("d R' U2 R d' R U R'");
+        const steps = parseAlg(status.alg, status.frame).steps;
+        expect(steps[0].turns[0].face).toBe('D'); // the cube reports d like a U turn
+        p.play([...preTurns(status.pre), ...steps[0].turns]);
+        expect(p.ready().pairs).toBe(ready.pairs);
+        p.play(steps[1].turns);
+        // The path is the U turn first (if any), then the algorithm: d and R' are done.
+        expect(p.following().candidates[0]).toMatchObject({ pair, done: status.pre ? 3 : 2 });
+        insertPair(p, pair);
+        expect(p.kind).toBe('done');
+      });
+    }
   }
+});
 
-  it("still takes a plain U turn before case 9 as a U turn when it isn't the d", () => {
-    const p = new Player(casePosition(0, 9, 0));
-    const d = parseAlg('d', pairFrame(0)).steps[0].turns[0];
-    p.play({ face: 'D', amount: d.amount === 1 ? 3 : 1 });
+describe('taking out a stuck piece', () => {
+  /** The first stuck pair's slot holding its piece, and R U R' there. */
+  const takeOut = (pairs: PairStatus[]) => {
+    const stuck = pairs.find((x) => x.kind === 'stuck');
+    if (!stuck || stuck.kind !== 'stuck') throw new Error('no stuck pair');
+    return turnsOf("R U R'", pairFrame(stuck.corner ?? stuck.edge!));
+  };
+
+  it("every pair stuck: R U R' in a stuck slot gives a new ready with a case", () => {
+    const p = new Player(nthRandom(7, 6));
+    const ready = p.ready();
+    expect(ready.suggested).toBeNull();
+    expect(ready.pairs.every((x) => x.kind !== 'case')).toBe(true);
+    p.play(takeOut(ready.pairs));
+    const next = p.ready();
+    expect(next.pairs).not.toBe(ready.pairs);
+    expect(next.suggested).not.toBeNull();
+    insertPair(p, next.suggested!);
+    expect(['ready', 'done']).toContain(p.kind);
+  });
+
+  it('from off, taking a stuck piece out recognizes again', () => {
+    const p = new Player(nthRandom(7, 6));
+    const pairs = p.ready().pairs;
+    // Six off-path turns that keep every piece stuck and the cross done would be rare; go off
+    // with turns that break the cross, then undo them: still off.
+    const off = parseOurs('R D R D R D');
+    p.play(off);
+    expect(p.kind).toBe('off');
+    p.play(invertTurns(off));
+    expect(p.kind).toBe('off');
+    p.play(takeOut(pairs));
     expect(p.kind).toBe('ready');
+    expect(p.ready().suggested).not.toBeNull();
+  });
+
+  it('while another pair is a case, taking a stuck piece out recognizes again', () => {
+    let checked = 0;
+    const random = seededRandom(20);
+    for (let i = 0; i < 2000 && checked < 10; i++) {
+      const s = randomCrossDone(random);
+      const pairs = recognizePairs(s)!;
+      if (!pairs.some((x) => x.kind === 'case') || !pairs.some((x) => x.kind === 'stuck')) continue;
+      const p = new Player(s);
+      const turns = takeOut(pairs);
+      // Only when the take-out frees a stuck pair (its other piece may be stuck elsewhere), and
+      // does not happen to land on a case's path.
+      const after = applyTurns(s, turns);
+      const freed = pairs.some(
+        (x) => x.kind === 'stuck' && recognizePairs(after)![x.pair].kind !== 'stuck',
+      );
+      p.play(turns);
+      if (!freed || p.kind === 'following') continue;
+      expect(p.kind).toBe('ready');
+      expect(p.ready().pairs).not.toBe(pairs);
+      expect(p.ready().offPath).toEqual([]);
+      checked++;
+    }
+    expect(checked).toBe(10);
   });
 });
 
@@ -408,7 +525,7 @@ describe('your own way', () => {
 });
 
 describe('full F2L', () => {
-  it('solves 200 random cross-done positions to done', () => {
+  it('solves 200 random cross-done positions to done, driven by what the tracker shows', () => {
     const random = seededRandom(19);
     for (let i = 0; i < 200; i++) {
       const p = new Player(randomCrossDone(random));
@@ -416,25 +533,26 @@ describe('full F2L', () => {
         const t = p.tracker;
         if (t.kind === 'following') {
           playNext(p, t.candidates[0].pair);
-        } else if (t.kind === 'ready' && t.suggested !== null && t.offPath.length === 0) {
+        } else if (t.kind === 'ready' && t.suggested !== null) {
           playNext(p, t.suggested);
-        } else {
-          // Off, or nothing to suggest: drive from the cube itself.
-          const pairs = recognizePairs(p.state)!;
-          const target = suggestPair(pairs);
-          if (target !== null) {
-            const shown = asCase(pairs[target]);
-            p.play([...D(shown.pre), ...turnsOf(shown.alg, shown.frame)]);
-          } else {
-            const stuck = pairs.find((x) => x.kind === 'stuck')!;
-            if (stuck.kind !== 'stuck') throw new Error('no stuck pair');
-            const slot = stuck.corner ?? stuck.edge!;
+        } else if (t.kind === 'ready') {
+          // Nothing to suggest: take the first stuck pair's pieces out of the slots the tracker
+          // names (corner slot, then edge slot), one R U R' each, until the pairs change.
+          if (t.offPath.length > 0) throw new Error('stuck pieces taken out, still the same ready');
+          const stuck = t.pairs.find((x) => x.kind === 'stuck');
+          if (!stuck || stuck.kind !== 'stuck') throw new Error('no stuck pair');
+          const slots = [stuck.corner, stuck.edge].filter((x): x is number => x !== null);
+          for (const slot of new Set(slots)) {
+            if (p.kind !== 'ready' || p.ready().pairs !== t.pairs) break; // recognized again
             p.play(turnsOf("R U R'", pairFrame(slot)));
           }
+        } else {
+          throw new Error(`unexpected ${t.kind}`);
         }
-        expect(p.kind).not.toBe('idle');
       }
       expect(p.kind).toBe('done');
+      expect(p.history).not.toContain('off');
+      expect(p.history).not.toContain('idle');
       expect(f2lDone(p.state)).toBe(true);
     }
   });

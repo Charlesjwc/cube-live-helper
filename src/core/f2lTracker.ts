@@ -5,7 +5,8 @@
  * Every unsolved pair's algorithm is followed at once, by comparing cube states along each
  * path, so doing another pair than the suggested one simply narrows the candidates to it. The
  * screen shows no progress and no undo turns: the undo is only measured, and when it would need
- * more than 5 turns the helper stops ("off") until any pair is solved.
+ * more than 5 turns the helper stops ("off") until any pair is solved or a stuck piece is taken
+ * out.
  *
  * Everything here is immutable: each turn gives a new tracker value.
  */
@@ -47,7 +48,7 @@ export type F2lTracker =
       candidates: Candidate[];
       offPath: FaceTurn[];
     }
-  | { kind: 'off'; solved: boolean[] }
+  | { kind: 'off'; /** The ready state's pairs. */ pairs: PairStatus[] }
   | { kind: 'done' };
 
 type Ready = Extract<F2lTracker, { kind: 'ready' }>;
@@ -60,13 +61,27 @@ function pairSolved(s: CubeState, pair: number): boolean {
   return s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0;
 }
 
-/** Which pairs are solved in a list of pair statuses. */
-const solvedOf = (pairs: PairStatus[]): boolean[] => pairs.map((p) => p.kind === 'solved');
-
 /** The cross is done and a pair that was not solved before is solved now. */
-function pairWentIn(solvedBefore: boolean[], after: CubeState): boolean {
-  return crossDone(after) && solvedBefore.some((was, pair) => !was && pairSolved(after, pair));
+function pairWentIn(before: PairStatus[], after: CubeState): boolean {
+  return crossDone(after) && before.some((p) => p.kind !== 'solved' && pairSolved(after, p.pair));
 }
+
+/**
+ * The cross is done and a pair that was stuck before now has a different status: no longer
+ * stuck, or stuck with a different corner or edge slot (a stuck piece was taken out).
+ */
+function stuckCameOut(before: PairStatus[], after: CubeState): boolean {
+  if (!crossDone(after) || !before.some((p) => p.kind === 'stuck')) return false;
+  const now = recognizePairs(after)!;
+  return before.some((p) => {
+    const q = now[p.pair];
+    return p.kind === 'stuck' && (q.kind !== 'stuck' || q.corner !== p.corner || q.edge !== p.edge);
+  });
+}
+
+/** Whether the pairs must be recognized again: a pair went in, a stuck piece came out, or F2L is done. */
+const recognizeAgain = (before: PairStatus[], after: CubeState) =>
+  pairWentIn(before, after) || stuckCameOut(before, after) || f2lDone(after);
 
 /** The tracker for a state seen fresh. */
 function recognizeState(s: CubeState | null): F2lTracker {
@@ -113,7 +128,7 @@ export function trackF2lTurn(t: F2lTracker, turn: FaceTurn, after: CubeState): F
     case 'done':
       return recognizeState(after);
     case 'off':
-      return pairWentIn(t.solved, after) || f2lDone(after) ? recognizeState(after) : t;
+      return recognizeAgain(t.pairs, after) ? recognizeState(after) : t;
     case 'ready':
       return fromReady(t, turn, after);
     case 'following':
@@ -121,20 +136,12 @@ export function trackF2lTurn(t: F2lTracker, turn: FaceTurn, after: CubeState): F
   }
 }
 
-/** A candidate with no U turn first whose algorithm starts with `d` or `d'` reported as `turn`. */
-function startsWithD(t: Ready, turn: FaceTurn): boolean {
-  return candidatesOf(t.pairs).some((c) => {
-    const first = c.text.split(' ')[0];
-    if (first !== 'd' && first !== "d'") return false;
-    const reported = parseAlg(first, c.frame).steps[0].turns[0];
-    return reported.face === turn.face && reported.amount === turn.amount;
-  });
-}
-
 function fromReady(t: Ready, turn: FaceTurn, after: CubeState): F2lTracker {
-  // 1. Your U turn before starting: followed live, unless it is the d that starts case 9.
-  if (t.offPath.length === 0 && turn.face === 'D' && crossDone(after) && !startsWithD(t, turn)) {
-    return recognizeState(after);
+  // 1. U turns before starting: they add up in any order, so the screen does not change and the
+  // first turn that is not a U decides which path you are on (a pair's U turn plus the U and d
+  // turns its algorithm starts with). No algorithm is special.
+  if (turn.face === 'D' && t.offPath.every((x) => x.face === 'D')) {
+    return { ...t, offPath: [...t.offPath, turn] };
   }
 
   // 2. Starting one or more of the candidates' algorithms.
@@ -171,10 +178,9 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): F2lTrack
 
 function offPathTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): F2lTracker {
   const offPath = [...t.offPath, turn];
-  const solved = solvedOf(t.pairs);
-  if (pairWentIn(solved, after) || f2lDone(after)) return recognizeState(after);
+  if (recognizeAgain(t.pairs, after)) return recognizeState(after);
   if (simplifyTurns(invertTurns(offPath)).length > F2L_OFF_AFTER_UNDO_TURNS) {
-    return { kind: 'off', solved };
+    return { kind: 'off', pairs: t.pairs };
   }
   return { ...t, offPath };
 }
