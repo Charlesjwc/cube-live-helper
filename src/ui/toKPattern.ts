@@ -11,8 +11,8 @@ import type { CubeState } from '../core/cube';
  * Our corners:   URF UFL ULB UBR DFR DLF DBL DRB
  * cubing.js:     UFR URB UBL ULF DRF DFL DLB DBR
  */
-const EDGE_TO_CUBING = [1, 0, 3, 2, 5, 4, 7, 6, 8, 9, 11, 10];
-const CORNER_TO_CUBING = [0, 3, 2, 1, 4, 5, 6, 7];
+export const EDGE_TO_CUBING = [1, 0, 3, 2, 5, 4, 7, 6, 8, 9, 11, 10];
+export const CORNER_TO_CUBING = [0, 3, 2, 1, 4, 5, 6, 7];
 
 export function toKPattern(kpuzzle: KPuzzle, state: CubeState): KPattern {
   const solved = kpuzzle.defaultPattern();

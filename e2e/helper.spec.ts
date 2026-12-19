@@ -3,8 +3,9 @@ import { algorithmFor } from '../src/core/algorithms';
 import { formatFaceTurn, type FaceTurn } from '../src/core/cube';
 import { LL_FRAMES, invertTurns, parseAlg } from '../src/core/moves';
 
-// The last-layer panel with the simulated cube (/?demo). Each test sets the pretend cube up as
-// a last-layer case before connecting, so the first sticker read gives the case.
+// The Helper panel's last-layer view with the simulated cube (/?demo). Each test sets the
+// pretend cube up as a last-layer case before connecting, so the first sticker read gives the
+// case.
 
 const GREEN = LL_FRAMES[0];
 const text = (turns: FaceTurn[]) => turns.map(formatFaceTurn).join(' ');
@@ -19,7 +20,7 @@ const SUNE = algorithmFor('oll-corners', 'Sune').alg;
 const ANTISUNE = algorithmFor('oll-corners', 'Antisune').alg;
 const T_PERM = algorithmFor('pll', 'T').alg;
 
-const panel = (page: Page) => page.locator('.last-layer');
+const panel = (page: Page) => page.locator('.helper');
 
 async function open(page: Page, setup: string) {
   const errors: string[] = [];
@@ -198,21 +199,21 @@ test('the tracker keeps running while the panel is hidden', async ({ page }) => 
   await expect(panel(page).locator('.ll-count')).toHaveText('3 / 7');
 });
 
-test('a scrambled cube waits for F2L', async ({ page }) => {
+test('a scrambled cube waits for the cross', async ({ page }) => {
   const errors = await open(
     page,
     "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2",
   );
-  await expect(panel(page)).toContainText('Waiting for F2L');
+  await expect(panel(page)).toContainText('Waiting for the cross');
   await expect(panel(page).locator('.ll-heading')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('a solved cube says solved, and a turn away from F2L waits', async ({ page }) => {
+test('a solved cube says solved, and a turn that breaks the cross waits', async ({ page }) => {
   await open(page, '');
   await expect(panel(page)).toContainText('Solved');
   await play(page, 'R');
-  await expect(panel(page)).toContainText('Waiting for F2L');
+  await expect(panel(page)).toContainText('Waiting for the cross');
 });
 
 test('a new case read on a later connect restarts the helper', async ({ page }) => {
