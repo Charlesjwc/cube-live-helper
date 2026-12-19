@@ -13,7 +13,7 @@
  */
 
 import { FACES, SOLVED, applyTurn, type CubeState, type FaceTurn } from './cube';
-import { LL_FRAMES, userTurnText } from './moves';
+import { LL_FRAMES, simplifyTurns, userTurnText } from './moves';
 import { crossDone } from './stages';
 
 const CODES = 24;
@@ -203,4 +203,31 @@ export function trackCrossTurn(h: CrossHelper, turn: FaceTurn, state: CubeState)
     }
   }
   return startCross(state);
+}
+
+/** Your cross compared with the shortest one, for the solve details (spec docs/specs/v0.5-cross-review.md). */
+export interface CrossReview {
+  /** bestCross of the start. */
+  shortest: FaceTurn[];
+  /** Your turns up to the cross, simplified. */
+  yours: FaceTurn[];
+  /** Index in the solve's turns of the turn that finished the cross. */
+  crossTurn: number;
+}
+
+/** Null when the cross was done at the start or never done. */
+export function reviewCross(start: CubeState, turns: FaceTurn[]): CrossReview | null {
+  if (crossDone(start)) return null;
+  let state = start;
+  for (let i = 0; i < turns.length; i++) {
+    state = applyTurn(state, turns[i]);
+    if (crossDone(state)) {
+      return {
+        shortest: bestCross(start),
+        yours: simplifyTurns(turns.slice(0, i + 1)),
+        crossTurn: i,
+      };
+    }
+  }
+  return null;
 }
