@@ -264,9 +264,15 @@ keeps the cross and the other three slots.
 41: the helper names that slot and shows no algorithm until the piece is out. Taking it out (for
 example with R U R') makes the helper recognize the pairs again.
 
-**Which pair.** Every unsolved pair is recognized after each turn. The one with the fewest turns
-(U turn included) is the suggestion. While you have not started, your U turns are followed live,
-as in 3.5.
+**Which pair.** The unsolved pairs are recognized when the cross is done and after each pair
+goes in. The one with the fewest turns (U turn included) is the suggestion.
+
+**U and d turns.** The cube reports a U turn and a `d` the same way (one turn of the top face),
+so a U turn before starting could be lining a pair up or be an algorithm's own first U or d. The
+helper does not decide at once: U turns of one face add up in any order, so the first turn that
+is not a U picks the pair whose path it lands on, which needs the U turns before it to add up
+to that pair's U turn plus the U and d turns its algorithm starts with. No algorithm is special,
+so this also works for custom algorithms. Until then the screen does not change.
 
 **Following.** As in 3.6 we compare states along each candidate pair's path, so the helper
 knows which pair you are doing, even if it is not the suggestion. The screen shows no progress
