@@ -541,6 +541,41 @@ button.selected:hover:not(:disabled) {
   font-size: 13px;
 }
 
+/* ---- F2L review in the solve details ---- */
+.f2l-review h4 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.f2l-review-pair {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.solve-details .f2l-review-pair p {
+  margin: 2px 0 2px 16px;
+}
+.f2l-review-line {
+  font-size: 13px;
+  font-weight: 600;
+}
+button.f2l-review-case {
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.f2l-review-alg,
+.f2l-review-turns {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.f2l-review-picture {
+  width: 120px;
+  height: 120px;
+  margin-left: 16px;
+}
+
 /* ---- F2L view of the Helper panel ---- */
 .f2l-heading {
   margin: 0;

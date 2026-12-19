@@ -2,6 +2,9 @@ import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { stageTime } from '../core/timing';
 import { ALGORITHMS } from '../core/algorithms';
+import { fromFacelets, parseFaceTurn, type FaceTurn } from '../core/cube';
+import { PAIR_NAMES } from '../core/f2l';
+import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 
 export const STAGE_NAMES: Record<Stage, string> = {
@@ -34,6 +37,8 @@ export function solveText(solve: SavedSolve, number: number): string {
       const moves = `${split.moves} ${split.moves === 1 ? 'move' : 'moves'}`;
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
+    const f2l = f2lReviews(solve);
+    if (f2l) lines.push(f2lLine(f2l));
     lines.push(`Turns: ${solve.turns.map((t) => t.turn).join(' ')}`);
   }
   if (solve.resynced) lines.push('Notes: resynced');
@@ -80,4 +85,40 @@ function lookText(look: SavedLook): string {
   if (look.endTurn === null) text += ' (not finished)';
   else if (!look.followed) text += ' (own way)';
   return text;
+}
+
+/**
+ * The F2L pairs of a solve in the order they went in, worked out from its saved start and
+ * turns (spec docs/specs/v0.4-f2l-review.md). Null when not available: no start stickers, no
+ * turns, a resync, or nothing to list.
+ */
+export function f2lReviews(solve: SavedSolve): PairReview[] | null {
+  if (!solve.startFacelets || solve.turns.length === 0 || solve.resynced) return null;
+  const start = fromFacelets(solve.startFacelets);
+  if (!start) return null;
+  const turns: FaceTurn[] = [];
+  for (const t of solve.turns) {
+    const turn = parseFaceTurn(t.turn);
+    if (!turn) return null;
+    turns.push(turn);
+  }
+  const reviews = reviewF2l(start, turns);
+  return reviews.length > 0 ? reviews : null;
+}
+
+/** How many turns a review covers. */
+export const reviewTurnCount = (r: PairReview) => r.toTurn - r.fromTurn + 1;
+
+const turnsText = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+
+/** "F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns), blue-red stuck (9 turns)" */
+export function f2lLine(reviews: PairReview[]): string {
+  const parts = reviews.map((r) => {
+    const name = PAIR_NAMES[r.pair];
+    const n = turnsText(reviewTurnCount(r));
+    if (r.status.kind === 'stuck') return `${name} stuck (${n})`;
+    const number = r.status.f2lCase.number;
+    return r.standard ? `${name} ${number} (standard)` : `${name} ${number} (own way, ${n})`;
+  });
+  return `F2L: ${parts.join(', ')}`;
 }

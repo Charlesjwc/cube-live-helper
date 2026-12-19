@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { NO_PENALTY } from '../core/timer';
 import type { SavedLook, SavedSolve } from '../data/solve';
-import { lastLayerLines, solveText } from './solveText';
+import { formatFaceTurn, toFacelets } from '../core/cube';
+import { recognizePairs, pairFrame, type PairStatus } from '../core/f2l';
+import type { PairReview } from '../core/f2lReview';
+import { casePosition, turnsOf } from '../core/f2l.fixture';
+import { f2lLine, f2lReviews, lastLayerLines, solveText } from './solveText';
 
 const date = new Date(2026, 11, 17, 17, 37).getTime();
 
@@ -204,5 +208,75 @@ describe('not finished looks', () => {
     expect(lastLayerLines({ ...base, lastLayer: [look({ followed: false })] })).toEqual([
       'PLL: T (own way)',
     ]);
+  });
+});
+
+describe('the F2L review', () => {
+  type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
+  // Pair 0 (green-red) as case 1, the other pairs solved; its shown algorithm puts it in.
+  const start = casePosition(0, 1, 0);
+  const status = recognizePairs(start)![0] as CaseStatus;
+  const shown = turnsOf(status.alg, pairFrame(0)).map(formatFaceTurn);
+  const f2lSolve: SavedSolve = {
+    ...withCube,
+    resynced: false,
+    startFacelets: toFacelets(start),
+    turns: shown.map((turn, i) => ({ turn, at: 100 * (i + 1) })),
+  };
+
+  it('adds an F2L line after the splits', () => {
+    expect(status.pre).toBe(0);
+    const lines = solveText(f2lSolve, 3).split('\n');
+    expect(lines[lines.length - 2]).toBe('F2L: green-red 1 (standard)');
+    expect(lines[lines.length - 1]).toBe(`Turns: ${shown.join(' ')}`);
+  });
+
+  it('has no F2L line for a resynced solve, one with no start stickers or no turns', () => {
+    for (const s of [
+      { ...f2lSolve, resynced: true },
+      { ...f2lSolve, startFacelets: null },
+      { ...f2lSolve, turns: [] },
+    ]) {
+      expect(f2lReviews(s)).toBeNull();
+      expect(solveText(s, 3)).not.toContain('F2L:');
+    }
+    expect(f2lReviews(f2lSolve)).toHaveLength(1);
+  });
+
+  it('writes standard, own way and stuck pairs', () => {
+    const base = { solvedBefore: [], fromTurn: 0 };
+    const reviews: PairReview[] = [
+      {
+        ...base,
+        pair: 0,
+        status: { ...status, f2lCase: { ...status.f2lCase, number: 17 } },
+        toTurn: 6,
+        standard: true,
+      },
+      {
+        ...base,
+        pair: 1,
+        status: { ...status, pair: 1, f2lCase: { ...status.f2lCase, number: 5 } },
+        toTurn: 13,
+        standard: false,
+      },
+      {
+        ...base,
+        pair: 3,
+        status: { pair: 3, kind: 'stuck', corner: null, edge: 2 },
+        toTurn: 8,
+        standard: false,
+      },
+      {
+        ...base,
+        pair: 2,
+        status: { ...status, pair: 2, f2lCase: { ...status.f2lCase, number: 33 } },
+        toTurn: 0,
+        standard: false,
+      },
+    ];
+    expect(f2lLine(reviews)).toBe(
+      'F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns), blue-red stuck (9 turns), blue-orange 33 (own way, 1 turn)',
+    );
   });
 });

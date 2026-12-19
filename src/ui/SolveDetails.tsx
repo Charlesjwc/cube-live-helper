@@ -3,6 +3,7 @@ import { STAGES } from '../core/stages';
 import { formatTime, type Penalty } from '../core/timer';
 import { stageTime, type Splits } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
+import { F2lReview } from './F2lReview';
 import { inspectionText, lastLayerLines, solveText } from './solveText';
 import { changePenalty, removeSolve } from './timerController';
 
@@ -76,6 +77,7 @@ export function SolveDetails({ solve, number }: { solve: SavedSolve; number: num
       ) : (
         <p className="small">No cube: total time only</p>
       )}
+      <F2lReview solve={solve} />
       {lastLayerLines(solve).map((line) => (
         <p key={line} className="last-layer-line">
           {line}

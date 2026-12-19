@@ -6,8 +6,5 @@ later; work moves here only once we are actively working towards it.
 **Keep it current:** remove a task when it is finished, and add a task only when we start
 working towards it.
 
-## Review F2L cases after a solve
-
-The solve details list each F2L pair in the order it went in, with its case, the standard
-algorithm and the user's turns, worked out from the saved turns. Spec:
-[v0.4-f2l-review.md](specs/v0.4-f2l-review.md).
+No tasks right now. v0.4 (F2L helper) is finished. The next version, v0.5, is in
+[Versions](PLAN.md#versions); its tasks are added here once we start on it.

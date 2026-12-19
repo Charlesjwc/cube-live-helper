@@ -94,3 +94,39 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
 
   expect(errors).toEqual([]);
 });
+
+test("the solve details list the F2L pairs with their cases and the case's picture", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+
+  // The known solve puts in one pair (green-orange, case 1) with its shown algorithm.
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION, 50);
+  await expect(rows(page)).toHaveCount(1);
+  await rows(page).first().locator('.solve-row').click();
+
+  const review = page.locator('.solve-details .f2l-review');
+  await expect(review.locator('h4')).toHaveText('F2L');
+  const line = review.getByRole('button', { name: '1. Green-orange: case 1 · standard algorithm' });
+  await expect(line).toBeVisible();
+  await expect(review.locator('.f2l-review-alg')).toHaveText("Hold green in front: R U R'");
+  // Standard: no "Your turns" line.
+  await expect(review.locator('.f2l-review-turns')).toHaveCount(0);
+
+  const picture = review.getByRole('img', { name: 'F2L case, as you hold the cube' });
+  await expect(picture).toHaveCount(0);
+  await line.click();
+  await expect(picture).toBeVisible();
+  await line.click();
+  await expect(picture).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
