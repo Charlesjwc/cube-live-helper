@@ -9,6 +9,9 @@
 import { applyTurn, sameState, type CubeState, type Face } from './cube';
 import { parseAlg, type AlgStep, type Frame } from './moves';
 
+/** No turns for this long while off and the helper starts over from the cube as it is. */
+export const PAUSE_RESTART_MS = 5000;
+
 /** The algorithm's steps in a frame, and the state after each (path[0] is the start). */
 export function pathOf(alg: string, frame: Frame, start: CubeState) {
   const { steps } = parseAlg(alg, frame);

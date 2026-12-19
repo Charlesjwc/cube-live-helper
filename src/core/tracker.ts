@@ -358,3 +358,13 @@ function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Resu
   if (t.kind === 'following') return { tracker: { ...t, state: after, wrong, look }, events: [] };
   return { tracker: { ...t, wrong, look }, events: [] };
 }
+
+/**
+ * The tracker after no turns for PAUSE_RESTART_MS (follow.ts); `state` is the cube state now.
+ * From off, the look ends as when F2L comes back and the cube is looked at fresh (usually idle:
+ * the last-layer helper is only off with F2L broken). Otherwise nothing changes.
+ */
+export function pauseTracker(t: Tracker, state: CubeState): Result {
+  if (t.kind === 'off') return endUnfollowed(t.step, t.look, state, t.lastFrame);
+  return { tracker: t, events: [] };
+}
