@@ -735,13 +735,13 @@ describe('a pause (f2lPause)', () => {
     expect(resumed.kind).toBe('ready');
   });
 
-  it('from off with the cross broken returns the same tracker', () => {
+  it('from off with the cross broken starts fresh too: idle', () => {
     const p = new Player(twoCasePositions(51, 1)[0]);
     startSuggested(p);
     p.play(offTurnsAfter(p.lastPlayed!));
     expect(p.kind).toBe('off');
     expect(crossDone(p.state)).toBe(false);
-    expect(f2lPause(p.tracker, p.state)).toBe(p.tracker);
+    expect(f2lPause(p.tracker, p.state)).toEqual({ kind: 'idle' });
   });
 
   it('from ready, following, idle and done returns the same tracker', () => {

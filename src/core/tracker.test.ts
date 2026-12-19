@@ -8,6 +8,7 @@ import {
   OFF_AFTER_UNDO_TURNS,
   OTHER_CASE_AFTER_TURNS,
   OTHER_CASE_AFTER_STEPS,
+  pauseTracker,
   startTracker,
   trackTurn,
   type LookEvent,
@@ -826,5 +827,58 @@ describe("Charles's Ja", () => {
         wrongTurns: 0,
       });
     }
+  });
+});
+
+describe('pauseTracker (a 5-second pause)', () => {
+  /** Sune started, then 9 wrong turns that don't cancel: off, with F2L broken. */
+  const offSession = () => {
+    const s = new Session(caseState(sune)).alg('R U').turns(our('F R F R F R F R F'));
+    expect(s.tracker.kind).toBe('off');
+    expect(f2lDone(s.cube)).toBe(false);
+    return s;
+  };
+
+  it('from off with F2L broken: idle, and the look ends unreached and unfollowed', () => {
+    const s = offSession();
+    const r = pauseTracker(s.tracker, s.cube);
+    expect(r.tracker.kind).toBe('idle');
+    expect(r.events).toEqual([
+      { type: 'look-end', reached: false, followed: false, wrongTurns: 1 },
+    ]);
+  });
+
+  it('from off with a state that has F2L done and an OLL case: ready for that case', () => {
+    const s = offSession();
+    const r = pauseTracker(s.tracker, caseState(algorithmFor('oll-corners', 'Antisune')));
+    expect(r.tracker).toMatchObject({ kind: 'ready', algorithm: { name: 'Antisune' } });
+    expect(r.events.map((e) => e.type)).toEqual(['look-end', 'look-start']);
+    expect(r.events[1]).toEqual({ type: 'look-start', step: 'oll-corners', name: 'Antisune' });
+  });
+
+  it('from ready, following (also wrong), idle, aligned and solved: the same tracker, no events', () => {
+    const check = (t: Tracker, state: CubeState) => {
+      const r = pauseTracker(t, state);
+      expect(r.tracker).toBe(t);
+      expect(r.events).toEqual([]);
+    };
+    const ready = new Session(caseState(sune));
+    expect(ready.tracker.kind).toBe('ready');
+    check(ready.tracker, ready.cube);
+    const following = new Session(caseState(sune)).alg('R U');
+    expect(following.tracker.kind).toBe('following');
+    check(following.tracker, following.cube);
+    following.turns(our('F'));
+    expect(following.tracker).toMatchObject({ kind: 'following', wrong: expect.anything() });
+    check(following.tracker, following.cube);
+    const idle = startTracker(applyAlg(SOLVED, 'R'));
+    expect(idle.kind).toBe('idle');
+    check(idle, applyAlg(SOLVED, 'R'));
+    const aligned = startTracker(applyAlg(SOLVED, 'D'));
+    expect(aligned.kind).toBe('aligned');
+    check(aligned, applyAlg(SOLVED, 'D'));
+    const solved = startTracker(SOLVED);
+    expect(solved.kind).toBe('solved');
+    check(solved, SOLVED);
   });
 });

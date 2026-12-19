@@ -1,10 +1,6 @@
-import {
-  F2L_RESUME_AFTER_PAUSE_MS,
-  f2lPause,
-  startF2lTracker,
-  trackF2lTurn,
-} from '../core/f2lTracker';
-import { startTracker, trackTurn } from '../core/tracker';
+import { f2lPause, startF2lTracker, trackF2lTurn } from '../core/f2lTracker';
+import { PAUSE_RESTART_MS } from '../core/follow';
+import { pauseTracker, startTracker, trackTurn } from '../core/tracker';
 import { saveHelper } from '../data/settings';
 import { useHelper } from './helperStore';
 import { session } from './session';
@@ -16,8 +12,8 @@ import { useApp } from './store';
  * Returns a function that stops them.
  */
 export function startHelperController(): () => void {
-  // After each turn, a timer for the F2L pause: when off, no turns for 5 seconds with the cross
-  // done and the F2L helper starts fresh (spec docs/specs/v0.4-f2l-pause.md).
+  // After each turn, one timer for the pause: when a helper is off, no turns for 5 seconds and
+  // it starts over from the cube as it is (spec docs/specs/v0.4-pause-anywhere.md).
   let pauseTimer: ReturnType<typeof setTimeout> | null = null;
   const clearPause = () => {
     if (pauseTimer !== null) clearTimeout(pauseTimer);
@@ -46,13 +42,28 @@ export function startHelperController(): () => void {
     const lastState = e.state;
     pauseTimer = setTimeout(() => {
       pauseTimer = null;
+      // The last layer off means F2L is broken: both helpers start over, back to F2L.
+      const lastLayerOff = useHelper.getState().tracker.kind === 'off';
+      if (lastLayerOff) {
+        try {
+          useHelper.setState({
+            tracker: pauseTracker(useHelper.getState().tracker, lastState).tracker,
+          });
+        } catch (err) {
+          console.error('Starting the last layer over after a pause failed', err);
+          useHelper.setState({ tracker: startTracker(lastState) });
+        }
+      }
       try {
-        useHelper.setState({ f2l: f2lPause(useHelper.getState().f2l, lastState) });
+        const f2l = useHelper.getState().f2l;
+        useHelper.setState({
+          f2l: lastLayerOff ? startF2lTracker(lastState) : f2lPause(f2l, lastState),
+        });
       } catch (err) {
-        console.error('Resuming F2L after a pause failed', err);
+        console.error('Starting F2L over after a pause failed', err);
         useHelper.setState({ f2l: startF2lTracker(lastState) });
       }
-    }, F2L_RESUME_AFTER_PAUSE_MS);
+    }, PAUSE_RESTART_MS);
     try {
       const { tracker } = trackTurn(useHelper.getState().tracker, e.turn, e.state);
       useHelper.setState({ tracker });

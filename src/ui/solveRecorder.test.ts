@@ -359,4 +359,81 @@ describe('SolveRecorder', () => {
       expect(recorder.finish(result({}), SOLVED)!.lastLayer).toEqual([]);
     });
   });
+
+  describe('a pause off the algorithm', () => {
+    // Sune's first two turns, then 9 wrong turns that don't cancel: off (F2L broken). Then one
+    // more wrong-turn undo, either right away or after a pause.
+    const ollTurns = OLL.split(' ');
+    const offPart = [CROSS, F2L, ollTurns.slice(0, 2).join(' '), 'F R F R F R F R F'].join(' ');
+
+    /** Play `alg`, one turn every 100 ms, with `gapMs` before the last turn. */
+    function playWithGap(alg: string, gapMs: number) {
+      const recorder = new SolveRecorder();
+      recorder.start(STARTED_AT, true, scrambled);
+      let state = scrambled;
+      let at = STARTED_AT;
+      const texts = alg.split(' ').filter(Boolean);
+      texts.forEach((text, i) => {
+        const turn = parseFaceTurn(text)!;
+        state = applyTurn(state, turn);
+        at += i === texts.length - 1 ? gapMs : 100;
+        recorder.turn({ turn, hostTime: at, cubeTime: null, state });
+      });
+      // The tracker and looks are private: read them for the test.
+      const inside = recorder as unknown as {
+        tracker: { kind: string };
+        looks: { name: string; endTurn: number | null; followed: boolean; wrongTurns: number }[];
+      };
+      return { recorder, state, inside };
+    }
+
+    it('a turn 5 s or more after the last ends the off look there, and starts over', () => {
+      const { inside } = playWithGap(`${offPart} F'`, 6000);
+      // The off look ended at the turn before the gap (not reached: F2L is broken), and the
+      // tracker started over: idle, as on the screen.
+      expect(inside.looks).toEqual([
+        expect.objectContaining({ name: 'Sune', endTurn: null, followed: false, wrongTurns: 1 }),
+      ]);
+      expect(inside.tracker.kind).toBe('idle');
+    });
+
+    it('the same turns less than 5 s apart stay off, with the look still open', () => {
+      const { inside } = playWithGap(`${offPart} F'`, 4900);
+      expect(inside.looks).toEqual([]);
+      expect(inside.tracker.kind).toBe('off');
+    });
+
+    it('after the pause, the next look starts once F2L is back, as on the screen', () => {
+      // Undo every wrong turn and the two Sune turns, after the pause, then solve as usual.
+      const undo = "F' R' F' R' F' R' F' R' F'";
+      const back = ollTurns
+        .slice(0, 2)
+        .reverse()
+        .map((t) => (t.endsWith("'") ? t.slice(0, -1) : `${t}'`))
+        .join(' ');
+      const { recorder, inside } = playWithGap(`${offPart} ${undo} ${back} ${OLL} ${PLL}`, 100);
+      void inside;
+      const looksNoPause = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!.lastLayer!;
+      // Now the same with a pause right after going off.
+      const recorder2 = new SolveRecorder();
+      recorder2.start(STARTED_AT, true, scrambled);
+      let state = scrambled;
+      let at = STARTED_AT;
+      const offCount = offPart.split(' ').length;
+      `${offPart} ${undo} ${back} ${OLL} ${PLL}`.split(' ').forEach((text, i) => {
+        const turn = parseFaceTurn(text)!;
+        state = applyTurn(state, turn);
+        at += i === offCount ? 6000 : 100;
+        recorder2.turn({ turn, hostTime: at, cubeTime: null, state });
+      });
+      const looksPause = recorder2.finish(result({ stoppedBy: 'cube' }), SOLVED)!.lastLayer!;
+      expect(looksPause.map((l) => [l.name, l.followed, l.endTurn !== null])).toEqual([
+        ['Sune', false, false],
+        ['Sune', true, true],
+        ['T', true, true],
+      ]);
+      // Same looks as without the pause: the off look ends unreached either way.
+      expect(looksPause).toEqual(looksNoPause);
+    });
+  });
 });

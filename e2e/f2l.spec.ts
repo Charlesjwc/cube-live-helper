@@ -183,7 +183,7 @@ test('six turns off the path go off the algorithm', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a pause with the cross intact picks up again', async ({ page }) => {
+test('a pause off the algorithm starts over', async ({ page }) => {
   await page.clock.install();
   const errors = await open(page, setupFor(17, 0));
   const off = panel(page).locator('.off-line');
@@ -199,20 +199,33 @@ test('a pause with the cross intact picks up again', async ({ page }) => {
     await page.clock.runFor(100);
     await done;
   };
-  // One R: the cross is broken, so a pause does nothing.
+  // One R breaks the cross; a pause then starts over: waiting for the cross.
   await playPaused(text(reported('R', 3)));
+  await expect(off).toBeVisible();
   await page.clock.runFor(6000);
-  await expect(off).toBeVisible();
-  // R': the cross is intact again (broken for only 1 turn), still off.
-  await playPaused(text(reported("R'", 3)));
-  await expect(off).toBeVisible();
-  await page.clock.runFor(4900);
-  await expect(off).toBeVisible();
-  await page.clock.runFor(200);
   await expect(off).toHaveCount(0);
+  await expect(panel(page)).toContainText('Waiting for the cross');
+  // R' brings the cross back: the pairs are recognized at once, no pause needed.
+  await playPaused(text(reported("R'", 3)));
   await expect(panel(page).locator('.f2l-heading')).toHaveText(
     /^F2L pair \d of 4: [a-z-]+, case \d+$/,
   );
+  expect(errors).toEqual([]);
+});
+
+test('a pause shorter than 5 seconds keeps it off', async ({ page }) => {
+  await page.clock.install();
+  const errors = await open(page, setupFor(17, 0));
+  const off = panel(page).locator('.off-line');
+  await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
+  await expect(off).toBeVisible();
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 100);
+  await page.clock.runFor(4800);
+  await expect(off).toBeVisible();
+  await page.clock.runFor(300);
+  await expect(off).toHaveCount(0);
+  await expect(panel(page).locator('.f2l-heading')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

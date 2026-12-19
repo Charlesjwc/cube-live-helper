@@ -41,7 +41,7 @@ function TrackerView({ tracker: t }: { tracker: Tracker }) {
       return (
         <p className="grey off-line">
           Off the algorithm. Finish this step your way; the helper picks up when F2L is solved
-          again.
+          again, or when you stop turning for 5 seconds.
         </p>
       );
     case 'aligned':

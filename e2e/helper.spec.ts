@@ -131,11 +131,46 @@ test('nine wrong turns go off the algorithm', async ({ page }) => {
   await play(page, `${steps[0]} ${steps[1]}`);
   await play(page, 'F R F R F R F R F');
   await expect(panel(page).locator('.off-line')).toHaveText(
-    'Off the algorithm. Finish this step your way; the helper picks up when F2L is solved again.',
+    'Off the algorithm. Finish this step your way; the helper picks up when F2L is solved again, or when you stop turning for 5 seconds.',
   );
   // Undo everything: F2L is back and the helper picks the case up again.
   await play(page, `F' R' F' R' F' R' F' R' F' ${text(invertTurns(reported('R U')))}`);
   await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+});
+
+test('a pause off the last-layer algorithm starts over', async ({ page }) => {
+  await page.clock.install();
+  const errors = await open(page, setupFor(SUNE));
+  const steps = stepTexts(SUNE);
+  // The first three steps (R U R'): the cross is whole again.
+  await play(page, steps.slice(0, 3).join(' '));
+  // 11 wrong turns that don't cancel and leave the cross intact (but not F2L): off.
+  const wrongTurns = reported("L' U L U' B' U B U L' U' L");
+  const wrong = text(wrongTurns);
+  // Stop the page clock so the 5 seconds count only when the test says so.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 100);
+  const done = play(page, wrong, 10);
+  await page.clock.runFor(200);
+  await done;
+  const off = panel(page).locator('.off-line');
+  await expect(off).toBeVisible();
+  await page.clock.runFor(4800);
+  await expect(off).toBeVisible();
+  await page.clock.runFor(300);
+  await expect(off).toHaveCount(0);
+  // Back to F2L with the cross intact: a pair to insert, not "Waiting for the cross".
+  await expect(panel(page).locator('.f2l-heading')).not.toHaveCount(0);
+  await expect(panel(page)).not.toContainText('Waiting for the cross');
+  await expect(panel(page).locator('.ll-heading')).toHaveCount(0);
+  // Undo the wrong turns and the algorithm's first three: the last layer names Sune again.
+  const undo = text(invertTurns([...reported("R U R'"), ...wrongTurns]));
+  const undone = play(page, undo, 10);
+  await page.clock.runFor(1000);
+  await undone;
+  await page.clock.runFor(100);
+  await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+  expect(errors).toEqual([]);
 });
 
 test("doing Sune's turns on an Antisune names the other case", async ({ page }) => {

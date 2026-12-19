@@ -3,7 +3,14 @@ import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
 import { COLOR_NAMES } from '../core/moves';
-import { startTracker, trackTurn, type LookEvent, type Tracker } from '../core/tracker';
+import { PAUSE_RESTART_MS } from '../core/follow';
+import {
+  pauseTracker,
+  startTracker,
+  trackTurn,
+  type LookEvent,
+  type Tracker,
+} from '../core/tracker';
 import type { SavedLook, SavedSolve } from '../data/solve';
 
 /** One turn as the session reports it, after it was applied to our tracked state. */
@@ -49,6 +56,8 @@ export class SolveRecorder {
   /** Finished looks, and the one still open. */
   private looks: SavedLook[] = [];
   private openLook: SavedLook | null = null;
+  /** The previous turn's time and state, for the pause that starts an off look over. */
+  private previous: { hostTime: number | null; state: CubeState } | null = null;
 
   /** True between a start with the cube and the end of that solve. */
   get recording(): boolean {
@@ -77,6 +86,7 @@ export class SolveRecorder {
     this.tracker = startTracker(null);
     this.looks = [];
     this.openLook = null;
+    this.previous = null;
   }
 
   /**
@@ -85,6 +95,8 @@ export class SolveRecorder {
    */
   turn(info: TurnInfo): { splits: Splits; solvedAt: number | null } | null {
     if (!this.recording || info.state === null) return null;
+    this.pauseBefore(info);
+    this.previous = { hostTime: info.hostTime, state: info.state };
     const done = stagesDone(info.state);
     this.turns.push({ turn: info.turn, hostTime: info.hostTime, cubeTime: info.cubeTime, done });
     try {
@@ -110,6 +122,8 @@ export class SolveRecorder {
   resync(state: CubeState | null): number | null {
     if (!this.recording) return null;
     this.resynced = true;
+    // A fresh tracker is never off, so a pause just after a resync has nothing to start over.
+    this.previous = null;
     // The looks restart from the cube's state: the open one is kept as never reached.
     this.closeOpenLook();
     this.restartTracker(state, this.turns.length - 1);
@@ -147,6 +161,26 @@ export class SolveRecorder {
     };
     this.stop();
     return fields;
+  }
+
+  /**
+   * As on the screen: when this turn came PAUSE_RESTART_MS or more after the previous one, an
+   * off look ends and the tracker starts over from the previous turn's state, its events at the
+   * previous turn's index.
+   */
+  private pauseBefore(info: TurnInfo): void {
+    const prev = this.previous;
+    if (prev === null || prev.hostTime === null || info.hostTime === null) return;
+    if (info.hostTime - prev.hostTime < PAUSE_RESTART_MS) return;
+    try {
+      const paused = pauseTracker(this.tracker, prev.state);
+      this.tracker = paused.tracker;
+      this.addLookEvents(paused.events, this.turns.length - 1);
+    } catch (err) {
+      console.error('Starting the last layer over after a pause failed', err);
+      this.closeOpenLook();
+      this.tracker = startTracker(null);
+    }
   }
 
   /**
