@@ -148,6 +148,8 @@ finishes without wrong cases or lost turns.
   much easier to notice; they are easy to miss today.
 - A button to abort the current algorithm, so the helper starts over from the cube as it is
   without waiting for the user to go off the algorithm or pause.
+- The "My cube is solved" button (today only on the debug page) on the timer page too, to fix the
+  app's cube state when it is out of step with the real cube.
 - To consider: when the user's turns match several algorithms, say which ones they may be
   doing (for example Dot and Line start the same), narrowing down as they go.
 
