@@ -119,7 +119,7 @@ const F2L_ALGS: readonly string[] = [
   "U2 R U R' U R U' R'",
   "U2 F' U' F U' F' U F",
   "R U R' U2 R U R' U' R U R'",
-  "F' U' F U2 F' U' F U F' U' F",
+  "y' R' U' R U2 R' U' R U R' U' R",
   "U F' U F U F' U2 F",
   "U' R U' R' U' R U2 R'",
   "U F' U' F d' F U F'",

@@ -5,18 +5,14 @@ import type { CubeState, Face, FaceTurn } from '../core/cube';
 import { COLOR_NAMES, parseAlg, userTurnText, type Frame } from '../core/moves';
 import type { Tracker } from '../core/tracker';
 import { useHelper } from './helperStore';
-import { useApp } from './store';
 
-/** The "Last layer" panel: the case, how to hold the cube, the algorithm and your progress. */
-export function LastLayerPanel() {
+/**
+ * The last-layer view of the Helper panel: the case, how to hold the cube, the algorithm and
+ * your progress.
+ */
+export function LastLayerView() {
   const tracker = useHelper((s) => s.tracker);
-  const known = useApp((s) => s.cube !== null);
-  return (
-    <div className="panel last-layer">
-      <h2>Last layer</h2>
-      {known ? <TrackerView tracker={tracker} /> : <p className="grey">Waiting for F2L</p>}
-    </div>
-  );
+  return <TrackerView tracker={tracker} />;
 }
 
 const STEP_NAMES: Record<Step, string> = {

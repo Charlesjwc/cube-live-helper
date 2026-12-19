@@ -6,7 +6,7 @@ import { CubeView } from './CubeView';
 import { HistoryTable } from './HistoryTable';
 import { setHelper, startHelperController } from './helperController';
 import { useHelper } from './helperStore';
-import { LastLayerPanel } from './LastLayerPanel';
+import { HelperPanel } from './HelperPanel';
 import { session } from './session';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { useApp } from './store';
@@ -34,7 +34,7 @@ export function TimerPage() {
         <section className="timer-main">
           <ScrambleBox />
           <TimerDigits />
-          {helper && <LastLayerPanel />}
+          {helper && <HelperPanel />}
           <div className="panel">
             <SplitsTable splits={useShownSplits()} />
           </div>

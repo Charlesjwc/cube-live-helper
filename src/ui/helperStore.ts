@@ -1,15 +1,20 @@
 import { create } from 'zustand';
+import { startF2lTracker, type F2lTracker } from '../core/f2lTracker';
 import { startTracker, type Tracker } from '../core/tracker';
 import { loadHelper } from '../data/settings';
 
-/** The last-layer helper's store (Zustand). The helper controller writes it; the panel reads it. */
+/** The helper's store (Zustand). The helper controller writes it; the panel reads it. */
 export interface HelperStore {
+  /** The last-layer tracker. */
   tracker: Tracker;
+  /** The F2L tracker. */
+  f2l: F2lTracker;
   /** The Helper switch: whether the panel is shown. The tracker runs either way. */
   on: boolean;
 }
 
 export const useHelper = create<HelperStore>(() => ({
   tracker: startTracker(null),
+  f2l: startF2lTracker(null),
   on: loadHelper(),
 }));

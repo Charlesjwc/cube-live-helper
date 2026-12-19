@@ -1,0 +1,28 @@
+import { F2lView } from './F2lView';
+import { LastLayerView } from './LastLayerPanel';
+import { useHelper } from './helperStore';
+import { useApp } from './store';
+
+/**
+ * The Helper panel: during F2L the pair to insert (F2lView), once F2L is done the last-layer
+ * view, in the same place (spec docs/specs/v0.4-f2l-panel.md).
+ */
+export function HelperPanel() {
+  const known = useApp((s) => s.cube !== null);
+  const lastLayer = useHelper((s) => s.tracker);
+  const f2l = useHelper((s) => s.f2l);
+  let view;
+  if (!known) view = <Waiting />;
+  else if (lastLayer.kind !== 'idle') view = <LastLayerView />;
+  else if (f2l.kind === 'idle') view = <Waiting />;
+  else if (f2l.kind === 'done') view = <LastLayerView />;
+  else view = <F2lView tracker={f2l} />;
+  return (
+    <div className="panel helper">
+      <h2>Helper</h2>
+      {view}
+    </div>
+  );
+}
+
+const Waiting = () => <p className="grey">Waiting for the cross</p>;
