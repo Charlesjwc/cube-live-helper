@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import { SOLVED, applyAlg, isSolved, type CubeState } from './cube';
+import { F2L_CASES } from './algorithms';
+import {
+  F2L_TABLES,
+  PAIR_NAMES,
+  pairFrame,
+  recognizePairs,
+  suggestPair,
+  type PairStatus,
+} from './f2l';
+import {
+  D,
+  applyTurns,
+  casePosition,
+  pairSolved,
+  randomCrossDone,
+  seededRandom,
+  turnsOf,
+} from './f2l.fixture';
+import { COLOR_NAMES, LL_FRAMES } from './moves';
+import { PAIRS, crossDone, f2lDone } from './stages';
+
+type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
+
+/** Apply a pair's shown U turns and then its shown algorithm. */
+function solvePair(s: CubeState, p: CaseStatus): CubeState {
+  return applyTurns(applyTurns(s, D(p.pre)), turnsOf(p.alg, p.frame));
+}
+
+function asCase(p: PairStatus): CaseStatus {
+  if (p.kind !== 'case') throw new Error(`pair ${p.pair} is ${p.kind}`);
+  return p;
+}
+
+describe('pairs and frames', () => {
+  it('names the pairs by their colors', () => {
+    expect(PAIR_NAMES).toEqual(['green-red', 'green-orange', 'blue-orange', 'blue-red']);
+  });
+
+  it('holds each pair with its slot at your front-right', () => {
+    const fronts = [0, 1, 2, 3].map((p) => COLOR_NAMES[pairFrame(p).F]);
+    expect(fronts).toEqual(['red', 'green', 'orange', 'blue']);
+    for (let p = 0; p < 4; p++) {
+      const f = pairFrame(p);
+      // The slot between your front and right, next to white (our U), is this pair's corner.
+      const names = [f.F, f.R].sort().join('');
+      expect({ FR: 0, FL: 1, BL: 2, BR: 3 }[names]).toBe(p);
+      expect(f.U).toBe('D');
+    }
+    expect(pairFrame(1)).toBe(LL_FRAMES[0]);
+  });
+});
+
+describe('the lookup table', () => {
+  it('has 149 keys per pair, every case, one key for cases 37 to 41 and four for the rest', () => {
+    for (let p = 0; p < 4; p++) {
+      const table = F2L_TABLES[p];
+      expect(table.size).toBe(149);
+      const counts = new Map<number, number>();
+      for (const entry of table.values()) {
+        counts.set(entry.f2lCase.number, (counts.get(entry.f2lCase.number) ?? 0) + 1);
+      }
+      for (const c of F2L_CASES) expect(counts.get(c.number)).toBe(c.number >= 37 ? 1 : 4);
+    }
+  });
+
+  it('covers every position of the pair with its pieces on top or in its own slot', () => {
+    for (let p = 0; p < 4; p++) {
+      const [corner, edge] = PAIRS[p];
+      let keys = 0;
+      for (const cs of [4, 5, 6, 7, corner]) {
+        for (const co of [0, 1, 2]) {
+          for (const es of [4, 5, 6, 7, edge]) {
+            for (const eo of [0, 1]) {
+              if (cs === corner && co === 0 && es === edge && eo === 0) continue; // solved
+              expect(F2L_TABLES[p].has(`${cs}:${co}:${es}:${eo}`)).toBe(true);
+              keys++;
+            }
+          }
+        }
+      }
+      expect(keys).toBe(149);
+    }
+  });
+});
+
+describe('every case, every pair, every U turn', () => {
+  for (let p = 0; p < 4; p++) {
+    it(`recognizes and solves all 41 cases for the ${PAIR_NAMES[p]} pair`, () => {
+      for (const c of F2L_CASES) {
+        for (let a = 0; a < 4; a++) {
+          const s = casePosition(p, c.number, a);
+          const pairs = recognizePairs(s)!;
+          expect(pairs).toHaveLength(4);
+          for (const other of pairs) {
+            if (other.pair !== p) expect(other.kind).toBe('solved');
+          }
+          const mine = asCase(pairs[p]);
+          expect(mine.f2lCase.number, `case ${c.number} a ${a}`).toBe(c.number);
+          expect(mine.frame).toBe(pairFrame(p));
+          // Cases 37 to 41 need no U turn, so with the top turned first only F2L ends done.
+          const after = solvePair(s, mine);
+          const done = c.number >= 37 && a !== 0 ? f2lDone(after) : isSolved(after);
+          expect(done, `case ${c.number} a ${a}`).toBe(true);
+          expect(mine.turns).toBe(
+            (mine.pre === 0 ? 0 : 1) + mine.alg.split(' ').filter(Boolean).length,
+          );
+          // The folded algorithm never starts with a U turn when you also make U turns first.
+          if (mine.pre !== 0) expect(c.alg.split(' ')[0]).not.toMatch(/^U/);
+        }
+      }
+    });
+  }
+});
+
+/** The pieces in the other pairs' slots, to check that an algorithm leaves them alone. */
+function otherSlots(s: CubeState, pair: number) {
+  return PAIRS.filter((_, q) => q !== pair).map(([c, e]) => [s.cp[c], s.co[c], s.ep[e], s.eo[e]]);
+}
+
+describe('random positions with the cross done', () => {
+  it('solves each case pair and leaves the cross and the other slots alone', () => {
+    const random = seededRandom(4);
+    let cases = 0;
+    for (let i = 0; i < 500; i++) {
+      const s = randomCrossDone(random);
+      const pairs = recognizePairs(s)!;
+      expect(pairs).not.toBeNull();
+      for (const p of pairs) {
+        expect(['solved', 'stuck', 'case']).toContain(p.kind);
+        if (p.kind !== 'case') continue;
+        cases++;
+        const after = solvePair(s, p);
+        expect(pairSolved(after, p.pair)).toBe(true);
+        expect(crossDone(after)).toBe(true);
+        expect(otherSlots(after, p.pair)).toEqual(otherSlots(s, p.pair));
+      }
+    }
+    expect(cases).toBeGreaterThan(500);
+  });
+});
+
+describe('stuck pieces', () => {
+  // R U R' in the green-orange (pair 1) frame puts that slot's pieces on top; inserting the
+  // green-red pair there instead puts its pieces in another slot.
+  it('names the slot holding a stuck edge', () => {
+    // Pair 0's edge FR swapped into pair 1's slot FL, keeping everything else home.
+    const s = { ...SOLVED, ep: [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 11] };
+    const pairs = recognizePairs(s)!;
+    expect(pairs[0]).toEqual({ pair: 0, kind: 'stuck', corner: null, edge: 1 });
+    expect(pairs[1]).toEqual({ pair: 1, kind: 'stuck', corner: null, edge: 0 });
+    expect(pairs[2].kind).toBe('solved');
+  });
+
+  it('names the slot holding a stuck corner', () => {
+    const s = { ...SOLVED, cp: [3, 1, 2, 0, 4, 5, 6, 7] };
+    const pairs = recognizePairs(s)!;
+    expect(pairs[0]).toEqual({ pair: 0, kind: 'stuck', corner: 3, edge: null });
+    expect(pairs[3]).toEqual({ pair: 3, kind: 'stuck', corner: 0, edge: null });
+  });
+
+  it('names both pieces when they are stuck in different slots', () => {
+    const s = {
+      ...SOLVED,
+      cp: [1, 0, 2, 3, 4, 5, 6, 7],
+      ep: [0, 1, 2, 3, 4, 5, 6, 7, 10, 9, 8, 11],
+    };
+    expect(recognizePairs(s)![0]).toEqual({ pair: 0, kind: 'stuck', corner: 1, edge: 2 });
+  });
+
+  it('finds stuck pieces made with real turns', () => {
+    // Take the green-red pair out to the top, then insert it into another slot.
+    const out = applyTurns(SOLVED, turnsOf("R U R'", pairFrame(0)));
+    const into = (alg: string, pair: number) =>
+      recognizePairs(applyTurns(out, turnsOf(alg, pairFrame(pair))))![0];
+    expect(into("U R U' R'", 3)).toEqual({ pair: 0, kind: 'stuck', corner: 3, edge: 3 });
+    expect(into("U' R U R'", 3)).toEqual({ pair: 0, kind: 'stuck', corner: null, edge: 3 });
+    expect(into("U2 R U R'", 1)).toEqual({ pair: 0, kind: 'stuck', corner: 1, edge: null });
+    expect(into("R U R'", 2)).toEqual({ pair: 0, kind: 'stuck', corner: null, edge: 2 });
+  });
+
+  it('a piece in its own slot turned wrong is a case, not stuck', () => {
+    for (let p = 0; p < 4; p++) {
+      for (let n = 25; n <= 41; n++) {
+        const s = casePosition(p, n, 0);
+        expect(recognizePairs(s)![p].kind).toBe('case');
+      }
+      // Only the corner twisted in place, edge home: a both-in-slot case.
+      const [c] = PAIRS[p];
+      const co = [...SOLVED.co];
+      co[c] = 1;
+      const twisted = { ...SOLVED, co };
+      const status = asCase(recognizePairs(twisted)![p]);
+      expect(status.f2lCase.group).toBe('both-in-slot');
+    }
+  });
+});
+
+describe('folding the U turn into the algorithm', () => {
+  /** Pair 0 in case `n` placed so that the table's U turn is `auf`. */
+  const find = (n: number, auf: number) =>
+    asCase(recognizePairs(casePosition(0, n, (4 - auf) % 4))![0]);
+
+  it("case 3 at U' gives R U' R' and no U turn first", () => {
+    const p = find(3, 3);
+    expect(p.f2lCase.number).toBe(3);
+    expect(p).toMatchObject({ pre: 0, alg: "R U' R'", turns: 3 });
+  });
+
+  it('case 3 at U makes U2 the first turn', () => {
+    expect(find(3, 1)).toMatchObject({ pre: 0, alg: "U2 R U' R'", turns: 4 });
+  });
+
+  it('case 21 at U2 drops its U2', () => {
+    expect(find(21, 2)).toMatchObject({ pre: 0, alg: "R U R' U R U' R'", turns: 7 });
+  });
+
+  it('case 1 at U keeps the U turn first', () => {
+    expect(find(1, 1)).toMatchObject({ pre: 1, alg: "R U R'", turns: 4 });
+  });
+
+  it('with no U turn needed the algorithm is shown as written', () => {
+    expect(find(5, 0)).toMatchObject({ pre: 0, alg: "U' R U' R' U R U R'", turns: 8 });
+  });
+});
+
+describe('recognizePairs', () => {
+  it('is null with the cross broken', () => {
+    expect(recognizePairs(applyAlg(SOLVED, 'R'))).toBeNull();
+    expect(recognizePairs(applyAlg(SOLVED, 'U'))).toBeNull();
+  });
+
+  it('gives 4 solved pairs on a solved cube', () => {
+    expect(recognizePairs(SOLVED)).toEqual([0, 1, 2, 3].map((pair) => ({ pair, kind: 'solved' })));
+  });
+
+  it('ignores the last layer', () => {
+    const s = applyAlg(SOLVED, "D R' D' R D R' D' R"); // our D is your top
+    expect(recognizePairs(applyAlg(SOLVED, 'D2'))).toEqual(recognizePairs(SOLVED));
+    expect(recognizePairs(s)).not.toBeNull();
+  });
+});
+
+describe('suggestPair', () => {
+  const c = (pair: number, turns: number): PairStatus => ({
+    ...asCase(recognizePairs(casePosition(pair, 1, 0))![pair]),
+    turns,
+  });
+
+  it('picks the fewest turns', () => {
+    expect(suggestPair([c(0, 8), c(1, 3), c(2, 5), { pair: 3, kind: 'solved' }])).toBe(1);
+  });
+
+  it('gives ties to the lower pair', () => {
+    expect(suggestPair([{ pair: 0, kind: 'solved' }, c(1, 4), c(2, 3), c(3, 3)])).toBe(2);
+    expect(suggestPair([c(3, 3), c(2, 3)])).toBe(2);
+  });
+
+  it('is null when every pair is solved or stuck', () => {
+    expect(suggestPair(recognizePairs(SOLVED)!)).toBeNull();
+    expect(
+      suggestPair([
+        { pair: 0, kind: 'stuck', corner: null, edge: 1 },
+        { pair: 1, kind: 'stuck', corner: null, edge: 0 },
+        { pair: 2, kind: 'solved' },
+        { pair: 3, kind: 'solved' },
+      ]),
+    ).toBeNull();
+  });
+});

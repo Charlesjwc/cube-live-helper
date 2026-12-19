@@ -71,3 +71,86 @@ export function caseState(algorithm: Algorithm, frame: Frame = LL_FRAMES[0]): Cu
   const turns = parseAlg(algorithm.alg, frame).steps.flatMap((step) => step.turns);
   return invertTurns(turns).reduce(applyTurn, SOLVED);
 }
+
+// ---------------------------------------------------------------------------------------------
+// F2L: the 41 standard cases (spec docs/specs/v0.4-f2l-recognition.md), numbered in
+// solvethecube.com order. Each is written for the front-right slot, with yellow on top.
+// ---------------------------------------------------------------------------------------------
+
+export type F2lGroup =
+  'basic' | 'both-top' | 'white-up' | 'edge-in-slot' | 'corner-in-slot' | 'both-in-slot';
+
+export const F2L_GROUP_LABELS: Record<F2lGroup, string> = {
+  basic: 'Basic insert',
+  'both-top': 'Corner and edge on top',
+  'white-up': 'Corner on top, white facing up',
+  'edge-in-slot': 'Corner on top, edge in its slot',
+  'corner-in-slot': 'Corner in its slot, edge on top',
+  'both-in-slot': 'Both in the slot, turned wrong',
+};
+
+export interface F2lCase {
+  number: number;
+  group: F2lGroup;
+  alg: string;
+}
+
+const F2L_ALGS: readonly string[] = [
+  "R U R'",
+  "F' U' F",
+  "U R U' R'",
+  "U' F' U F",
+  "U' R U' R' U R U R'",
+  "U F' U F U' F' U' F",
+  "U' R U R' U R U R'",
+  "U F' U' F U' F' U' F",
+  "d R' U2 R d' R U R'",
+  "U' R U2 R' d R' U' R",
+  "R U' R' U d R' U' R",
+  "F' U F U' d' F U F'",
+  "U F' U2 F U F' U2 F",
+  "U' R U2 R' U' R U2 R'",
+  "U F' U' F U F' U2 F",
+  "U' R U R' U' R U2 R'",
+  "R U2 R' U' R U R'",
+  "F' U2 F U F' U' F",
+  "U R U2 R' U R U' R'",
+  "U' F' U2 F U' F' U F",
+  "U2 R U R' U R U' R'",
+  "U2 F' U' F U' F' U F",
+  "R U R' U2 R U R' U' R U R'",
+  "F' U' F U2 F' U' F U F' U' F",
+  "U F' U F U F' U2 F",
+  "U' R U' R' U' R U2 R'",
+  "U F' U' F d' F U F'",
+  "U' R U R' d R' U' R",
+  "R U' R' d R' U R",
+  "R U R' U' R U R' U' R U R'",
+  "U R U' R' U' F' U F",
+  "U' F' U F U R U' R'",
+  "F' U F U' F' U F",
+  "R U' R' U R U' R'",
+  "R U R' U' R U R'",
+  "F' U' F U F' U' F",
+  "R U' R' U R U2 R' U R U' R'",
+  "R U' R' U' R U R' U' R U2 R'",
+  "R U R' U' R U' R' U d R' U' R",
+  "R U' R' d R' U' R U' R' U' R",
+  "R U' R' d R' U2 R U R' U2 R",
+];
+
+/** The last case number of each group, in order. */
+const F2L_GROUP_ENDS: readonly (readonly [F2lGroup, number])[] = [
+  ['basic', 4],
+  ['both-top', 16],
+  ['white-up', 24],
+  ['edge-in-slot', 30],
+  ['corner-in-slot', 36],
+  ['both-in-slot', 41],
+];
+
+export const F2L_CASES: readonly F2lCase[] = F2L_ALGS.map((alg, i) => {
+  const number = i + 1;
+  const group = F2L_GROUP_ENDS.find(([, end]) => number <= end)![0];
+  return { number, group, alg };
+});
