@@ -30,7 +30,11 @@ export function startHelperController(): () => void {
   const restart = () => startBoth(useApp.getState().cube);
   restart();
   const stopTurns = session.onTurn((e) => {
-    if (e.state === null) return;
+    if (e.state === null) {
+      // The cube state is lost: a pending pause must not act on an old state.
+      clearPause();
+      return;
+    }
     // Each tracker has its own try/catch: an error restarts only that one.
     try {
       useHelper.setState({ f2l: trackF2lTurn(useHelper.getState().f2l, e.turn, e.state) });
