@@ -4,6 +4,7 @@ import { F2L_CASES } from './algorithms';
 import { pairFrame, recognizePairs, suggestPair, type PairStatus } from './f2l';
 import {
   F2L_OFF_AFTER_UNDO_TURNS,
+  F2L_RESTART_AFTER_BROKEN_TURNS,
   startF2lTracker,
   trackF2lTurn,
   type F2lTracker,
@@ -373,7 +374,7 @@ function startSuggested(p: Player): number {
 }
 
 describe('going off', () => {
-  it(`goes off after more than ${F2L_OFF_AFTER_UNDO_TURNS} undo turns, and back when a pair goes in`, () => {
+  it(`goes off after more than ${F2L_OFF_AFTER_UNDO_TURNS} undo turns, and back when the cross returns`, () => {
     let inserted = 0;
     for (const s of twoCasePositions(11, 20)) {
       const p = new Player(s);
@@ -385,14 +386,16 @@ describe('going off', () => {
       expect(p.kind).toBe('following');
       p.play(OFF_TURNS[5]);
       expect(p.kind).toBe('off');
-      // Undoing does not bring it back: only a pair going in does.
+      // Undoing to the middle of the algorithm (cross still broken) does not bring it back.
       p.play(invertTurns(OFF_TURNS));
       expect(p.kind).toBe('off');
       expect(p.state).toEqual(before);
-      // Back to where the pairs were recognized (still off), then insert any pair, its
-      // algorithm shown from that recognized position.
+      // Back to where the pairs were recognized. The cross was broken for more than 6 turns
+      // in a row, so the helper starts fresh as soon as it is done again.
       p.play(invertTurns(started));
-      expect(p.kind).toBe('off');
+      expect(crossDone(p.state)).toBe(true);
+      expect(p.kind).toBe('ready');
+      // Insert any pair, its algorithm shown from that recognized position.
       const pairs = recognizePairs(p.state)!;
       const target = suggestPair(pairs)!;
       const shown = asCase(pairs[target]);
@@ -433,6 +436,106 @@ describe('going off', () => {
     p.play(parseOurs('F'));
     expect(crossDone(p.state)).toBe(false);
     expect(p.kind).toBe('off');
+  });
+});
+
+/** Face-turn text such as "F R U' B L2" (our faces) as turns. */
+const turnsText = (text: string): FaceTurn[] =>
+  text.split(' ').map((x) => ({
+    face: x[0] as FaceTurn['face'],
+    amount: x.endsWith("'") ? 3 : x.endsWith('2') ? 2 : 1,
+  }));
+
+describe('starting over from off', () => {
+  const SCRAMBLE = "F R U' B L2 D F' R2 U L' B2";
+
+  it('abandon and scramble: undoing the scramble recognizes again when the cross is back', () => {
+    const start = casePosition(1, 14, 0);
+    const p = new Player(start);
+    expect(asCase(p.ready().pairs[1]).f2lCase.number).toBe(14);
+    p.play(turnsText(SCRAMBLE));
+    expect(p.history).toContain('off');
+    expect(p.kind).toBe('off');
+    const undo = invertTurns(turnsText(SCRAMBLE));
+    for (const turn of undo) {
+      p.play(turn);
+      if (crossDone(p.state)) {
+        expect(p.kind).toBe('ready');
+        break;
+      }
+      expect(p.kind).toBe('off');
+    }
+    expect(p.ready().pairs[1].kind).toBe('case');
+    expect(asCase(p.ready().pairs[1]).f2lCase.number).toBe(14);
+  });
+
+  it('abandon during the first pair, scramble 20 turns, solve a new cross: ready again', () => {
+    const random = seededRandom(42);
+    let checked = 0;
+    for (let n = 0; n < 5000 && checked < 5; n++) {
+      const s = randomCrossDone(random);
+      const pairs = recognizePairs(s)!;
+      if (pairs.some((x) => x.kind !== 'case')) continue; // no pair solved, none stuck
+      const p = new Player(s);
+      startSuggested(p);
+      // 20 random face turns (never two of the same face in a row).
+      const faces = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
+      const scramble: FaceTurn[] = [];
+      while (scramble.length < 20) {
+        const face = faces[Math.floor(random() * 6)];
+        if (scramble.length > 0 && scramble[scramble.length - 1].face === face) continue;
+        scramble.push({ face, amount: (1 + Math.floor(random() * 3)) as 1 | 2 | 3 });
+      }
+      // Only scrambles that break the cross for good (a cross done again partway through would
+      // restart the count of broken turns).
+      let crossSeen = false;
+      scramble.reduce((x, t) => {
+        const y = applyTurn(x, t);
+        if (crossDone(y)) crossSeen = true;
+        return y;
+      }, p.state);
+      if (crossSeen) continue;
+      p.play(scramble);
+      expect(p.kind).toBe('off');
+      // Solve a new cross: undo everything back to where the cross is done.
+      for (const turn of invertTurns(p.played)) {
+        p.play(turn);
+        if (crossDone(p.state)) break;
+      }
+      expect(['ready', 'done']).toContain(p.kind);
+      checked++;
+    }
+    expect(checked).toBe(5);
+  });
+
+  it(`a cross broken for fewer than ${F2L_RESTART_AFTER_BROKEN_TURNS} turns keeps it off`, () => {
+    let checked = 0;
+    for (const s of twoCasePositions(43, 20)) {
+      const p = new Player(s);
+      startSuggested(p);
+      p.play(offTurnsAfter(p.lastPlayed!));
+      expect(p.kind).toBe('off');
+      // Own-way inserts in a slot that don't put a pair in.
+      for (const alg of ["R U R'", "R U2 R' U' R U R'"]) {
+        for (let slot = 0; slot < 4; slot++) {
+          const turns = turnsOf(alg, pairFrame(slot));
+          const before = p.tracker;
+          if (before.kind !== 'off') break;
+          const after = applyTurns(p.state, turns);
+          const wentIn = before.pairs.some((x) => x.kind !== 'solved' && pairSolved(after, x.pair));
+          const stuckOut = before.pairs.some((x) => {
+            if (x.kind !== 'stuck') return false;
+            const now = recognizePairs(after);
+            return now !== null && JSON.stringify(now[x.pair]) !== JSON.stringify(x);
+          });
+          if (wentIn || stuckOut || f2lDone(after)) continue;
+          p.play(turns);
+          expect(p.kind).toBe('off');
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
   });
 });
 

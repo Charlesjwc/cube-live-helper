@@ -20,6 +20,12 @@ import { PAIRS, crossDone, f2lDone } from './stages';
 /** More undo turns than this and the helper stops guiding until a pair is solved. */
 export const F2L_OFF_AFTER_UNDO_TURNS = 5;
 
+/**
+ * When off, a cross broken for this many turns in a row and then done again means you
+ * scrambled, rebuilt or undid things: the helper starts fresh.
+ */
+export const F2L_RESTART_AFTER_BROKEN_TURNS = 6;
+
 export interface Candidate {
   pair: number;
   frame: Frame;
@@ -48,7 +54,13 @@ export type F2lTracker =
       candidates: Candidate[];
       offPath: FaceTurn[];
     }
-  | { kind: 'off'; /** The ready state's pairs. */ pairs: PairStatus[] }
+  | {
+      kind: 'off';
+      /** The ready state's pairs. */
+      pairs: PairStatus[];
+      /** Turns in a row since going off with the cross not done. */
+      brokenRun: number;
+    }
   | { kind: 'done' };
 
 type Ready = Extract<F2lTracker, { kind: 'ready' }>;
@@ -128,7 +140,11 @@ export function trackF2lTurn(t: F2lTracker, turn: FaceTurn, after: CubeState): F
     case 'done':
       return recognizeState(after);
     case 'off':
-      return recognizeAgain(t.pairs, after) ? recognizeState(after) : t;
+      if (!crossDone(after)) return { ...t, brokenRun: t.brokenRun + 1 };
+      if (recognizeAgain(t.pairs, after) || t.brokenRun >= F2L_RESTART_AFTER_BROKEN_TURNS) {
+        return recognizeState(after);
+      }
+      return { ...t, brokenRun: 0 };
     case 'ready':
       return fromReady(t, turn, after);
     case 'following':
@@ -186,7 +202,7 @@ function offPathTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): F2
       : pairWentIn(t.pairs, after) || f2lDone(after);
   if (again) return recognizeState(after);
   if (simplifyTurns(invertTurns(offPath)).length > F2L_OFF_AFTER_UNDO_TURNS) {
-    return { kind: 'off', pairs: t.pairs };
+    return { kind: 'off', pairs: t.pairs, brokenRun: 0 };
   }
   return { ...t, offPath };
 }

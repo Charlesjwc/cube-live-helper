@@ -104,7 +104,8 @@ describe('every case, every pair, every U turn', () => {
           const done = c.number >= 37 && a !== 0 ? f2lDone(after) : isSolved(after);
           expect(done, `case ${c.number} a ${a}`).toBe(true);
           expect(mine.turns).toBe(
-            (mine.pre === 0 ? 0 : 1) + mine.alg.split(' ').filter(Boolean).length,
+            (mine.pre === 0 ? 0 : 1) +
+              mine.alg.split(' ').filter((t) => t !== '' && !/^[xyz]/.test(t)).length,
           );
           // The folded algorithm never starts with a U turn when you also make U turns first.
           if (mine.pre !== 0) expect(c.alg.split(' ')[0]).not.toMatch(/^U/);
@@ -218,6 +219,15 @@ describe('folding the U turn into the algorithm', () => {
 
   it('case 1 at U keeps the U turn first', () => {
     expect(find(1, 1)).toMatchObject({ pre: 1, alg: "R U R'", turns: 4 });
+  });
+
+  it("does not count case 24's y' rotation as a turn", () => {
+    expect(find(24, 0)).toMatchObject({
+      pre: 0,
+      alg: "y' R' U' R U2 R' U' R U R' U' R",
+      turns: 11,
+    });
+    expect(find(24, 1)).toMatchObject({ pre: 1, turns: 12 });
   });
 
   it('with no U turn needed the algorithm is shown as written', () => {

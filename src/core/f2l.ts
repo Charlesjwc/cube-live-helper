@@ -111,7 +111,9 @@ function pairStatus(state: CubeState, pair: number): PairStatus {
   const entry = F2L_TABLES[pair].get(pairKey(state, pair));
   if (!entry) throw new Error(`No F2L case for pair ${pair} at ${pairKey(state, pair)}`);
   const { pre, alg } = fold(entry.auf, entry.f2lCase.alg);
-  const turns = (pre === 0 ? 0 : 1) + alg.split(' ').filter(Boolean).length;
+  // Rotations (x, y, z) turn nothing, so they don't count.
+  const turning = alg.split(' ').filter((token) => token !== '' && !/^[xyz]/.test(token));
+  const turns = (pre === 0 ? 0 : 1) + turning.length;
   return { pair, kind: 'case', f2lCase: entry.f2lCase, frame: pairFrame(pair), pre, alg, turns };
 }
 
