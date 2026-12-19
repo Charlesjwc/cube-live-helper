@@ -244,6 +244,7 @@ describe('the F2L algorithms', () => {
   it('keeps the agreed algorithms for a few cases', () => {
     expect(F2L_CASES[1].alg).toBe("F' U' F");
     expect(F2L_CASES[8].alg).toBe("d R' U2 R d' R U R'");
+    expect(F2L_CASES[23].alg).toBe("y' R' U' R U2 R' U' R U R' U' R"); // Charles: no F moves
     expect(F2L_CASES[40].alg).toBe("R U' R' d R' U2 R U R' U2 R");
   });
 });

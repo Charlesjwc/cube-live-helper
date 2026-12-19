@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Alg } from 'cubing/alg';
 import { TwistyPlayer } from 'cubing/twisty';
 import { F2L_GROUP_LABELS } from '../core/algorithms';
 import { PAIR_NAMES, type PairStatus } from '../core/f2l';
 import type { F2lTracker } from '../core/f2lTracker';
-import { COLOR_NAMES, LL_FRAMES, type Frame } from '../core/moves';
-import { PAIRS } from '../core/stages';
-import { CORNER_TO_CUBING, EDGE_TO_CUBING } from './toKPattern';
+import { COLOR_NAMES, type Frame } from '../core/moves';
+import { pictureMask, pictureSetup } from './f2lPicture';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
@@ -111,41 +109,6 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
       <OtherPairs pairs={unsolved.filter((p) => p.pair !== shownPair)} />
     </div>
   );
-}
-
-const Y_TEXT = ['', 'y', 'y2', "y'"];
-
-/**
- * The setup that draws the case as you hold it: a whole-cube rotation to the advised hold
- * (cubing.js starts white up, green front; z2 gives yellow up, green front, like our first
- * yellow-up hold), then the U turns and algorithm inverted. Exported for the tests.
- */
-export function pictureSetup(frame: Frame, pre: number, alg: string): string {
-  const k = LL_FRAMES.findIndex((f) => f.F === frame.F && f.U === frame.U);
-  const turns = [PRE_TEXT[pre], alg].filter(Boolean).join(' ');
-  return ['z2', Y_TEXT[k], new Alg(turns).invert().toString()].filter(Boolean).join(' ');
-}
-
-/**
- * Which pieces are drawn in color: the 4 cross edges, the solved pairs and the shown pair. In
- * cubing.js the mask belongs to the pieces (it moves with them). Exported for the tests.
- */
-export function pictureMask(pair: number, solvedPairs: number[]) {
-  const colored = [pair, ...solvedPairs];
-  const edges = new Set(
-    [0, 1, 2, 3, ...colored.map((p) => PAIRS[p][1])].map((e) => EDGE_TO_CUBING[e]),
-  );
-  const corners = new Set(colored.map((p) => CORNER_TO_CUBING[PAIRS[p][0]]));
-  const piece = (on: boolean, facelets: number) => ({
-    facelets: Array<'regular' | 'ignored'>(facelets).fill(on ? 'regular' : 'ignored'),
-  });
-  return {
-    orbits: {
-      EDGES: { pieces: Array.from({ length: 12 }, (_, i) => piece(edges.has(i), 2)) },
-      CORNERS: { pieces: Array.from({ length: 8 }, (_, i) => piece(corners.has(i), 3)) },
-      CENTERS: { pieces: Array.from({ length: 6 }, () => piece(true, 4)) },
-    },
-  };
 }
 
 interface PictureProps {
