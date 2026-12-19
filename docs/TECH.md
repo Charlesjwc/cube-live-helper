@@ -76,13 +76,17 @@ src/
     algorithms.ts  The one algorithm per case (here, not in data/, because core's tests need it)
     stages.ts      Cross / F2L / OLL / PLL detection
     cases.ts       OLL and PLL recognition, AUF and how to hold the cube
+    f2l.ts         F2L recognition (the lookup table) and how to hold the cube for a pair
+    follow.ts      The path logic shared by both trackers (states along an algorithm)
     tracker.ts     Working out the frame, following an algorithm turn by turn, mistakes
+    f2lTracker.ts  Following F2L pairs: the suggestion, which pair you do, going off
     timing.ts      Splits and the cube-clock fit
     timer.ts, stats.ts  The timer and averages
   device/      Bluetooth: wraps the library, turns its events into our Move type
   data/        Dexie database, settings, export
   ui/          React components and the Zustand stores
 ```
+
 The rule: `core` never imports from the other folders. That keeps the cube logic testable on its
 own, and lets us replace the Bluetooth library or the screen without touching it.
 
@@ -241,11 +245,37 @@ turns: U2 may be done as U U or U' U', and U followed by U' cancels out.
   frame used, mistakes, and the help mode. Everything the review screen shows is computed from
   this, so the review can improve later without losing old solves.
 
-### 3.8 Later stages (not in the first versions)
+### 3.8 F2L cases (v0.4)
 
-- **F2L cases:** to be decided when we plan F2L. With 41 cases in any of 4 slots, it sits between
-  hand-written rules (where the corner and edge are, and which way white faces) and a
-  precomputed table.
+During F2L the cube is held white down, yellow up, so the same 4 frames as in 3.5 apply. A
+**pair** is a white corner and the middle-layer edge next to it, named by its two colors.
+
+**Recognition: a lookup table.** The 41 cases are few enough that a table is simpler and safer
+than hand-written rules. All 41 algorithms are written for the front-right slot. When the app
+starts, for each algorithm and each of the 4 frames, we run it backwards on a solved cube, which
+gives exactly the position it solves, and note where that slot's corner and edge are and how they
+are turned, after each of the 4 U turns. That gives 149 positions per slot (5 cases with both
+pieces in the slot need no U turn; the other 36 come in 4 U turns). Recognizing a pair is then
+one lookup, which also gives the U turn to make first and the color to hold in front. The tests
+check that every position belongs to exactly one case in every slot, and that every algorithm
+keeps the cross and the other three slots.
+
+**Not a case.** If the corner or edge is in another pair's slot, the position is not one of the
+41: the helper names that slot and shows no algorithm until the piece is out.
+
+**Which pair.** Every unsolved pair is recognized after each turn. The one with the fewest turns
+(U turn included) is the suggestion. While you have not started, your U turns are followed live,
+as in 3.5.
+
+**Following.** As in 3.6 we compare states along each candidate pair's path, so the helper
+knows which pair you are doing, even if it is not the suggestion. The screen shows no progress
+and no undo turns. When the undo back to the path would need more than 5 turns, the helper stops
+("off") and picks up again as soon as any pair is solved. There is no other-case warning, since
+most F2L algorithms start with the same moves. When the pair is in, the remaining pairs are
+recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
+
+### 3.9 Later stages (not in the first versions)
+
 - **Fastest cross:** only the 4 white edges matter, which is about 190,000 positions. A search
   that tries all turn sequences, shortest first, with a precomputed table of "at least this many
   turns left" (IDA* search), finds the shortest cross (at most 8 turns) in milliseconds.
