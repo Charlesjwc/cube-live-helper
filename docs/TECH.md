@@ -80,6 +80,7 @@ src/
     follow.ts      The path logic shared by both trackers (states along an algorithm)
     tracker.ts     Working out the frame, following an algorithm turn by turn, mistakes
     f2lTracker.ts  Following F2L pairs: the suggestion, which pair you do, going off
+    f2lReview.ts   The F2L pairs of a saved solve, worked out from its turns
     timing.ts      Splits and the cube-clock fit
     timer.ts, stats.ts  The timer and averages
   device/      Bluetooth: wraps the library, turns its events into our Move type
@@ -281,6 +282,13 @@ and no undo turns. When the undo back to the path would need more than 5 turns, 
 ("off") and picks up again as soon as any pair is solved, a stuck piece is taken out, the cross comes back after being broken for 6 or more turns in a row (a new scramble or starting over), or no turns are made for 5 seconds (measured with a browser timer in the helper controller; the helper then starts fresh, which waits for the cross if it is broken). There is no other-case warning, since
 most F2L algorithms start with the same moves. When the pair is in, the remaining pairs are
 recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
+
+**Review after the solve.** F2L cases are not saved. When a solve's details are opened, the
+saved turns are replayed from the start position (`core/f2lReview.ts`): a pair "went in" on the
+turn that solves it with the cross done, and its case is what `recognizePairs` says at the
+state after the cross or the previous pair. The user's turns in between are shown in that
+pair's hold, next to the standard algorithm. Resynced solves are skipped, since the replay
+would not match the cube.
 
 ### 3.9 Later stages (not in the first versions)
 
