@@ -178,7 +178,13 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): F2lTrack
 
 function offPathTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): F2lTracker {
   const offPath = [...t.offPath, turn];
-  if (recognizeAgain(t.pairs, after)) return recognizeState(after);
+  // While following, the algorithm itself can lift a stuck piece out of its working slot, so a
+  // slip partway through checks only for a pair going in or F2L done.
+  const again =
+    t.kind === 'ready'
+      ? recognizeAgain(t.pairs, after)
+      : pairWentIn(t.pairs, after) || f2lDone(after);
+  if (again) return recognizeState(after);
   if (simplifyTurns(invertTurns(offPath)).length > F2L_OFF_AFTER_UNDO_TURNS) {
     return { kind: 'off', pairs: t.pairs };
   }

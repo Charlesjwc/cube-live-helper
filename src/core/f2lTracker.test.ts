@@ -221,6 +221,30 @@ describe('starting with d (case 9)', () => {
   }
 });
 
+describe('a slip while the algorithm lifts a stuck piece', () => {
+  it('stays following pair 0, and the algorithm still puts it in', () => {
+    const p = new Player(nthRandom(77, 1));
+    expect(p.ready().suggested).toBe(0);
+    // D' F D' F' in our faces: on pair 0's path.
+    p.play([
+      { face: 'D', amount: 3 },
+      { face: 'F', amount: 1 },
+      { face: 'D', amount: 3 },
+      { face: 'F', amount: 3 },
+    ]);
+    const before = p.following();
+    expect(before.candidates[0].pair).toBe(0);
+    p.play({ face: 'D', amount: 3 }); // the wrong way
+    const slipped = p.following();
+    expect(slipped.candidates).toEqual(before.candidates);
+    expect(slipped.offPath).toHaveLength(1);
+    p.play({ face: 'D', amount: 2 });
+    expect(p.following().offPath).toEqual([]);
+    insertPair(p, 0);
+    expect(p.history).not.toContain('off');
+  });
+});
+
 describe('taking out a stuck piece', () => {
   /** The first stuck pair's slot holding its piece, and R U R' there. */
   const takeOut = (pairs: PairStatus[]) => {
