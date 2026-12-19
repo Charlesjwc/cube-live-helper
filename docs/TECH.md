@@ -277,7 +277,7 @@ so this also works for custom algorithms. Until then the screen does not change.
 **Following.** As in 3.6 we compare states along each candidate pair's path, so the helper
 knows which pair you are doing, even if it is not the suggestion. The screen shows no progress
 and no undo turns. When the undo back to the path would need more than 5 turns, the helper stops
-("off") and picks up again as soon as any pair is solved, a stuck piece is taken out, or the cross comes back after being broken for 6 or more turns in a row (a new scramble or starting over). There is no other-case warning, since
+("off") and picks up again as soon as any pair is solved, a stuck piece is taken out, the cross comes back after being broken for 6 or more turns in a row (a new scramble or starting over), or no turns are made for 5 seconds with the cross done (measured with a browser timer in the helper controller). There is no other-case warning, since
 most F2L algorithms start with the same moves. When the pair is in, the remaining pairs are
 recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
 
