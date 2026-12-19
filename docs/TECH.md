@@ -81,6 +81,7 @@ src/
     tracker.ts     Working out the frame, following an algorithm turn by turn, mistakes
     f2lTracker.ts  Following F2L pairs: the suggestion, which pair you do, going off
     f2lReview.ts   The F2L pairs of a saved solve, worked out from its turns
+    cross.ts       The shortest cross: the distance table, the pick, following and review
     timing.ts      Splits and the cube-clock fit
     timer.ts, stats.ts  The timer and averages
   device/      Bluetooth: wraps the library, turns its events into our Move type
@@ -290,11 +291,37 @@ state after the cross or the previous pair. The user's turns in between are show
 pair's hold, next to the standard algorithm. Resynced solves are skipped, since the replay
 would not match the cube.
 
-### 3.9 Later stages (not in the first versions)
+### 3.9 Shortest cross (v0.5)
 
-- **Fastest cross:** only the 4 white edges matter, which is about 190,000 positions. A search
-  that tries all turn sequences, shortest first, with a precomputed table of "at least this many
-  turns left" (IDA* search), finds the shortest cross (at most 8 turns) in milliseconds.
+Only the 4 white edges matter for the cross: each can be in 12 places and flipped 2 ways, so
+there are 190,080 cross positions. That is few enough to measure them all once.
+
+**The table.** The first time it is needed (the helper controller asks for it at start), a
+breadth-first search starts at the solved cross and works outward: positions one turn away get
+1, new positions one turn from those get 2, and so on. Every position ends up with its exact
+number of turns to the cross (at most 8; the counts per distance match the published cross
+statistics). The table is stored as one byte per possible coordinate, about 330 KB, built in a
+fraction of a second (`core/cross.ts`). A half turn counts as one turn.
+
+**The shortest cross.** From a position at distance d, every turn that leads to d - 1 is a step
+of a shortest cross, so walking down the table lists all the shortest crosses at once. The one
+shown has the fewest B turns, then the fewest F turns, then comes first in a fixed order, so the
+same cube always gives the same cross. It is written in the solving hold, white down and green
+front (our U is your D, our R is your L).
+
+**Why not smaller.** The 8 rotations and mirrors that keep the white face would shrink the
+table about 8 times, at the cost of the trickiest code in the module; at this size it is not
+worth it (agreed with Charles), so the tests use the symmetries as a check instead. A search
+with a partial table (IDA*) would also use less memory, but it is slower and does not list
+every shortest cross. Symmetry and IDA* are for bigger searches, such as an X-cross.
+
+**Live.** While the cross is not done, the helper shows the shortest cross from the cube after
+each turn. If the turn was the first one shown (or part of it, such as the first R of an R2),
+the rest is kept as long as it is still a shortest cross; otherwise a new one is picked. Other
+cross colors (v2.0) reuse the same table by turning the cube in the app's head first.
+
+**Review.** The solve details replay the saved turns from the start: the shortest cross at the
+start, and your turns up to the cross, simplified.
 
 ## Open research
 

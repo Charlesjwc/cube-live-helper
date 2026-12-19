@@ -120,8 +120,19 @@ names the right case for each pair.
 
 ### v0.5 Cross helper
 
-Finds the shortest cross (8 turns or fewer) from the scrambled cube and shows it during
-inspection.
+Finds the shortest white cross (8 turns or fewer) from the scrambled cube and shows it during
+inspection. Agreed with Charles on 2026-12-19:
+
+- A half turn counts as one turn. When several crosses are equally short, the one with the
+  fewest B turns, then the fewest F turns, is shown, written for the solving hold (white down,
+  green front).
+- It is worked out from the real cube, not the scramble text, and shows in the Helper panel
+  whenever the cross is not done: as soon as you stop scrambling, during inspection, and while
+  you build the cross. After each turn it shows the shortest cross from the cube as it is (the
+  rest of the same cross when you follow it). No progress, undo turns or "off" state.
+- The solve details show the shortest cross next to your own cross and their turn counts,
+  worked out from the saved turns (nothing new is saved).
+- White only; other cross colors come in v2.0.
 
 *Done when:* the suggested cross is never longer than a known optimal cross in tests, and it
 shows up quickly enough to use during inspection.
@@ -150,6 +161,7 @@ finishes without wrong cases or lost turns.
   without waiting for the user to go off the algorithm or pause.
 - The "My cube is solved" button (today only on the debug page) on the timer page too, to fix the
   app's cube state when it is out of step with the real cube.
+- Cross in any color (color neutral): suggest the shortest cross over all six colors.
 - To consider: when the user's turns match several algorithms, say which ones they may be
   doing (for example Dot and Line start the same), narrowing down as they go.
 
