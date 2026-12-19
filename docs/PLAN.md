@@ -146,6 +146,8 @@ finishes without wrong cases or lost turns.
   nothing after a DNF.
 - F2L: make the hold and U-turn instructions (which color in front, the U turn to make first)
   much easier to notice; they are easy to miss today.
+- A button to abort the current algorithm, so the helper starts over from the cube as it is
+  without waiting for the user to go off the algorithm or pause.
 - To consider: when the user's turns match several algorithms, say which ones they may be
   doing (for example Dot and Line start the same), narrowing down as they go.
 
