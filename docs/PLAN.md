@@ -88,14 +88,27 @@ for each F2L pair and for the two OLL steps are the v1.0 target.
 
 Recognizes the 10 two-look OLL cases and the 21 PLL cases, works out how the cube is held and the
 AUF, shows the algorithm, highlights each turn and warns on a wrong turn (guided help). The
-default algorithms were picked together with Charles (the list is in `src/core/algorithms.ts`).
+default algorithms were picked together with Charles (the list is in the app).
 
 *Done when:* automated tests recognize every case in all four rotations, and in Charles's solves
 the app names the right case and follows his turns.
 
 ### v0.4 F2L helper
 
-Recognizes the 41 standard F2L cases in any of the four slots, with guided help.
+Recognizes the 41 standard F2L cases for every unsolved pair, in any of the four slots, with
+guided help. Agreed with Charles on 2026-12-18:
+
+- Every algorithm is for the front-right slot; the helper says which color to hold in front, and
+  the U turn to make first.
+- All unsolved pairs are shown. The one that needs the fewest turns is suggested, and the helper
+  follows whichever pair the user starts.
+- Unlike the last layer, it shows no progress and no undo turns: the algorithm stays on screen
+  until the pair is in, or until the user is more than 5 turns off it. Then the helper waits
+  until a pair is solved.
+- A piece stuck in another pair's slot is named, with no algorithm. Left-hand (mirrored) inserts
+  are not followed; they come with alternate algorithms in v2.0.
+- The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
+  saved with the solve.
 
 *Done when:* automated tests recognize every case in every slot, and in Charles's solves the app
 names the right case for each pair.
