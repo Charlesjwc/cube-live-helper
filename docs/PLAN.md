@@ -88,7 +88,9 @@ for each F2L pair and for the two OLL steps are the v1.0 target.
 
 Recognizes the 10 two-look OLL cases and the 21 PLL cases, works out how the cube is held and the
 AUF, shows the algorithm, highlights each turn and warns on a wrong turn (guided help). The
-default algorithms were picked together with Charles (the list is in the app).
+default algorithms were picked together with Charles (the list is in the app). After going off
+the algorithm, a 5-second pause makes the helper start over from the cube as it is, going back
+to F2L if needed (agreed 2026-12-19).
 
 *Done when:* automated tests recognize every case in all four rotations, and in Charles's solves
 the app names the right case and follows his turns.
@@ -105,7 +107,8 @@ guided help. Agreed with Charles on 2026-12-18:
 - Unlike the last layer, it shows no progress and no undo turns: the algorithm stays on screen
   until the pair is in, or until the user is more than 5 turns off it. Then the helper waits
   until a pair is solved, a stuck piece is taken out, the user starts over, or the user stops
-  turning for 5 seconds with the white cross intact (agreed 2026-12-19).
+  turning for 5 seconds; then it starts over from the cube as it is, waiting for the cross if it
+  is broken (agreed 2026-12-19).
 - A piece stuck in another pair's slot is named, with no algorithm. Left-hand (mirrored) inserts
   are not followed; they come with alternate algorithms in v2.0.
 - The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
