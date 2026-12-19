@@ -22,7 +22,7 @@ export function crossDone(s: CubeState): boolean {
 }
 
 /** The F2L pairs: a white corner slot and the middle-layer edge slot beside it. */
-const PAIRS: readonly (readonly [corner: number, edge: number])[] = [
+export const PAIRS: readonly (readonly [corner: number, edge: number])[] = [
   [0, 8], // URF + FR
   [1, 9], // UFL + FL
   [2, 10], // ULB + BL

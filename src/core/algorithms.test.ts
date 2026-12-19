@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { SOLVED, applyAlg, applyTurn, sameState, type CubeState, type FaceTurn } from './cube';
 import * as known from './knownSolve.fixture';
 import { f2lDone, ollDone } from './stages';
-import { ALGORITHMS, algorithmFor, caseState, type Algorithm } from './algorithms';
+import {
+  ALGORITHMS,
+  F2L_CASES,
+  F2L_GROUP_LABELS,
+  algorithmFor,
+  caseState,
+  type Algorithm,
+} from './algorithms';
 import { LL_FRAMES, parseAlg } from './moves';
 
 const turnsOf = (alg: Algorithm, frame = LL_FRAMES[0]) =>
@@ -205,5 +212,38 @@ describe('caseState', () => {
     const t = algorithmFor('pll', 'T');
     const solvedByKnown = applyAlg(caseState(t), known.PLL);
     expect(sameState(solvedByKnown, SOLVED)).toBe(true);
+  });
+});
+
+describe('the F2L algorithms', () => {
+  it('has 41 cases numbered 1 to 41', () => {
+    expect(F2L_CASES).toHaveLength(41);
+    F2L_CASES.forEach((c, i) => expect(c.number).toBe(i + 1));
+  });
+
+  it('has groups of 4, 12, 8, 6, 6 and 5 cases, in order', () => {
+    const sizes = Object.keys(F2L_GROUP_LABELS).map(
+      (g) => F2L_CASES.filter((c) => c.group === g).length,
+    );
+    expect(sizes).toEqual([4, 12, 8, 6, 6, 5]);
+    const order = F2L_CASES.map((c) => Object.keys(F2L_GROUP_LABELS).indexOf(c.group));
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+  });
+
+  it('labels the groups', () => {
+    expect(F2L_GROUP_LABELS['white-up']).toBe('Corner on top, white facing up');
+    expect(F2L_GROUP_LABELS['both-in-slot']).toBe('Both in the slot, turned wrong');
+  });
+
+  it('reads every algorithm with parseAlg in every yellow-up hold', () => {
+    for (const c of F2L_CASES) {
+      for (const frame of LL_FRAMES) expect(() => parseAlg(c.alg, frame)).not.toThrow();
+    }
+  });
+
+  it('keeps the agreed algorithms for a few cases', () => {
+    expect(F2L_CASES[1].alg).toBe("F' U' F");
+    expect(F2L_CASES[8].alg).toBe("d R' U2 R d' R U R'");
+    expect(F2L_CASES[40].alg).toBe("R U' R' d R' U2 R U R' U2 R");
   });
 });
