@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { startCross, type CrossHelper } from '../core/cross';
 import { startF2lTracker, type F2lTracker } from '../core/f2lTracker';
 import { startTracker, type Tracker } from '../core/tracker';
 import { loadHelper } from '../data/settings';
@@ -9,6 +10,8 @@ export interface HelperStore {
   tracker: Tracker;
   /** The F2L tracker. */
   f2l: F2lTracker;
+  /** The shortest cross, while the cross is not done. */
+  cross: CrossHelper;
   /** The Helper switch: whether the panel is shown. The tracker runs either way. */
   on: boolean;
 }
@@ -16,5 +19,6 @@ export interface HelperStore {
 export const useHelper = create<HelperStore>(() => ({
   tracker: startTracker(null),
   f2l: startF2lTracker(null),
+  cross: startCross(null),
   on: loadHelper(),
 }));

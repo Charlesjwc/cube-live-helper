@@ -199,12 +199,12 @@ test('a pause off the algorithm starts over', async ({ page }) => {
     await page.clock.runFor(100);
     await done;
   };
-  // One R breaks the cross; a pause then starts over: waiting for the cross.
+  // One R breaks the cross; a pause then starts over: the shortest cross is shown.
   await playPaused(text(reported('R', 3)));
   await expect(off).toBeVisible();
   await page.clock.runFor(6000);
   await expect(off).toHaveCount(0);
-  await expect(panel(page)).toContainText('Waiting for the cross');
+  await expect(panel(page).locator('.f2l-heading')).toHaveText('Cross: 1 turn');
   // R' brings the cross back: the pairs are recognized at once, no pause needed.
   await playPaused(text(reported("R'", 3)));
   await expect(panel(page).locator('.f2l-heading')).toHaveText(
@@ -309,9 +309,9 @@ test('when every unsolved pair is stuck, a sentence says to take a piece out', a
   expect(errors).toEqual([]);
 });
 
-test('a scrambled cube waits for the cross', async ({ page }) => {
+test('a scrambled cube shows the shortest cross, not an F2L pair', async ({ page }) => {
   const errors = await open(page, "F R U' B L2 D F' R2 U L' B2");
-  await expect(panel(page)).toContainText('Waiting for the cross');
-  await expect(panel(page).locator('.f2l-heading')).toHaveCount(0);
+  await expect(panel(page).locator('.f2l-heading')).toHaveText(/^Cross: \d turns?$/);
+  await expect(panel(page)).not.toContainText('F2L pair');
   expect(errors).toEqual([]);
 });
