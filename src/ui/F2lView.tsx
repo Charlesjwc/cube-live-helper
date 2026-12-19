@@ -60,7 +60,8 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
   if (t.kind === 'off') {
     return (
       <p className="grey off-line">
-        Off the algorithm. Finish this pair your way; the helper picks up when a pair is in.
+        Off the algorithm. Finish this pair your way; the helper picks up when a pair is in, or when
+        you stop turning for 5 seconds.
       </p>
     );
   }
