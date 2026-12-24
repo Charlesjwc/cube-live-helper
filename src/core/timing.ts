@@ -4,10 +4,11 @@
  * - fitTimes: puts every turn on the computer clock, corrected with the cube's own clock.
  * - countMoves: counts moves the usual way (U U is one move, U2).
  * - computeSplits: when each stage was first done, and how many moves it took.
+ * - computeSubSplits: the same for each F2L pair and both OLL steps.
  */
 
-import type { FaceTurn } from './cube';
-import { STAGES, type Stage } from './stages';
+import type { CubeState, FaceTurn } from './cube';
+import { STAGES, ollEdgesDone, pairsDone, stagesDone, type Stage } from './stages';
 
 /**
  * One turn as the session receives it. `hostTime` is the computer clock (performance.now()
@@ -105,24 +106,49 @@ export interface SplitsInput {
 }
 
 /**
+ * The index of the turn where something was first done: -1 = done at the start, null = never.
+ */
+function firstDone(atStart: boolean, count: number, doneAfter: (turn: number) => boolean) {
+  if (atStart) return -1;
+  for (let i = 0; i < count; i++) if (doneAfter(i)) return i;
+  return null;
+}
+
+/** Where each stage was first reached, and the move number of each turn that goes with it. */
+function stageEndsAndMoves(startDone: number, turns: FaceTurn[], done: number[]) {
+  const ends = STAGES.map((_, k) =>
+    firstDone(startDone >= k + 1, turns.length, (i) => done[i] >= k + 1),
+  );
+  const moveNumbers = countMoves(
+    turns,
+    ends.filter((e): e is number => e !== null && e >= 0),
+  );
+  return { ends, moveNumbers };
+}
+
+/** The split of a part that ended at turn `end`, after one that ended at `previousEnd`. */
+function splitAt(
+  end: number,
+  previousEnd: number,
+  times: number[],
+  moveNumbers: number[],
+): StageSplit {
+  const movesUpTo = (turn: number) => (turn < 0 ? 0 : moveNumbers[turn]);
+  return { at: end < 0 ? 0 : times[end], moves: movesUpTo(end) - movesUpTo(previousEnd) };
+}
+
+/**
  * The split of each stage. A stage's split is taken the first time it is reached, so a stage
  * broken and rebuilt keeps its first time. A stage reached at the same turn as the one before it
  * gets the same time and 0 moves (a "skip"); a stage already done at the start gets 0 and 0.
  */
 export function computeSplits(input: SplitsInput): Splits {
   const { startDone, turns, times } = input;
-  // The index of the turn where each stage was first reached: -1 = done at the start,
-  // null = never reached.
-  const ends: (number | null)[] = STAGES.map((_, k) => {
-    if (startDone >= k + 1) return -1;
-    const i = turns.findIndex((t) => t.done >= k + 1);
-    return i < 0 ? null : i;
-  });
-  const moveNumbers = countMoves(
+  const { ends, moveNumbers } = stageEndsAndMoves(
+    startDone,
     turns.map((t) => t.turn),
-    ends.filter((e): e is number => e !== null && e >= 0),
+    turns.map((t) => t.done),
   );
-  const movesUpTo = (end: number) => (end < 0 ? 0 : moveNumbers[end]);
 
   const splits = {} as Splits;
   let previousEnd = -1;
@@ -132,10 +158,7 @@ export function computeSplits(input: SplitsInput): Splits {
       splits[stage] = null;
       return;
     }
-    splits[stage] = {
-      at: end < 0 ? 0 : times[end],
-      moves: movesUpTo(end) - movesUpTo(previousEnd),
-    };
+    splits[stage] = splitAt(end, previousEnd, times, moveNumbers);
     previousEnd = end;
   });
   return splits;
@@ -155,4 +178,61 @@ export function stageTime(splits: Splits, stage: Stage): number | null {
     }
   }
   return split.at - before;
+}
+
+/** The parts of F2L (the pairs, in the order they go in) and of OLL. */
+export const SUB_STAGES = ['pair1', 'pair2', 'pair3', 'pair4', 'ollEdges', 'ollCorners'] as const;
+export type SubStage = (typeof SUB_STAGES)[number];
+/** Same meaning as Splits: `at` is since the timer started, `moves` is that part's own. */
+export type SubSplits = Record<SubStage, StageSplit | null>;
+
+/**
+ * The split of each F2L pair and OLL step, each the first time it is done: pair n when any n
+ * pairs are home with the cross done (so pair 4 is the F2L split), the edges when the four
+ * yellow edges are turned right with F2L done, the corners with the OLL split. The move numbers
+ * are the main splits' own, so the pairs add up to F2L and the OLL steps to OLL.
+ *
+ * `states` = the cube after each turn; `times` = ms since the start, one per turn.
+ */
+export function computeSubSplits(input: {
+  start: CubeState;
+  turns: FaceTurn[];
+  states: CubeState[];
+  times: number[];
+}): SubSplits {
+  const { start, turns, states, times } = input;
+  const { ends, moveNumbers } = stageEndsAndMoves(stagesDone(start), turns, states.map(stagesDone));
+  const [crossEnd, f2lEnd, ollEnd] = ends;
+  const pairs = states.map(pairsDone);
+  const pairEnd = (n: number) =>
+    firstDone(pairsDone(start) >= n, turns.length, (i) => pairs[i] >= n);
+  const edgesEnd = firstDone(ollEdgesDone(start), turns.length, (i) => ollEdgesDone(states[i]));
+
+  /** [this part's end, the end of the one before it] */
+  const parts: Record<SubStage, [number | null, number | null]> = {
+    pair1: [pairEnd(1), crossEnd],
+    pair2: [pairEnd(2), pairEnd(1)],
+    pair3: [pairEnd(3), pairEnd(2)],
+    pair4: [pairEnd(4), pairEnd(3)],
+    ollEdges: [edgesEnd, f2lEnd],
+    ollCorners: [ollEnd, edgesEnd],
+  };
+  const sub = {} as SubSplits;
+  for (const stage of SUB_STAGES) {
+    const [end, previousEnd] = parts[stage];
+    // Each part includes the one before it, so when this one was reached, so was that one.
+    sub[stage] =
+      end === null || previousEnd === null ? null : splitAt(end, previousEnd, times, moveNumbers);
+  }
+  return sub;
+}
+
+/** A sub split's own time, from its `at` and the one before it (Splits gives cross and F2L). */
+export function subStageTime(splits: Splits, sub: SubSplits, stage: SubStage): number | null {
+  const split = sub[stage];
+  let before: StageSplit | null;
+  if (stage === 'pair1') before = splits.cross;
+  else if (stage === 'ollEdges') before = splits.f2l;
+  else before = sub[SUB_STAGES[SUB_STAGES.indexOf(stage) - 1]];
+  return split && before ? split.at - before.at : null;
 }

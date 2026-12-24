@@ -1,7 +1,14 @@
 import { formatFaceTurn, isSolved, toFacelets, type CubeState, type FaceTurn } from '../core/cube';
 import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
-import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
+import {
+  computeSplits,
+  computeSubSplits,
+  fitTimes,
+  type Splits,
+  type SubSplits,
+  type TimedTurn,
+} from '../core/timing';
 import { COLOR_NAMES } from '../core/moves';
 import { PAUSE_RESTART_MS } from '../core/follow';
 import {
@@ -44,7 +51,7 @@ export class SolveRecorder {
   private startedAt = 0;
   private startState: CubeState | null = null;
   private startDone = 0;
-  private turns: (TimedTurn & { done: number })[] = [];
+  private turns: (TimedTurn & { done: number; state: CubeState })[] = [];
   private resynced = false;
   /** A resync found the cube solved: the solving turn itself was never recorded. */
   private solvedByResync = false;
@@ -90,15 +97,19 @@ export class SolveRecorder {
   }
 
   /**
-   * A turn while the solve runs. Returns the live splits, and the time of this turn if it
-   * solved the cube (to stop the timer), else null.
+   * A turn while the solve runs. Returns the live splits, those of the pairs and OLL steps (null
+   * after a resync), and the time of this turn if it solved the cube (to stop the timer), else
+   * null.
    */
-  turn(info: TurnInfo): { splits: Splits; solvedAt: number | null } | null {
+  turn(
+    info: TurnInfo,
+  ): { splits: Splits; subSplits: SubSplits | null; solvedAt: number | null } | null {
     if (!this.recording || info.state === null) return null;
     this.pauseBefore(info);
     this.previous = { hostTime: info.hostTime, state: info.state };
     const done = stagesDone(info.state);
-    this.turns.push({ turn: info.turn, hostTime: info.hostTime, cubeTime: info.cubeTime, done });
+    const { turn, hostTime, cubeTime, state } = info;
+    this.turns.push({ turn, hostTime, cubeTime, state, done });
     try {
       const tracked = trackTurn(this.tracker, info.turn, info.state);
       this.tracker = tracked.tracker;
@@ -111,7 +122,8 @@ export class SolveRecorder {
       this.tracker = startTracker(null);
     }
     const solvedAt = done === 4 ? (info.hostTime ?? performance.now()) : null;
-    return { splits: this.splits(), solvedAt };
+    const times = this.times();
+    return { splits: this.splits(times), subSplits: this.subSplits(times), solvedAt };
   }
 
   /**
@@ -254,8 +266,19 @@ export class SolveRecorder {
     return splits;
   }
 
-  private splits(times = this.times()): Splits {
+  private splits(times: number[]): Splits {
     return computeSplits({ startDone: this.startDone, turns: this.turns, times });
+  }
+
+  /** The pairs and OLL steps; null after a resync, because turns are missing then. */
+  private subSplits(times: number[]): SubSplits | null {
+    if (this.startState === null || this.resynced) return null;
+    return computeSubSplits({
+      start: this.startState,
+      turns: this.turns.map((t) => t.turn),
+      states: this.turns.map((t) => t.state),
+      times,
+    });
   }
 }
 

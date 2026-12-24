@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SOLVED, applyAlg, applyTurn, parseFaceTurn, type CubeState } from '../core/cube';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
 import { NO_PENALTY, type Result } from '../core/timer';
+import { makeSolve } from '../data/testSolve.fixture';
 import { SolveRecorder } from './solveRecorder';
+import { subSplitsOf } from './solveText';
 
 const SOLUTION = [CROSS, F2L, OLL, PLL].join(' ');
 const scrambled = applyAlg(SOLVED, SCRAMBLE);
@@ -49,6 +51,31 @@ describe('SolveRecorder', () => {
       oll: { at: 1100, moves: 7 },
       pll: { at: 2500, moves: 14 },
     });
+  });
+
+  it('gives live pairs and OLL steps that agree with the saved solve', () => {
+    const { recorder, results } = play(SOLUTION);
+    // Three pairs are home when the cross finishes; the fourth is not in yet.
+    expect(results[0]!.subSplits!.pair3).toEqual({ at: 100, moves: 0 });
+    expect(results[0]!.subSplits!.pair4).toBeNull();
+    const last = results.at(-1)!.subSplits;
+    expect(last!.ollCorners).toEqual({ at: 1100, moves: 7 });
+    const fields = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!;
+    expect(subSplitsOf(makeSolve(0, fields))).toEqual(last);
+  });
+
+  it('gives no pairs and OLL steps after a resync', () => {
+    const { recorder, state } = play(CROSS);
+    recorder.resync(state);
+    const turn = parseFaceTurn('L')!;
+    const r = recorder.turn({
+      turn,
+      hostTime: STARTED_AT + 200,
+      cubeTime: null,
+      state: applyTurn(state, turn),
+    })!;
+    expect(r.subSplits).toBeNull();
+    expect(r.splits.cross).toEqual({ at: 100, moves: 1 });
   });
 
   it('reports the solving turn time, and only on that turn', () => {

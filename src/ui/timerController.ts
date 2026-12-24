@@ -1,7 +1,7 @@
 import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/timer';
 import { addSolve, deleteSolve, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
-import { saveInspection } from '../data/settings';
+import { saveInspection, saveSubSplits } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { newScramble } from './scramble';
 import { session } from './session';
@@ -84,10 +84,12 @@ function listenToCube(): void {
     if (useTimer.getState().timer.type !== 'running') return;
     const r = recorder.turn(e);
     if (!r) return;
-    useTimer.setState({ liveSplits: r.splits });
+    useTimer.setState({ liveSplits: r.splits, liveSubSplits: r.subSplits });
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
   });
   session.onResync(() => {
+    // The recorded turns are incomplete from here on, so the pairs and OLL steps are unknown.
+    useTimer.setState({ liveSubSplits: null });
     const solvedAt = recorder.resync(useApp.getState().cube);
     if (solvedAt !== null && useTimer.getState().timer.type === 'running') {
       send({ type: 'cubeSolved', at: solvedAt });
@@ -138,7 +140,7 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         const { status, cube } = useApp.getState();
         recorder.start(effect.startedAt, status === 'connected', cube);
       }
-      useTimer.setState({ liveSplits: null });
+      useTimer.setState({ liveSplits: null, liveSubSplits: null });
       return;
     case 'solveFinished': {
       const { result } = effect;
@@ -188,7 +190,7 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
     case 'solveCancelled':
       started = null;
       recorder.stop();
-      useTimer.setState({ liveSplits: null });
+      useTimer.setState({ liveSplits: null, liveSubSplits: null });
       return;
     case 'inspectionStarted':
       return;
@@ -223,6 +225,12 @@ async function reloadSolves(): Promise<void> {
 export function setInspection(on: boolean): void {
   saveInspection(on);
   useTimer.setState({ inspection: on });
+}
+
+/** The tick box of the expanded table: show the pairs and OLL steps, and remember the choice. */
+export function setShowSubSplits(on: boolean): void {
+  saveSubSplits(on);
+  useTimer.setState({ showSubSplits: on });
 }
 
 /** Open or close the expanded history table. It opens only while the timer is idle. */

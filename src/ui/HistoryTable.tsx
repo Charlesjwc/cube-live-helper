@@ -1,11 +1,18 @@
-import { Fragment } from 'react';
-import { splitMeans, totalMoves, type SplitMeans } from '../core/stats';
-import { STAGES } from '../core/stages';
+import { Fragment, useMemo } from 'react';
+import { splitMeans, subSplitMeans, totalMoves, type SplitMeans } from '../core/stats';
+import { STAGES, type Stage } from '../core/stages';
 import { formatResult, formatTime } from '../core/timer';
-import { stageTime } from '../core/timing';
+import {
+  stageTime,
+  subStageTime,
+  type StageSplit,
+  type SubSplits,
+  type SubStage,
+} from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { SolveDetails, rowDate } from './SolveDetails';
-import { setExpanded, toggleOpen } from './timerController';
+import { SUB_STAGES_OF, SolveDetails, ownTimeText, rowDate } from './SolveDetails';
+import { subSplitsOf } from './solveText';
+import { setExpanded, setShowSubSplits, toggleOpen } from './timerController';
 import { useTimer } from './timerStore';
 
 const HELP_REST =
@@ -15,21 +22,49 @@ const HELP_LAST_12 =
   'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + HELP_REST;
 const HELP_ALL = 'All your solves, minus any DNFs, averaged. ' + HELP_REST;
 
+const HELP_SUB = ' Pairs and OLL steps leave out resynced solves.';
+
 const STAGE_HEADERS = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
+const SUB_HEADERS: Record<SubStage, string> = {
+  pair1: 'P1',
+  pair2: 'P2',
+  pair3: 'P3',
+  pair4: 'P4',
+  ollEdges: 'Edges',
+  ollCorners: 'Corners',
+};
 
 /**
  * The expanded history: every solve's stage times side by side, with the mean of the last 12
- * and of all solves pinned at the top. Shown instead of the timer while `expanded` is on.
+ * and of all solves pinned at the top. Shown instead of the timer while `expanded` is on. A tick
+ * box adds a column for each F2L pair and OLL step.
  */
 export function HistoryTable() {
   const expanded = useTimer((s) => s.expanded);
   const solves = useTimer((s) => s.solves);
   const openId = useTimer((s) => s.openId);
+  const showSub = useTimer((s) => s.showSubSplits);
+  // Worked out from every solve's turns: only while the columns are shown, once per loaded list.
+  const withSub = useMemo(
+    () =>
+      expanded && showSub ? solves.map((solve) => ({ ...solve, sub: subSplitsOf(solve) })) : null,
+    [expanded, showSub, solves],
+  );
   if (!expanded) return null;
+  const partsOf = (stage: Stage) => (withSub ? SUB_STAGES_OF[stage] : []);
+  const helpEnd = withSub ? HELP_SUB : '';
   return (
     <section className="panel history-table">
       <div className="buttons">
         <button onClick={() => setExpanded(false)}>Back to timer</button>
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={showSub}
+            onChange={(e) => setShowSubSplits(e.target.checked)}
+          />
+          Show pairs and OLL steps
+        </label>
       </div>
       <div className="history-table-scroll">
         <table className="splits wide">
@@ -38,13 +73,28 @@ export function HistoryTable() {
               <th>#</th>
               <th>Time</th>
               {STAGES.map((stage) => (
-                <th key={stage}>{STAGE_HEADERS[stage]}</th>
+                <Fragment key={stage}>
+                  <th>{STAGE_HEADERS[stage]}</th>
+                  {partsOf(stage).map((part) => (
+                    <th key={part}>{SUB_HEADERS[part]}</th>
+                  ))}
+                </Fragment>
               ))}
               <th>Moves</th>
               <th>Date</th>
             </tr>
-            <MeanRow label="Mean of last 12" help={HELP_LAST_12} means={splitMeans(solves, 12)} />
-            <MeanRow label="Mean of all" help={HELP_ALL} means={splitMeans(solves)} />
+            <MeanRow
+              label="Mean of last 12"
+              help={HELP_LAST_12 + helpEnd}
+              means={splitMeans(solves, 12)}
+              subMeans={withSub && subSplitMeans(withSub, 12)}
+            />
+            <MeanRow
+              label="Mean of all"
+              help={HELP_ALL + helpEnd}
+              means={splitMeans(solves)}
+              subMeans={withSub && subSplitMeans(withSub)}
+            />
           </thead>
           <tbody>
             {solves.map((solve, i) => {
@@ -59,14 +109,24 @@ export function HistoryTable() {
                     <td>#{number}</td>
                     <td>{formatResult(solve.timeMs, solve.penalty)}</td>
                     {STAGES.map((stage) => (
-                      <StageCell key={stage} solve={solve} stage={stage} />
+                      <Fragment key={stage}>
+                        <StageCell solve={solve} stage={stage} />
+                        {partsOf(stage).map((part) => (
+                          <SubStageCell
+                            key={part}
+                            solve={solve}
+                            sub={withSub?.[i].sub ?? null}
+                            part={part}
+                          />
+                        ))}
+                      </Fragment>
                     ))}
                     <td>{totalMoves(solve.splits) ?? '—'}</td>
                     <td>{rowDate(solve.date)}</td>
                   </tr>
                   {open && (
                     <tr className="details-tr">
-                      <td colSpan={8}>
+                      <td colSpan={withSub ? 14 : 8}>
                         <SolveDetails solve={solve} number={number} />
                       </td>
                     </tr>
@@ -81,19 +141,31 @@ export function HistoryTable() {
   );
 }
 
-/** One stage's own time; hovering shows the time so far. */
-function StageCell({ solve, stage }: { solve: SavedSolve; stage: (typeof STAGES)[number] }) {
-  const split = solve.splits?.[stage] ?? null;
-  if (!solve.splits || !split) return <td>—</td>;
-  const own = stageTime(solve.splits, stage)!;
-  return (
-    <td title={`Total so far: ${formatTime(split.at)}`}>
-      {own === 0 && split.moves === 0 ? 'skip' : formatTime(own)}
-    </td>
-  );
+function StageCell({ solve, stage }: { solve: SavedSolve; stage: Stage }) {
+  const { splits } = solve;
+  return <TimeCell own={splits && stageTime(splits, stage)} split={splits?.[stage] ?? null} />;
 }
 
-function MeanRow({ label, help, means }: { label: string; help: string; means: SplitMeans }) {
+function SubStageCell(props: { solve: SavedSolve; sub: SubSplits | null; part: SubStage }) {
+  const { solve, sub, part } = props;
+  const own = solve.splits && sub && subStageTime(solve.splits, sub, part);
+  return <TimeCell own={own} split={sub?.[part] ?? null} />;
+}
+
+/** A stage's or part's own time; hovering shows the time so far. */
+function TimeCell({ own, split }: { own: number | null; split: StageSplit | null }) {
+  const title = split ? `Total so far: ${formatTime(split.at)}` : undefined;
+  return <td title={title}>{ownTimeText(own, split)}</td>;
+}
+
+function MeanRow(props: {
+  label: string;
+  help: string;
+  means: SplitMeans;
+  /** Null when the pairs and OLL steps are not shown. */
+  subMeans: Record<SubStage, number | null> | null;
+}) {
+  const { label, help, means, subMeans } = props;
   const time = (ms: number | null) => (ms === null ? '—' : formatTime(ms));
   return (
     <tr className="mean-row">
@@ -105,7 +177,11 @@ function MeanRow({ label, help, means }: { label: string; help: string; means: S
       </th>
       <td>{time(means.time)}</td>
       {STAGES.map((stage) => (
-        <td key={stage}>{time(means[stage])}</td>
+        <Fragment key={stage}>
+          <td>{time(means[stage])}</td>
+          {subMeans &&
+            SUB_STAGES_OF[stage].map((part) => <td key={part}>{time(subMeans[part])}</td>)}
+        </Fragment>
       ))}
       <td>{means.moves === null ? '—' : means.moves.toFixed(1)}</td>
       <td />

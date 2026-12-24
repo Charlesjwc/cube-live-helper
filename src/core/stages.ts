@@ -29,10 +29,23 @@ export const PAIRS: readonly (readonly [corner: number, edge: number])[] = [
   [3, 11], // UBR + BR
 ];
 
+/** With the cross done, how many pairs are home (0 to 4); 0 when it is not done. */
+export function pairsDone(s: CubeState): 0 | 1 | 2 | 3 | 4 {
+  if (!crossDone(s)) return 0;
+  const home = PAIRS.filter(
+    ([c, e]) => s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0,
+  );
+  return home.length as 0 | 1 | 2 | 3 | 4;
+}
+
 /** The cross is done, and all four corner-edge pairs are home and turned the right way. */
 export function f2lDone(s: CubeState): boolean {
-  if (!crossDone(s)) return false;
-  return PAIRS.every(([c, e]) => s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0);
+  return pairsDone(s) === 4;
+}
+
+/** F2L is done and the four yellow edges are turned the right way. */
+export function ollEdgesDone(s: CubeState): boolean {
+  return f2lDone(s) && s.eo.slice(4, 8).every((flip) => flip === 0);
 }
 
 /** F2L is done, and every top-layer piece has yellow facing up: the top is all yellow. */

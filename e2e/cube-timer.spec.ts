@@ -45,7 +45,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await expect(rows(page)).toHaveCount(1);
   await expect(page.locator('.hint')).toBeVisible();
 
-  const splitRows = page.locator('.timer-main .splits tbody tr');
+  const splitRows = page.locator('.timer-main .splits tbody tr:not(.sub-split)');
   const totals: number[] = [];
   const moves: number[] = [];
   for (let i = 0; i < 4; i++) {
@@ -90,9 +90,89 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await rows(page).first().locator('.solve-row').click();
   await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
   // PLL ends at the final time with 0 moves.
-  const pll = page.locator('.solve-details .splits tbody tr').nth(3).locator('td');
+  const pll = page.locator('.solve-details .splits tbody tr:not(.sub-split)').nth(3).locator('td');
   await expect(pll.nth(2)).toHaveText(await rows(page).first().locator('.time').innerText());
   await expect(pll.nth(3)).toHaveText('0');
+
+  // A resynced solve has dashes for every pair and OLL step.
+  const resyncedParts = page.locator('.solve-details .splits .sub-split td:not(:first-child)');
+  await expect(resyncedParts).toHaveText(Array(18).fill('—'));
+
+  expect(errors).toEqual([]);
+});
+
+test('the pairs and OLL steps have splits, and columns when ticked', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  const parts = page.locator('.timer-main .splits .sub-split');
+  // Live: after the cross three pairs are home, and the fourth is not in yet.
+  await play(page, SOLUTION_TURNS[0], 50);
+  await expect(parts.locator('td:nth-child(2)')).toHaveText([
+    'skip',
+    'skip',
+    'skip',
+    '—',
+    '—',
+    '—',
+  ]);
+  await play(page, SOLUTION_TURNS.slice(1).join(' '), 50);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.timer-main .splits tbody td:first-child')).toHaveText([
+    'Cross (white)',
+    'F2L',
+    'Pair 1',
+    'Pair 2',
+    'Pair 3',
+    'Pair 4',
+    'OLL',
+    'Edges',
+    'Corners',
+    'PLL',
+  ]);
+  await expect(parts.locator('td:nth-child(4)')).toHaveText(['0', '0', '0', '3', '0', '7']);
+  const partTimes = await parts.locator('td:nth-child(2)').allInnerTexts();
+  expect(partTimes.map((t) => t === 'skip')).toEqual([true, true, true, false, true, false]);
+
+  // The expanded table: the columns are there only when ticked, and the tick is remembered.
+  const table = page.locator('.history-table');
+  const headers = table.locator('.wide > thead > tr:first-child > th');
+  const tick = table.getByRole('checkbox', { name: 'Show pairs and OLL steps' });
+  const plain = ['#', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Moves', 'Date'];
+  const full = [
+    ...plain.slice(0, 4),
+    ...['P1', 'P2', 'P3', 'P4', 'OLL', 'Edges', 'Corners'],
+    ...plain.slice(5),
+  ];
+  const help = table.locator('.mean-row .help').first();
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await expect(headers).toHaveText(plain);
+  await expect(tick).not.toBeChecked();
+  await tick.check();
+  await expect(headers).toHaveText(full);
+  await expect(help).toHaveAttribute('title', /Pairs and OLL steps leave out resynced solves\.$/);
+  const cells = table.locator('.solve-tr').first().locator('td');
+  await expect(cells).toHaveCount(14);
+  const cellTexts = await cells.allInnerTexts();
+  expect([...cellTexts.slice(4, 8), ...cellTexts.slice(9, 11)]).toEqual(partTimes);
+  // One solve, so its mean is its own time (a skip is 0).
+  await expect(table.locator('.mean-row').first().locator('td').nth(6)).toHaveText(partTimes[3]);
+  await expect(table.locator('.mean-row').first().locator('td').nth(3)).toHaveText('0.00');
+
+  await page.reload();
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await expect(headers).toHaveText(full);
+  await tick.uncheck();
+  await expect(headers).toHaveText(plain);
+  await expect(help).toHaveAttribute('title', /all four splits\.$/);
 
   expect(errors).toEqual([]);
 });

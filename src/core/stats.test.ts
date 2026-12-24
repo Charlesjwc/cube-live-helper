@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, best, effectiveMs, splitMeans } from './stats';
+import { averageOf, best, effectiveMs, splitMeans, subSplitMeans } from './stats';
 import { NO_PENALTY } from './timer';
 
 const ok = (s: number) => ({ timeMs: s * 1000, penalty: NO_PENALTY });
@@ -126,5 +126,70 @@ describe('splitMeans', () => {
       pll: null,
       moves: null,
     });
+  });
+});
+
+describe('subSplitMeans', () => {
+  const split = (at: number, moves = 3) => ({ at, moves });
+  const splits = {
+    cross: split(2000),
+    f2l: split(10000),
+    oll: split(13000),
+    pll: split(15000),
+  };
+  // Own times 1, 2, 2, 3 s, then 2 and 1 s.
+  const sub = {
+    pair1: split(3000),
+    pair2: split(5000),
+    pair3: split(7000),
+    pair4: split(10000),
+    ollEdges: split(12000),
+    ollCorners: split(13000),
+  };
+  const solve = { ...ok(15), splits, sub };
+  const means = (p1: number, p2: number, p3: number, p4: number, e: number, c: number) => ({
+    pair1: p1,
+    pair2: p2,
+    pair3: p3,
+    pair4: p4,
+    ollEdges: e,
+    ollCorners: c,
+  });
+
+  it("averages each part's own time, a skip as 0", () => {
+    // Pair 2 goes in with pair 1, and the edges are skipped.
+    const skips = {
+      ...solve,
+      sub: { ...sub, pair2: split(3000, 0), ollEdges: split(10000, 0) },
+    };
+    expect(subSplitMeans([solve, skips])).toEqual(means(1000, 1000, 3000, 3000, 1000, 2000));
+  });
+
+  it('leaves out DNFs, and solves with no sub splits', () => {
+    const slow = { ...splits, cross: split(0) };
+    const list = [
+      solve,
+      { ...solve, splits: slow, penalty: { plus2s: 0, dnf: true } },
+      { ...solve, splits: slow, sub: null },
+      { ...ok(20), splits: null, sub: null },
+    ];
+    expect(subSplitMeans(list)).toEqual(means(1000, 2000, 2000, 3000, 2000, 1000));
+  });
+
+  it('leaves a part never reached out of that column only', () => {
+    const stopped = { ...solve, sub: { ...sub, pair1: split(5000), pair2: null } };
+    const m = subSplitMeans([solve, stopped]);
+    expect(m.pair1).toBe(2000);
+    expect(m.pair2).toBe(2000);
+  });
+
+  it('uses only the newest n', () => {
+    const older = { ...solve, sub: { ...sub, pair1: split(9000) } };
+    expect(subSplitMeans([solve, older], 1).pair1).toBe(1000);
+    expect(subSplitMeans([solve, older]).pair1).toBe(4000);
+  });
+
+  it('gives all nulls for an empty list', () => {
+    expect(Object.values(subSplitMeans([]))).toEqual(Array(6).fill(null));
   });
 });
