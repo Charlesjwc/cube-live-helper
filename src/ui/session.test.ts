@@ -119,6 +119,41 @@ describe('cube session', () => {
     expect(sameState(s.cube!, applyAlg(SOLVED, 'R U'))).toBe(true);
   });
 
+  it('a manual reconnect resyncs when the cube differs from what we tracked', async () => {
+    const { session, useApp } = await connected();
+    const resync = vi.fn();
+    session.onResync(resync);
+    move(R);
+    await session.disconnect();
+    await session.connect();
+    stickers('R U'); // turned while disconnected
+    expect(resync).toHaveBeenCalledTimes(1);
+    expect(sameState(useApp.getState().cube!, applyAlg(SOLVED, 'R U'))).toBe(true);
+    // Only automatic reconnects are counted.
+    expect(useApp.getState().stats.reconnectDiffered).toBe(0);
+  });
+
+  it('a manual reconnect does not resync when the cube is as we tracked it', async () => {
+    const { session, useApp } = await connected();
+    const resync = vi.fn();
+    session.onResync(resync);
+    move(R);
+    await session.disconnect();
+    await session.connect();
+    stickers('R');
+    expect(resync).not.toHaveBeenCalled();
+    expect(useApp.getState().stats.reconnectMatched).toBe(0);
+  });
+
+  it('the first connect ever does not resync', async () => {
+    const { session } = await import('./session');
+    const resync = vi.fn();
+    session.onResync(resync);
+    await session.connect();
+    stickers('R U');
+    expect(resync).not.toHaveBeenCalled();
+  });
+
   it('My cube is solved tells the cube and sets the tracked state to solved', async () => {
     const { session, useApp } = await connected();
     move(R);

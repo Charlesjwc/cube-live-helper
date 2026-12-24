@@ -17,6 +17,11 @@ On Windows:
 5. Run `npm start` each time. It opens the app at http://localhost:5173. Use Chrome or Edge,
    because the cube connects over Web Bluetooth. Press `Ctrl+C` in the terminal to stop it.
 
+If `npm start` stops with "Found another Vite dev process" or "Port 5173 is already in use", the
+app (or another program) already runs at that address. Use the window that is open, or press
+`Ctrl+C` in the terminal that runs it and run `npm start` again. The app always uses this one
+address, because the browser keeps your solves per address.
+
 ## Use the timer
 
 1. `npm start`. The timer page opens with a scramble at the top.
@@ -41,7 +46,9 @@ On Windows:
    - Pairs and OLL steps leave out resynced solves.
 
 5. Solves are kept in this browser on this computer only. Press **Export solves** now and then to
-   download them as a file, as a backup.
+   download them as a file, as a backup. **Import solves** reads such a file back: it adds the
+   solves that aren't here yet and never changes the ones that are. A solve you deleted comes
+   back if it is in the file.
 6. The **Debug page** link opens the connection test page; its **Timer** link comes back.
 
 With the cube connected (**Connect** at the top), solve with white on the bottom and green in
@@ -57,6 +64,37 @@ front:
   +2, further gives DNF. This adds to an inspection +2 (+2 and +2 make +4).
 - Each solve keeps its turns and splits. "Resynced" on a solve means a turn was missed and the
   splits may be off.
+
+## Use the helper
+
+With the cube connected, the Helper panel under the timer shows what to do next, during a solve
+or without the timer. The **Helper** switch at the top hides or shows it.
+
+1. **Cross.** Hold the cube white down, green in front. The panel shows the shortest white cross
+   from the cube as it is, and updates after every turn.
+2. **F2L.** The panel shows the pair that takes the fewest turns, with a picture of its case.
+   - Hold the cube yellow up, with the color after **Front** facing you. If it says ", then U"
+     (or U2, U'), make that turn first. Then do the algorithm.
+   - **Other pairs** lists the rest. You can do one of those instead: the panel switches to it.
+   - When every pair left has a piece in another pair's slot, the panel says "take a piece out"
+     and shows a short insert that does it. After it, a pair has an algorithm again.
+3. **Last layer** (OLL edges, OLL corners, PLL). The panel names the case, with the color to hold
+   in front and any U turn to make first.
+   - The algorithm shows your progress: done turns turn grey and the next one is underlined.
+   - After a wrong turn, it shows the turns that undo it.
+   - If you are doing another case's algorithm, it says which one, and how to undo it.
+   - At the end it shows the last U turn, if one is needed.
+
+**"Off the algorithm"** means you went too far from the algorithm for the helper to follow. Go
+on your own way: it picks up again when the pair is in, or for the last layer when F2L is solved
+again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
+
+After a solve, click it in the history to look back:
+
+- **Cross:** your cross next to the shortest one.
+- **F2L:** each pair in the order it went in, with its case and algorithm. If you did it another
+  way, your own turns are there too. Click a pair to see its picture.
+- **OLL and PLL:** each case, with your wrong turns and whether you did it your own way.
 
 ## Test with your cube
 

@@ -1,11 +1,13 @@
 import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/timer';
-import { addSolve, deleteSolve, listSolves, setPenalty } from '../data/db';
+import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
+import { parseImport } from '../data/import';
 import { saveInspection, saveSubSplits } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { newScramble } from './scramble';
 import { session } from './session';
 import { SolveRecorder } from './solveRecorder';
+import { importText } from './solveText';
 import { useApp } from './store';
 import { useTimer } from './timerStore';
 
@@ -256,6 +258,7 @@ export async function removeSolve(id: number): Promise<void> {
 
 /** Download every solve as a JSON file. */
 export function exportSolves(): void {
+  useTimer.setState({ importMessage: null });
   const now = new Date();
   const blob = new Blob([exportText(useTimer.getState().solves, now)], {
     type: 'application/json',
@@ -268,6 +271,30 @@ export function exportSolves(): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Add the solves of an export file that aren't here yet, and say what happened. */
+export async function importFile(file: File): Promise<void> {
+  useTimer.setState({ importMessage: null });
+  const show = (text: string, error: boolean) =>
+    useTimer.setState({ importMessage: { text, error } });
+  try {
+    const parsed = parseImport(await file.text());
+    if (!parsed.ok) {
+      const why =
+        parsed.reason === 'newer'
+          ? 'this file comes from a newer version of the app'
+          : "this isn't a file exported by this app";
+      show(`Couldn't import: ${why}.`, true);
+      return;
+    }
+    const { added, alreadyHere } = await importSolves(parsed.solves);
+    await reloadSolves();
+    show(importText(added, alreadyHere), false);
+  } catch (err) {
+    console.error('Importing the solves failed', err);
+    show(`Couldn't import: ${reason(err)}.`, true);
+  }
 }
 
 function reason(err: unknown): string {

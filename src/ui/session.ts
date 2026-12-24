@@ -78,7 +78,7 @@ class CubeSession {
   }
 
   /**
-   * Called when a sticker check, or the check after a reconnect, differs from our state and the
+   * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from our state and the
    * cube's state is taken. Returns a function that stops listening.
    */
   onResync(listener: () => void): () => void {
@@ -259,7 +259,10 @@ class CubeSession {
       this.pendingCheck = null;
       if (!this.afterReconnect || !cube) {
         this.log('Read the starting state from the cube.');
+        // Turned while you had it disconnected: turns are missing, as after a failed check.
+        const differs = cube !== null && !sameState(cube, reported);
         this.setCube(reported, true);
+        if (differs) this.resyncListeners.forEach((l) => l());
         return;
       }
       if (!sameState(cube, reported)) {
