@@ -1,3 +1,4 @@
+import { startCross, trackCrossTurn, warmCrossTable } from '../core/cross';
 import { f2lPause, startF2lTracker, trackF2lTurn } from '../core/f2lTracker';
 import { PAUSE_RESTART_MS } from '../core/follow';
 import { pauseTracker, startTracker, trackTurn } from '../core/tracker';
@@ -7,11 +8,13 @@ import { session } from './session';
 import { useApp } from './store';
 
 /**
- * Runs the F2L tracker (core/f2lTracker.ts) and the last-layer tracker (core/tracker.ts) on
- * the cube's turns, whether the timer is running or not, and whether the panel is shown or not.
+ * Runs the cross helper (core/cross.ts), the F2L tracker (core/f2lTracker.ts) and the
+ * last-layer tracker (core/tracker.ts) on the cube's turns, whether the timer is running or not, and whether the panel is shown or not.
  * Returns a function that stops them.
  */
 export function startHelperController(): () => void {
+  // Build the cross table now, so the first turn doesn't wait for it.
+  warmCrossTable();
   // After each turn, one timer for the pause: when a helper is off, no turns for 5 seconds and
   // it starts over from the cube as it is (spec docs/specs/v0.4-pause-anywhere.md).
   let pauseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -21,7 +24,11 @@ export function startHelperController(): () => void {
   };
   const startBoth = (state: Parameters<typeof startTracker>[0]) => {
     clearPause();
-    useHelper.setState({ tracker: startTracker(state), f2l: startF2lTracker(state) });
+    useHelper.setState({
+      tracker: startTracker(state),
+      f2l: startF2lTracker(state),
+      cross: startCross(state),
+    });
   };
   const restart = () => startBoth(useApp.getState().cube);
   restart();
@@ -32,6 +39,18 @@ export function startHelperController(): () => void {
       return;
     }
     // Each tracker has its own try/catch: an error restarts only that one.
+    try {
+      useHelper.setState({ cross: trackCrossTurn(useHelper.getState().cross, e.turn, e.state) });
+    } catch (err) {
+      console.error('Following the cross failed', err);
+      try {
+        useHelper.setState({ cross: startCross(e.state) });
+      } catch (err2) {
+        // A cross error must never stop the other trackers from getting the turn.
+        console.error('Starting the cross over failed', err2);
+        useHelper.setState({ cross: { kind: 'none' } });
+      }
+    }
     try {
       useHelper.setState({ f2l: trackF2lTurn(useHelper.getState().f2l, e.turn, e.state) });
     } catch (err) {

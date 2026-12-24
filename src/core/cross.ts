@@ -14,6 +14,7 @@
 
 import { FACES, SOLVED, applyTurn, type CubeState, type FaceTurn } from './cube';
 import { LL_FRAMES, userTurnText } from './moves';
+import { crossDone } from './stages';
 
 const CODES = 24;
 const SIZE = CODES ** 4; // 331,776
@@ -174,4 +175,32 @@ export function bestCross(state: CubeState): FaceTurn[] {
 /** "D R' F2 D": the turns in the solving hold (white down, green front). */
 export function crossText(turns: FaceTurn[]): string {
   return turns.map((t) => userTurnText(t, HOLD)).join(' ');
+}
+
+/** The cross part of the helper (spec docs/specs/v0.5-cross-panel.md). */
+export type CrossHelper =
+  | { kind: 'none' } // no cube, or the cross is done
+  | { kind: 'cross'; plan: FaceTurn[] }; // our faces, never empty
+
+export function startCross(state: CubeState | null): CrossHelper {
+  if (state === null || crossDone(state)) return { kind: 'none' };
+  return { kind: 'cross', plan: bestCross(state) };
+}
+
+/** After a turn: keep the rest of the plan if it is still a shortest cross, else bestCross. */
+export function trackCrossTurn(h: CrossHelper, turn: FaceTurn, state: CubeState): CrossHelper {
+  if (crossDone(state)) return { kind: 'none' };
+  if (h.kind === 'cross' && h.plan[0].face === turn.face) {
+    const [first, ...rest] = h.plan;
+    const left = (((first.amount - turn.amount) % 4) + 4) % 4;
+    const candidate =
+      left === 0 ? rest : [{ face: first.face, amount: left as 1 | 2 | 3 }, ...rest];
+    if (
+      candidate.length === crossDistance(state) &&
+      crossDone(candidate.reduce(applyTurn, state))
+    ) {
+      return { kind: 'cross', plan: candidate };
+    }
+  }
+  return startCross(state);
 }

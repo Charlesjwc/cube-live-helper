@@ -160,7 +160,7 @@ test('a pause off the last-layer algorithm starts over', async ({ page }) => {
   await page.clock.runFor(300);
   await expect(off).toHaveCount(0);
   // Back to F2L with the cross intact: a pair to insert, not "Waiting for the cross".
-  await expect(panel(page).locator('.f2l-heading')).not.toHaveCount(0);
+  await expect(panel(page).locator('.f2l-heading')).toHaveText(/^F2L pair /);
   await expect(panel(page)).not.toContainText('Waiting for the cross');
   await expect(panel(page).locator('.ll-heading')).toHaveCount(0);
   // Undo the wrong turns and the algorithm's first three: the last layer names Sune again.
@@ -234,21 +234,25 @@ test('the tracker keeps running while the panel is hidden', async ({ page }) => 
   await expect(panel(page).locator('.ll-count')).toHaveText('3 / 7');
 });
 
-test('a scrambled cube waits for the cross', async ({ page }) => {
+test('a scrambled cube shows the shortest cross', async ({ page }) => {
   const errors = await open(
     page,
     "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2",
   );
-  await expect(panel(page)).toContainText('Waiting for the cross');
+  await expect(panel(page).locator('.f2l-heading')).toHaveText(/^Cross: \d turns?$/);
   await expect(panel(page).locator('.ll-heading')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('a solved cube says solved, and a turn that breaks the cross waits', async ({ page }) => {
+test('a solved cube says solved, and a turn that breaks the cross shows the cross', async ({
+  page,
+}) => {
   await open(page, '');
   await expect(panel(page)).toContainText('Solved');
   await play(page, 'R');
-  await expect(panel(page)).toContainText('Waiting for the cross');
+  await expect(panel(page).locator('.f2l-heading')).toHaveText('Cross: 1 turn');
+  // Our R is your L when you hold white down, green front.
+  await expect(panel(page).locator('.f2l-alg')).toHaveText("L'");
 });
 
 test('a new case read on a later connect restarts the helper', async ({ page }) => {

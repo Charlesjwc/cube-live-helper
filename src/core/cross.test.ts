@@ -8,7 +8,15 @@ import {
   type Face,
   type FaceTurn,
 } from './cube';
-import { bestCross, crossDistance, crossDistanceCounts, crossText } from './cross';
+import {
+  bestCross,
+  crossDistance,
+  crossDistanceCounts,
+  crossText,
+  startCross,
+  trackCrossTurn,
+  type CrossHelper,
+} from './cross';
 import { seededRandom } from './f2l.fixture';
 import { crossDone } from './stages';
 
@@ -190,5 +198,88 @@ describe('speed', () => {
     const start = performance.now();
     for (const s of positions) bestCross(s);
     expect((performance.now() - start) / positions.length).toBeLessThan(10);
+  });
+});
+
+describe('the cross helper', () => {
+  const planOf = (h: CrossHelper) => (h.kind === 'cross' ? h.plan : null);
+  const positions = scrambles.slice(0, 200).map((sc) => apply(SOLVED, sc));
+
+  it('startCross gives none without a cube or with the cross done, else bestCross', () => {
+    expect(startCross(null)).toEqual({ kind: 'none' });
+    expect(startCross(SOLVED)).toEqual({ kind: 'none' });
+    expect(startCross(applyAlg(SOLVED, "R' D R D2 F D' F'"))).toEqual({ kind: 'none' });
+    const s = positions[0];
+    expect(startCross(s)).toEqual({ kind: 'cross', plan: bestCross(s) });
+  });
+
+  it('keeps the rest of the plan while you follow it, then gives none', () => {
+    for (const start of positions.slice(0, 50)) {
+      let s = start;
+      let h = startCross(s);
+      const plan = planOf(h)!;
+      for (let i = 0; i < plan.length; i++) {
+        s = applyTurn(s, plan[i]);
+        h = trackCrossTurn(h, plan[i], s);
+        if (i < plan.length - 1) expect(planOf(h)).toEqual(plan.slice(i + 1));
+      }
+      expect(h).toEqual({ kind: 'none' });
+    }
+  });
+
+  it('keeps what is left of a half turn done as two quarter turns', () => {
+    // A position whose plan starts with a half turn, where either quarter of it keeps the
+    // leftover quarter on a shortest cross.
+    const start = positions.find((s) => {
+      const [first] = bestCross(s);
+      return (
+        first.amount === 2 &&
+        [1, 3].every(
+          (amount) =>
+            crossDistance(applyTurn(s, { face: first.face, amount: amount as 1 | 3 })) ===
+            crossDistance(s),
+        )
+      );
+    })!;
+    const plan = bestCross(start);
+    const face = plan[0].face;
+    for (const amount of [1, 3] as const) {
+      const turn = { face, amount };
+      const s1 = applyTurn(start, turn);
+      const h1 = trackCrossTurn(startCross(start), turn, s1);
+      expect(planOf(h1)).toEqual([turn, ...plan.slice(1)]);
+      const s2 = applyTurn(s1, turn);
+      const h2 = trackCrossTurn(h1, turn, s2);
+      expect(planOf(h2)).toEqual(plan.length > 1 ? plan.slice(1) : null);
+    }
+  });
+
+  it('picks a new shortest cross after a turn not in the plan', () => {
+    for (const start of positions.slice(0, 50)) {
+      const plan = bestCross(start);
+      const turn = TURNS.find((t) => t.face !== plan[0].face)!;
+      const s = applyTurn(start, turn);
+      const h = trackCrossTurn(startCross(start), turn, s);
+      if (crossDone(s)) expect(h).toEqual({ kind: 'none' });
+      else {
+        expect(planOf(h)).toEqual(bestCross(s));
+        expect(planOf(h)!.length).toBe(crossDistance(s));
+      }
+    }
+  });
+
+  it('picks a new cross when the leftover of the first face is no longer shortest', () => {
+    // For example R' when the plan starts with R: the leftover R2 is not on a shortest cross.
+    let checked = 0;
+    for (const start of positions) {
+      const plan = bestCross(start);
+      if (plan[0].amount !== 1) continue;
+      const turn = { face: plan[0].face, amount: 3 as const };
+      const s = applyTurn(start, turn);
+      if (crossDistance(s) === plan.length) continue; // the leftover is still shortest here
+      checked++;
+      expect(planOf(trackCrossTurn(startCross(start), turn, s))).toEqual(bestCross(s));
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 });
