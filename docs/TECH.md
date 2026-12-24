@@ -141,6 +141,10 @@ After each move we check, white on the bottom:
 The current stage is the first one not done. Pairs can be broken and rebuilt during a solve, so a
 split is taken the **first** time a stage is reached; the review notes if it was broken later.
 
+The smaller splits (v1.0) follow the same rule. Pair *n* ends the first time the cross and any *n*
+pairs are done together, and the first OLL step ends when F2L is done and the yellow edges are the
+right way up. They are not saved: they are worked out from the solve's saved turns and times.
+
 ### 3.4 Recognizing the OLL and PLL case
 
 We recognize cases the way a cuber does: by looking for **key features** that are unique to each
@@ -266,6 +270,11 @@ keeps the cross and the other three slots.
 **Not a case.** If the corner or edge is in another pair's slot, the position is not one of the
 41: the helper names that slot and shows no algorithm until the piece is out. Taking it out (for
 example with R U R') makes the helper recognize the pairs again.
+
+**Taking a piece out (v1.0).** When every unsolved pair is stuck, the helper tries R U R', R U' R'
+and R U2 R' on each unsolved slot, after each possible U turn: at most 48 tries. It keeps the ones
+that leave the cross and the solved pairs alone and give some pair an algorithm, and shows the one
+with the fewest turns, counting the insert and that pair's algorithm.
 
 **Which pair.** The unsolved pairs are recognized when the cross is done and after each pair
 goes in. The one with the fewest turns (U turn included) is the suggestion.
