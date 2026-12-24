@@ -294,11 +294,15 @@ most F2L algorithms start with the same moves. When the pair is in, the remainin
 recognized again; after the fourth, the last-layer helper (3.4 to 3.6) takes over.
 
 **Review after the solve.** F2L cases are not saved. When a solve's details are opened, the
-saved turns are replayed from the start position (`core/f2lReview.ts`): a pair "went in" on the
-turn that solves it with the cross done, and its case is what `recognizePairs` says at the
-state after the cross or the previous pair. The user's turns in between are shown in that
-pair's hold, next to the standard algorithm. Resynced solves are skipped, since the replay
-would not match the cube.
+saved turns are replayed from the start position (`core/f2lReview.ts`). The review lists the pair
+behind each "Pair n" split: one that is home at the end of the split and was not at its starting
+point, the end of the split before (or of the cross). Its case is what `recognizePairs` says at
+the starting point. Nothing is listed after F2L is first done, even when a last-layer algorithm
+takes pairs out and puts them back. Your moves are shown in the pair's hold next to the standard
+algorithm. Both are counted and listed as in the splits table (`countMoves`: turns of one face in
+a row are one move, undone turns count). When another pair's standard algorithm had fewer moves at
+the starting point, the shortest one is shown as the shorter choice. Resynced solves are skipped,
+since the replay would not match the cube.
 
 ### 3.9 Shortest cross (v0.5)
 
@@ -330,7 +334,8 @@ the rest is kept as long as it is still a shortest cross; otherwise a new one is
 cross colors (v2.0) reuse the same table by turning the cube in the app's head first.
 
 **Review.** The solve details replay the saved turns from the start: the shortest cross at the
-start, and your turns up to the cross, simplified.
+start, and your moves up to the cross, counted and listed as in the splits table (undone turns
+count).
 
 ## Open research
 

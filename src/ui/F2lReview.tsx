@@ -1,20 +1,16 @@
 import { useMemo, useState } from 'react';
-import { parseFaceTurn } from '../core/cube';
 import { PAIR_NAMES, pairFrame, type PairStatus } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
-import { COLOR_NAMES, userTurnText } from '../core/moves';
+import { COLOR_NAMES } from '../core/moves';
 import type { SavedSolve } from '../data/solve';
 import { F2lPicture } from './F2lView';
-import { f2lReviews, reviewTurnCount } from './solveText';
+import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from './solveText';
 
-// The F2L part of the solve details (spec docs/specs/v0.4-f2l-review.md): each pair in the
-// order it went in, with its case, the standard algorithm and your turns.
+// The F2L part of the solve details (spec docs/specs/v1.0-solve-review.md): the pair behind each
+// Pair row of the splits table, with its case, the standard algorithm, your moves, and the pair
+// that was shorter to insert.
 
 type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
-
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "the edge was in the blue-orange slot": the panel's stuck sentence in the past tense. */
 function stuckWhere(p: StuckStatus): string {
@@ -28,13 +24,18 @@ function stuckWhere(p: StuckStatus): string {
   return `the edge was in ${slot(p.edge!)}`;
 }
 
-/** Your turns for the pair, in your notation for the pair's hold. */
-function yourTurns(solve: SavedSolve, r: PairReview): string {
-  const frame = pairFrame(r.pair);
-  return solve.turns
-    .slice(r.fromTurn, r.toTurn + 1)
-    .map((t) => userTurnText(parseFaceTurn(t.turn)!, frame))
-    .join(' ');
+/** The pair that was shorter to insert at that point, or that yours was the shortest. */
+function Choice({ review: { shorter, hadChoice } }: { review: PairReview }) {
+  if (shorter) {
+    const { status, moves } = shorter;
+    return (
+      <p className="f2l-review-choice">
+        Shorter choice: {PAIR_NAMES[status.pair]}, case {status.f2lCase.number} ({moves}),{' '}
+        {COLOR_NAMES[status.frame.F]} in front: {standardText(status)}
+      </p>
+    );
+  }
+  return hadChoice ? <p className="f2l-review-choice">Shortest pair to insert here</p> : null;
 }
 
 export function F2lReview({ solve }: { solve: SavedSolve }) {
@@ -44,54 +45,84 @@ export function F2lReview({ solve }: { solve: SavedSolve }) {
   return (
     <div className="f2l-review">
       <h4>F2L</h4>
-      {reviews.map((r, i) => {
-        const name = `${i + 1}. ${capitalize(PAIR_NAMES[r.pair])}`;
-        const count = reviewTurnCount(r);
-        const turns = (
-          <p className="f2l-review-turns">
-            Your turns ({count}): {yourTurns(solve, r)}
-          </p>
-        );
-        if (r.status.kind === 'stuck') {
-          return (
-            <div key={i} className="f2l-review-pair">
-              <p className="f2l-review-line">
-                {name}: was stuck, {stuckWhere(r.status)}
-              </p>
-              {turns}
-            </div>
-          );
-        }
-        const s = r.status;
-        const alg = [PRE_TEXT[s.pre], ...s.alg.split(' ')].filter(Boolean).join(' ');
-        return (
-          <div key={i} className="f2l-review-pair">
-            <button
-              className="f2l-review-line f2l-review-case"
-              aria-expanded={open === i}
-              onClick={() => setOpen(open === i ? null : i)}
-            >
-              {name}: case {s.f2lCase.number}
-              {r.standard && ' · standard algorithm'}
-            </button>
-            <p className="f2l-review-alg">
-              Hold {COLOR_NAMES[s.frame.F]} in front: {alg}
-            </p>
-            {!r.standard && turns}
-            {open === i && (
-              <div className="f2l-review-picture">
-                <F2lPicture
-                  pair={r.pair}
-                  frame={s.frame}
-                  pre={s.pre}
-                  alg={s.alg}
-                  solvedPairs={r.solvedBefore}
-                />
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {reviews.map((r, i) => (
+        <PairEntry
+          key={r.pair}
+          solve={solve}
+          reviews={reviews}
+          index={i}
+          open={open === i}
+          onToggle={() => setOpen(open === i ? null : i)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PairEntry(props: {
+  solve: SavedSolve;
+  reviews: PairReview[];
+  index: number;
+  /** Whether the picture is shown. */
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { solve, reviews, index, open, onToggle } = props;
+  const r = reviews[index];
+  const s = r.status;
+  const name = `Pair ${index + 1}: ${PAIR_NAMES[r.pair]}`;
+  if (tookNoTurns(r)) {
+    return (
+      <div className="f2l-review-pair">
+        <p className="f2l-review-line">
+          {name},{' '}
+          {inWithCross(reviews, index)
+            ? 'already in when the cross was done'
+            : 'went in together with the pair above'}
+        </p>
+      </div>
+    );
+  }
+  const yours = <p className="f2l-review-turns">{yourPairLine(solve, r)}</p>;
+  if (s.kind === 'solved') {
+    return (
+      <div className="f2l-review-pair">
+        <p className="f2l-review-line">{name}, went in earlier</p>
+        {yours}
+      </div>
+    );
+  }
+  return (
+    <div className="f2l-review-pair">
+      {s.kind === 'stuck' ? (
+        <p className="f2l-review-line">
+          {name} was stuck, {stuckWhere(s)}
+        </p>
+      ) : (
+        <button className="f2l-review-line f2l-review-case" aria-expanded={open} onClick={onToggle}>
+          {name}, case {s.f2lCase.number}
+          {r.standard && ' · standard algorithm'}
+        </button>
+      )}
+      <p>Hold {COLOR_NAMES[pairFrame(r.pair).F]} in front</p>
+      {s.kind === 'case' && (
+        <p className="f2l-review-alg">
+          Standard ({r.standardMoves}): {standardText(s)}
+        </p>
+      )}
+      {yours}
+      <Choice review={r} />
+      {open && s.kind === 'case' && (
+        <div className="f2l-review-picture">
+          <F2lPicture
+            pair={r.pair}
+            frame={s.frame}
+            pre={s.pre}
+            alg={s.alg}
+            solvedPairs={r.solvedBefore}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SOLVED, applyTurn, parseFaceTurn, type CubeState, type FaceTurn } from './cube';
+import {
+  SOLVED,
+  applyTurn,
+  formatFaceTurn,
+  parseFaceTurn,
+  type CubeState,
+  type FaceTurn,
+} from './cube';
 import { stagesDone } from './stages';
 import {
   SUB_STAGES,
@@ -7,7 +14,10 @@ import {
   computeSubSplits,
   countMoves,
   fitTimes,
+  groupMoves,
+  solveEnds,
   stageTime,
+  statesAfter,
   subStageTime,
   type TimedTurn,
 } from './timing';
@@ -214,6 +224,41 @@ describe('countMoves', () => {
 
   it('starts a new move after a stage end, even on the same face', () => {
     expect(countMoves(turnsOf('U U'), [0])).toEqual([1, 2]);
+  });
+});
+
+describe('groupMoves', () => {
+  const groups = (alg: string) =>
+    groupMoves(turnsOf(alg)).map((move) => move.map(formatFaceTurn).join(' '));
+
+  it('gives turns of one face in a row as one move', () => {
+    expect(groups('R R')).toEqual(['R R']);
+    expect(groups("F F'")).toEqual(["F F'"]);
+    expect(groups('L R L')).toEqual(['L', 'R', 'L']);
+    expect(groupMoves([])).toEqual([]);
+  });
+
+  it('agrees with countMoves without stage ends', () => {
+    const turns = turnsOf([CROSS, F2L, OLL, PLL, "R R' R U U2 D"].join(' '));
+    for (let n = 1; n <= turns.length; n++) {
+      const part = turns.slice(0, n);
+      expect(groupMoves(part)).toHaveLength(countMoves(part, []).at(-1)!);
+      expect(groupMoves(part).flat()).toEqual(part);
+    }
+  });
+});
+
+describe('solveEnds', () => {
+  it('finds where each stage and pair ended', () => {
+    const turns = turnsOf([CROSS, F2L, OLL, PLL].join(' '));
+    const ends = solveEnds(scrambled, turns, statesAfter(scrambled, turns));
+    expect(ends.stages).toEqual([0, 3, 10, 24]);
+    expect(ends.pairs).toEqual([0, 0, 0, 3]);
+    expect(solveEnds(SOLVED, [], [])).toEqual({
+      stages: [-1, -1, -1, -1],
+      pairs: [-1, -1, -1, -1],
+      moveNumbers: [],
+    });
   });
 });
 

@@ -1,16 +1,17 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
-import { computeSubSplits, stageTime, type SubSplits } from '../core/timing';
-import { ALGORITHMS } from '../core/algorithms';
 import {
-  applyTurn,
-  fromFacelets,
-  parseFaceTurn,
-  type CubeState,
-  type FaceTurn,
-} from '../core/cube';
-import { reviewCross, type CrossReview } from '../core/cross';
-import { PAIR_NAMES } from '../core/f2l';
+  computeSubSplits,
+  groupMoves,
+  stageTime,
+  statesAfter,
+  type SubSplits,
+} from '../core/timing';
+import { ALGORITHMS } from '../core/algorithms';
+import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
+import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
+import { PAIR_NAMES, pairFrame, type PairStatus } from '../core/f2l';
+import { userTurnText, type Frame } from '../core/moves';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 
@@ -45,9 +46,9 @@ export function solveText(solve: SavedSolve, number: number): string {
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
     const cross = crossReviewOf(solve);
-    if (cross) lines.push(crossLine(cross));
+    if (cross) lines.push(crossLine(yourCrossMoves(solve).length, cross.shortest.length));
     const f2l = f2lReviews(solve);
-    if (f2l) lines.push(f2lLine(f2l));
+    if (f2l) lines.push(f2lLine(solve, f2l));
     lines.push(`Turns: ${solve.turns.map((t) => t.turn).join(' ')}`);
   }
   if (solve.resynced) lines.push('Notes: resynced');
@@ -97,8 +98,8 @@ function lookText(look: SavedLook): string {
 }
 
 /**
- * The F2L pairs of a solve in the order they went in, worked out from its saved start and
- * turns (spec docs/specs/v0.4-f2l-review.md). Null when not available: no start stickers, no
+ * The F2L pairs of a solve, one for each Pair split, worked out from its saved start and
+ * turns (spec docs/specs/v1.0-solve-review.md). Null when not available: no start stickers, no
  * turns, a resync, or nothing to list.
  */
 export function f2lReviews(solve: SavedSolve): PairReview[] | null {
@@ -126,8 +127,7 @@ export function crossReviewOf(solve: SavedSolve): CrossReview | null {
 export function subSplitsOf(solve: SavedSolve): SubSplits | null {
   const saved = savedStartAndTurns(solve);
   if (!saved) return null;
-  let state = saved.start;
-  const states = saved.turns.map((turn) => (state = applyTurn(state, turn)));
+  const states = statesAfter(saved.start, saved.turns);
   return computeSubSplits({ ...saved, states, times: solve.turns.map((t) => t.at) });
 }
 
@@ -145,26 +145,94 @@ function savedStartAndTurns(solve: SavedSolve): { start: CubeState; turns: FaceT
   return { start, turns };
 }
 
-/** "Cross: 7 turns (shortest 4)", or "Cross: 4 turns (shortest)" when they are equal. */
-export function crossLine(r: CrossReview): string {
-  const shortest =
-    r.yours.length === r.shortest.length ? 'shortest' : `shortest ${r.shortest.length}`;
-  return `Cross: ${turnsText(r.yours.length)} (${shortest})`;
+/**
+ * One move in your notation for the hold: its turns added up (`R R` is `R2`), or in brackets when
+ * they cancel out: `(F F')`.
+ */
+export function moveText(move: FaceTurn[], frame: Frame): string {
+  const amount = move.reduce((sum, turn) => sum + turn.amount, 0) % 4;
+  if (amount === 0) return `(${move.map((turn) => userTurnText(turn, frame)).join(' ')})`;
+  return userTurnText({ face: move[0].face, amount: amount as 1 | 2 | 3 }, frame);
 }
 
-/** How many turns a review covers. */
-export const reviewTurnCount = (r: PairReview) => r.toTurn - r.fromTurn + 1;
+/** Your moves in turns `from` to `to`, one text per move. */
+function yourMoves(solve: SavedSolve, from: number, to: number, frame: Frame): string[] {
+  const turns = savedStartAndTurns(solve)?.turns ?? [];
+  return groupMoves(turns.slice(from, to + 1)).map((move) => moveText(move, frame));
+}
 
-const turnsText = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+/** Your cross, one text per move, held white down with green in front; [] when not available. */
+export function yourCrossMoves(solve: SavedSolve): string[] {
+  const review = crossReviewOf(solve);
+  return review ? yourMoves(solve, 0, review.crossTurn, CROSS_HOLD) : [];
+}
 
-/** "F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns), blue-red stuck (9 turns)" */
-export function f2lLine(reviews: PairReview[]): string {
-  const parts = reviews.map((r) => {
+/**
+ * Your moves for one pair, one text per move, in the pair's hold. When the review is `joined`,
+ * the first one is counted in the pair before in the splits table.
+ */
+export function yourPairMoves(solve: SavedSolve, review: PairReview): string[] {
+  return yourMoves(solve, review.fromTurn, review.toTurn, pairFrame(review.pair));
+}
+
+/**
+ * "Yours (8): U' R U R' U R U' R' · as short as the standard". A joined move is not in the first
+ * number, which is the one in the splits table, but it counts when comparing with the standard.
+ */
+export function yourPairLine(solve: SavedSolve, review: PairReview): string {
+  const moves = yourPairMoves(solve, review);
+  const { joined, standard, standardMoves } = review;
+  const count = joined
+    ? `${moves.length - 1}, plus 1 joined to the pair before`
+    : `${moves.length}`;
+  let compared = '';
+  if (standardMoves !== null && moves.length <= standardMoves) {
+    // Done as the standard can be one move lower, when a U turn and the d after it cancel out.
+    const shorter = moves.length < standardMoves && !standard;
+    compared = shorter ? ' · shorter than the standard' : ' · as short as the standard';
+  }
+  return `Yours (${count}): ${moves.join(' ')}${compared}`;
+}
+
+const PRE_TEXT = ['', 'U', 'U2', "U'"];
+
+/**
+ * The standard algorithm, the U turn to make first included. A U turn right before a `d` is one
+ * turn for the cube, so the two are in brackets: "(U d) R' U2 R".
+ */
+export function standardText(status: Extract<PairStatus, { kind: 'case' }>): string {
+  const text = [PRE_TEXT[status.pre], status.alg].filter(Boolean).join(' ');
+  return text.replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
+}
+
+const movesText = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+
+/** "Cross: 8 moves (shortest 6)", or "Cross: 6 moves (shortest)" when they are equal. */
+export function crossLine(yours: number, shortest: number): string {
+  return `Cross: ${movesText(yours)} (${yours === shortest ? 'shortest' : `shortest ${shortest}`})`;
+}
+
+/** True when the pair took no turns of its own: a "skip" in the splits table. */
+export const tookNoTurns = (review: PairReview): boolean => review.toTurn < review.fromTurn;
+
+/** True when the pair at `index` in the list was home when the cross was done. */
+export const inWithCross = (reviews: PairReview[], index: number): boolean =>
+  reviews.slice(0, index + 1).every(tookNoTurns);
+
+/**
+ * "F2L: green-red 17 (standard), green-orange 5 (own way, 14 moves, standard 7), blue-red stuck
+ * (9 moves)"
+ */
+export function f2lLine(solve: SavedSolve, reviews: PairReview[]): string {
+  const parts = reviews.map((r, i) => {
     const name = PAIR_NAMES[r.pair];
-    const n = turnsText(reviewTurnCount(r));
-    if (r.status.kind === 'stuck') return `${name} stuck (${n})`;
-    const number = r.status.f2lCase.number;
-    return r.standard ? `${name} ${number} (standard)` : `${name} ${number} (own way, ${n})`;
+    if (inWithCross(reviews, i)) return `${name} already in`;
+    if (tookNoTurns(r)) return `${name} together with the pair before`;
+    const yours = movesText(yourPairMoves(solve, r).length);
+    if (r.status.kind === 'solved') return `${name} went in earlier (${yours})`;
+    if (r.status.kind === 'stuck') return `${name} stuck (${yours})`;
+    const how = r.standard ? 'standard' : `own way, ${yours}, standard ${r.standardMoves}`;
+    return `${name} ${r.status.f2lCase.number} (${how})`;
   });
   return `F2L: ${parts.join(', ')}`;
 }
