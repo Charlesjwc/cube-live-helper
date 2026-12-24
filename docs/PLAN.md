@@ -110,7 +110,8 @@ guided help. Agreed with Charles on 2026-12-18:
   turning for 5 seconds; then it starts over from the cube as it is, waiting for the cross if it
   is broken (agreed 2026-12-19).
 - A piece stuck in another pair's slot is named, with no algorithm (v1.0 adds an insert that takes
-  it out when no pair has an algorithm). Left-hand (mirrored) inserts are not followed; they come with alternate algorithms in v2.0.
+  it out when no pair has an algorithm). Left-hand (mirrored) inserts are not followed; they come with
+  alternate algorithms in v2.0.
 - The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
   saved with the solve; instead the solve details work out each pair's case, the standard
   algorithm and the user's turns from the saved turns (agreed 2026-12-19).
