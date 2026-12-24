@@ -43,7 +43,13 @@ export function startHelperController(): () => void {
       useHelper.setState({ cross: trackCrossTurn(useHelper.getState().cross, e.turn, e.state) });
     } catch (err) {
       console.error('Following the cross failed', err);
-      useHelper.setState({ cross: startCross(e.state) });
+      try {
+        useHelper.setState({ cross: startCross(e.state) });
+      } catch (err2) {
+        // A cross error must never stop the other trackers from getting the turn.
+        console.error('Starting the cross over failed', err2);
+        useHelper.setState({ cross: { kind: 'none' } });
+      }
     }
     try {
       useHelper.setState({ f2l: trackF2lTurn(useHelper.getState().f2l, e.turn, e.state) });
