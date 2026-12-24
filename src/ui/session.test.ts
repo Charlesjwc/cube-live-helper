@@ -127,10 +127,27 @@ describe('cube session', () => {
     await session.disconnect();
     await session.connect();
     stickers('R U'); // turned while disconnected
-    expect(resync.mock.calls).toEqual([['manualReconnect']]);
+    expect(resync.mock.calls).toEqual([['reconnect']]);
     expect(sameState(useApp.getState().cube!, applyAlg(SOLVED, 'R U'))).toBe(true);
     // Only automatic reconnects are counted.
     expect(useApp.getState().stats.reconnectDiffered).toBe(0);
+  });
+
+  it('an automatic reconnect resyncs when the cube differs, a failed check too', async () => {
+    const { session, useApp } = await connected();
+    const resync = vi.fn();
+    session.onResync(resync);
+    move(R);
+    fake.events.next({ type: 'disconnect' });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(useApp.getState().status).toBe('connected');
+    stickers('R U'); // turned while disconnected
+    expect(resync.mock.calls).toEqual([['reconnect']]);
+    expect(useApp.getState().stats.reconnectDiffered).toBe(1);
+    move(R);
+    vi.advanceTimersByTime(1300);
+    stickers('R U R U'); // a turn was lost while connected
+    expect(resync.mock.calls).toEqual([['reconnect'], ['check']]);
   });
 
   it('a manual reconnect does not resync when the cube is as we tracked it', async () => {

@@ -45,9 +45,9 @@ export interface TurnEvent {
 }
 /**
  * What found that the cube differs from our state: a sticker check while connected, or the first
- * report after an automatic reconnect or after you pressed Connect again.
+ * report after a reconnect (automatic, or because you pressed Connect again).
  */
-export type ResyncCause = 'check' | 'autoReconnect' | 'manualReconnect';
+export type ResyncCause = 'check' | 'reconnect';
 type ResyncListener = (cause: ResyncCause) => void;
 type TurnListener = (e: TurnEvent) => void;
 
@@ -268,7 +268,7 @@ class CubeSession {
         // Turned while you had it disconnected: turns are missing, as after a failed check.
         const differs = cube !== null && !sameState(cube, reported);
         this.setCube(reported, true);
-        if (differs) this.resyncListeners.forEach((l) => l('manualReconnect'));
+        if (differs) this.resyncListeners.forEach((l) => l('reconnect'));
         return;
       }
       if (!sameState(cube, reported)) {
@@ -277,7 +277,7 @@ class CubeSession {
         this.log('After reconnecting, the cube differs from what we tracked. Using the cube.');
         this.updateStats({ reconnectDiffered: stats.reconnectDiffered + 1 });
         this.setCube(reported, true);
-        this.resyncListeners.forEach((l) => l('autoReconnect'));
+        this.resyncListeners.forEach((l) => l('reconnect'));
       } else {
         this.log('After reconnecting, the cube matches what we tracked.');
         this.updateStats({ reconnectMatched: stats.reconnectMatched + 1 });
