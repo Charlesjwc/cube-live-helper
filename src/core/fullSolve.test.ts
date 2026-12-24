@@ -69,6 +69,7 @@ class Solver {
         }
       }
     } else {
+      // In very rare positions no single insert works (see f2l.test.ts); this seed never meets one.
       if (t.takeOut === null) throw new Error('every pair is stuck and no insert is shown');
       this.takeOuts++;
       this.play([...D(t.takeOut.pre), ...turnsOf(t.takeOut.alg, t.takeOut.frame)]);

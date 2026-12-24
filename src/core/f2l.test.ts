@@ -285,6 +285,10 @@ describe('suggestPair', () => {
 const doInsert = (s: CubeState, slot: number, pre: number, alg: string): CubeState =>
   applyTurns(applyTurns(s, D(pre)), turnsOf(alg, pairFrame(slot)));
 
+/** Stuck with the corner in one wrong slot and the edge in another. */
+const inTwoWrongSlots = (p: PairStatus): boolean =>
+  p.kind === 'stuck' && p.corner !== null && p.edge !== null && p.corner !== p.edge;
+
 describe('takeOut', () => {
   it('shows the insert for two pairs stuck in each other', () => {
     const s = applyAlg(SOLVED, "F D F' D L D L' F D F'");
@@ -312,8 +316,12 @@ describe('takeOut', () => {
       const pairs = recognizePairs(s)!;
       if (pairs.some((p) => p.kind === 'case') || pairs.every((p) => p.kind === 'solved')) continue;
       checked++;
-      const out = takeOut(s, pairs)!;
-      expect(out).not.toBeNull();
+      const out = takeOut(s, pairs);
+      if (out === null) {
+        // Very rare: one insert can't free both pieces of any pair.
+        expect(pairs.every((p) => p.kind === 'solved' || inTwoWrongSlots(p))).toBe(true);
+        continue;
+      }
       expect(out.frame).toBe(pairFrame(out.slot));
 
       /** Every try that counts, in the tie-break order: slot, insert, U turn. */
@@ -346,5 +354,30 @@ describe('takeOut', () => {
       if (next.kind !== 'stuck') throw new Error(`next is ${next.kind}`);
       expect([next.corner, next.edge]).toContain(out.slot);
     }
+  });
+
+  it('is null when no single insert works, and any insert leads to help again', () => {
+    const s: CubeState = {
+      cp: [3, 2, 1, 0, 7, 5, 6, 4],
+      co: [0, 2, 2, 1, 2, 2, 2, 1],
+      ep: [0, 1, 2, 3, 5, 7, 4, 6, 9, 8, 11, 10],
+      eo: [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1],
+    };
+    const pairs = recognizePairs(s)!;
+    expect(pairs.every(inTwoWrongSlots)).toBe(true);
+    expect(takeOut(s, pairs)).toBeNull();
+    let tried = 0;
+    for (const { pair: slot } of pairs) {
+      for (const alg of ["R U R'", "R U' R'", "R U2 R'"]) {
+        for (const pre of [0, 1, 2, 3]) {
+          const after = doInsert(s, slot, pre, alg);
+          const now = recognizePairs(after);
+          if (now === null) continue; // the cross is broken
+          tried++;
+          expect(suggestPair(now) !== null || takeOut(after, now) !== null).toBe(true);
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(0);
   });
 });
