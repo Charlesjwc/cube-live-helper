@@ -14,7 +14,7 @@
  */
 
 import { sameState, type CubeState, type FaceTurn } from './cube';
-import { recognizePairs, suggestPair, type PairStatus } from './f2l';
+import { recognizePairs, suggestPair, takeOut, type PairStatus, type TakeOut } from './f2l';
 import { locate } from './follow';
 import { invertTurns, parseAlg, simplifyTurns, type Frame } from './moves';
 import { PAIRS, crossDone, f2lDone } from './stages';
@@ -45,6 +45,8 @@ export type F2lTracker =
       state: CubeState;
       pairs: PairStatus[];
       suggested: number | null;
+      /** The insert that takes a piece out, when every unsolved pair is stuck. */
+      takeOut: TakeOut | null;
       offPath: FaceTurn[];
     }
   | {
@@ -102,7 +104,14 @@ function recognizeState(s: CubeState | null): F2lTracker {
   if (s === null || !crossDone(s)) return { kind: 'idle' };
   if (f2lDone(s)) return { kind: 'done' };
   const pairs = recognizePairs(s)!;
-  return { kind: 'ready', state: s, pairs, suggested: suggestPair(pairs), offPath: [] };
+  return {
+    kind: 'ready',
+    state: s,
+    pairs,
+    suggested: suggestPair(pairs),
+    takeOut: takeOut(s, pairs),
+    offPath: [],
+  };
 }
 
 /** The candidates at the ready state: every case pair, fewest turns first, ties by pair. */
@@ -188,6 +197,7 @@ function fromFollowing(t: Following, turn: FaceTurn, after: CubeState): F2lTrack
       state: t.state,
       pairs: t.pairs,
       suggested: suggestPair(t.pairs),
+      takeOut: takeOut(t.state, t.pairs),
       offPath: [],
     };
   }

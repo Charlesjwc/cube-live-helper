@@ -756,3 +756,53 @@ describe('a pause (f2lPause)', () => {
     expect(f2lPause(done, SOLVED)).toBe(done);
   });
 });
+
+describe('taking a piece out', () => {
+  /** Positions where every unsolved pair is stuck, with (or without) a U turn before the insert. */
+  function stuckPositions(seed: number, count: number, withPre: boolean): CubeState[] {
+    const random = seededRandom(seed);
+    const out: CubeState[] = [];
+    while (out.length < count) {
+      const s = randomCrossDone(random);
+      const t = startF2lTracker(s);
+      if (t.kind === 'ready' && t.takeOut !== null && (t.takeOut.pre !== 0) === withPre)
+        out.push(s);
+    }
+    return out;
+  }
+  /** A half turn as two quarter turns, as the cube may report it. */
+  const quarters = (turns: FaceTurn[]): FaceTurn[] =>
+    turns.flatMap((t): FaceTurn[] =>
+      t.amount === 2 ? [1, 2].map(() => ({ face: t.face, amount: 1 })) : [t],
+    );
+
+  for (const withPre of [false, true]) {
+    it(`doing the shown insert ${withPre ? 'with' : 'without'} a U turn first suggests next`, () => {
+      let halfTurns = 0;
+      for (const s of stuckPositions(60, 40, withPre)) {
+        const { takeOut, pairs, suggested } = new Player(s).ready();
+        expect(suggested).toBeNull();
+        const { slot, next, frame, pre, alg } = takeOut!;
+        expect(frame).toBe(pairFrame(slot));
+        const turns = [...D(pre), ...turnsOf(alg, frame)];
+        if (turns.some((t) => t.amount === 2)) halfTurns++;
+        for (const reported of [turns, quarters(turns)]) {
+          const p = new Player(s);
+          p.play(reported.slice(0, -1));
+          // The panel stays the same until the insert is finished.
+          expect(p.ready().pairs).toEqual(pairs);
+          expect(p.ready().takeOut).toEqual(takeOut);
+          p.play(reported.slice(-1));
+          expect(p.ready().suggested).toBe(next);
+          expect(p.ready().takeOut).toBeNull();
+          expect(p.ready().offPath).toEqual([]);
+        }
+      }
+      expect(halfTurns).toBeGreaterThan(0);
+    });
+  }
+
+  it('is null when a pair is a case', () => {
+    expect(new Player(casePosition(0, 1, 0)).ready().takeOut).toBeNull();
+  });
+});

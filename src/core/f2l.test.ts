@@ -7,6 +7,7 @@ import {
   pairFrame,
   recognizePairs,
   suggestPair,
+  takeOut,
   type PairStatus,
 } from './f2l';
 import {
@@ -277,5 +278,73 @@ describe('suggestPair', () => {
         { pair: 3, kind: 'solved' },
       ]),
     ).toBeNull();
+  });
+});
+
+/** Do a taking-out insert: its U turns, then `alg` with `slot` at your front-right. */
+const doInsert = (s: CubeState, slot: number, pre: number, alg: string): CubeState =>
+  applyTurns(applyTurns(s, D(pre)), turnsOf(alg, pairFrame(slot)));
+
+describe('takeOut', () => {
+  it('shows the insert for two pairs stuck in each other', () => {
+    const s = applyAlg(SOLVED, "F D F' D L D L' F D F'");
+    expect(takeOut(s, recognizePairs(s)!)).toEqual({
+      slot: 0,
+      next: 1,
+      frame: pairFrame(0),
+      pre: 0,
+      alg: "R U' R'",
+    });
+    expect(COLOR_NAMES[pairFrame(0).F]).toBe('red');
+  });
+
+  it('is null when a pair is a case, and when F2L is done', () => {
+    const s = casePosition(0, 1, 0);
+    expect(takeOut(s, recognizePairs(s)!)).toBeNull();
+    expect(takeOut(SOLVED, recognizePairs(SOLVED)!)).toBeNull();
+  });
+
+  it('always finds the best insert when every unsolved pair is stuck', () => {
+    const random = seededRandom(100);
+    let checked = 0;
+    while (checked < 500) {
+      const s = randomCrossDone(random);
+      const pairs = recognizePairs(s)!;
+      if (pairs.some((p) => p.kind === 'case') || pairs.every((p) => p.kind === 'solved')) continue;
+      checked++;
+      const out = takeOut(s, pairs)!;
+      expect(out).not.toBeNull();
+      expect(out.frame).toBe(pairFrame(out.slot));
+
+      /** Every try that counts, in the tie-break order: slot, insert, U turn. */
+      const tries = pairs
+        .filter((p) => p.kind !== 'solved')
+        .flatMap(({ pair: slot }) =>
+          ["R U R'", "R U' R'", "R U2 R'"].flatMap((alg) =>
+            [0, 1, 2, 3].flatMap((pre) => {
+              const after = doInsert(s, slot, pre, alg);
+              if (!crossDone(after)) return [];
+              if (pairs.some((p) => p.kind === 'solved' && !pairSolved(after, p.pair))) return [];
+              const now = recognizePairs(after)!;
+              const next = suggestPair(now);
+              if (next === null) return [];
+              const insert = 3 + (pre === 0 ? 0 : 1);
+              return [{ slot, alg, pre, next, insert, total: insert + asCase(now[next]).turns }];
+            }),
+          ),
+        );
+      // sort is stable, so ties keep the order above.
+      const [best] = [...tries].sort((a, b) => a.total - b.total || a.insert - b.insert);
+      expect({ slot: out.slot, alg: out.alg, pre: out.pre, next: out.next }).toEqual({
+        slot: best.slot,
+        alg: best.alg,
+        pre: best.pre,
+        next: best.next,
+      });
+
+      const next = pairs[out.next];
+      if (next.kind !== 'stuck') throw new Error(`next is ${next.kind}`);
+      expect([next.corner, next.edge]).toContain(out.slot);
+    }
   });
 });
