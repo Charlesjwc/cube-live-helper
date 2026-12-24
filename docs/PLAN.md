@@ -57,9 +57,9 @@ version 2.0.
 | No help | Shows nothing but the timer | Full review: each stage, its case, what the user did and what the standard algorithm was |
 
 By version 1.0, every solve records total time plus splits for cross, each F2L pair, OLL (both
-looks) and PLL, along with move counts and the cases seen. Version 0.2 records four splits
-(cross, F2L, OLL, PLL); the per-pair and per-look splits come later. Solves are saved in the browser so the user can look
-back at them.
+looks) and PLL, along with move counts and the cases seen. The per-pair and per-look splits are
+worked out from the saved turns. Solves are saved in the browser so the user can look back at
+them.
 
 ## Versions
 
@@ -109,8 +109,9 @@ guided help. Agreed with Charles on 2026-12-18:
   until a pair is solved, a stuck piece is taken out, the user starts over, or the user stops
   turning for 5 seconds; then it starts over from the cube as it is, waiting for the cross if it
   is broken (agreed 2026-12-19).
-- A piece stuck in another pair's slot is named, with no algorithm. Left-hand (mirrored) inserts
-  are not followed; they come with alternate algorithms in v2.0.
+- A piece stuck in another pair's slot is named, with no algorithm (v1.0 adds an insert that takes
+  it out when no pair has an algorithm). Left-hand (mirrored) inserts are not followed; they come with
+  alternate algorithms in v2.0.
 - The default algorithms are the solvethecube.com set (the list is in the app). F2L cases are not
   saved with the solve; instead the solve details work out each pair's case, the standard
   algorithm and the user's turns from the saved turns (agreed 2026-12-19).
@@ -118,7 +119,7 @@ guided help. Agreed with Charles on 2026-12-18:
 *Done when:* automated tests recognize every case in every slot, and in Charles's solves the app
 names the right case for each pair.
 
-### v0.5 Cross helper
+### v0.5 Cross helper (done)
 
 Finds the shortest white cross (8 turns or fewer) from the scrambled cube and shows it during
 inspection. Agreed with Charles on 2026-12-19:
@@ -140,10 +141,19 @@ shows up quickly enough to use during inspection.
 ### v1.0 Full CFOP helper (bare-bones)
 
 The whole CFOP solve guided from cross to PLL, with the timer and splits, guided help only.
-Polish and bug fixes from Charles's solves. Runs locally.
+Polish and bug fixes from Charles's solves. Runs locally. Agreed with Charles on 2026-12-24:
 
-*Done when:* Charles can do a full solve with guidance at every stage, and a run of solves
-finishes without wrong cases or lost turns.
+- When every unsolved F2L pair is stuck, the helper shows a short insert that takes a piece out:
+  the one that leads to the next pair in the fewest turns.
+- Splits for each F2L pair (in the order they go in) and for the two OLL steps, live, in the solve
+  details, and as optional columns with averages in the expanded history. They are worked out from
+  the saved turns, so older solves have them too.
+- Exported solves can be imported again. Import only adds solves that are missing.
+- If a turn is lost in the middle of an algorithm, the helper starts over from the cube as it is.
+  Keeping the place in the algorithm is added only if the final check shows it is needed.
+
+*Done when:* Charles does 10 guided solves in a row where every case shown is right and no solve
+is marked "Resynced". His own mistakes don't count against it.
 
 ### v2.0 Full CFOP helper with a nice UI
 
