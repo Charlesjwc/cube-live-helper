@@ -101,6 +101,36 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   expect(errors).toEqual([]);
 });
 
+test('reconnecting by hand onto a solved cube keeps the timer running', async ({ page }) => {
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  const connect = page.getByRole('button', { name: 'Connect', exact: true });
+  await connect.click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION_TURNS.slice(0, 4).join(' '), 50);
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(connect).toBeVisible();
+  // The rest of the solve, while the page can't see it.
+  await play(page, SOLUTION_TURNS.slice(4).join(' '), 20);
+  await connect.click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.locator('.helper')).toContainText('Solved');
+  await page.waitForTimeout(1000);
+  await expect(rows(page)).toHaveCount(0);
+
+  await stopWithSpace(page);
+  await expect(rows(page)).toHaveCount(1);
+  const time = await rows(page).first().locator('.time').innerText();
+  expect(time).toMatch(/^\d+\.\d\d$/); // no penalty
+  expect(Number(time)).toBeGreaterThan(1.5); // the 4 turns it saw took about 0.2 s
+  await rows(page).first().locator('.solve-row').click();
+  await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
+});
+
 test('the pairs and OLL steps have splits, and columns when ticked', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

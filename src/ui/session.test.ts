@@ -127,7 +127,7 @@ describe('cube session', () => {
     await session.disconnect();
     await session.connect();
     stickers('R U'); // turned while disconnected
-    expect(resync).toHaveBeenCalledTimes(1);
+    expect(resync.mock.calls).toEqual([['manualReconnect']]);
     expect(sameState(useApp.getState().cube!, applyAlg(SOLVED, 'R U'))).toBe(true);
     // Only automatic reconnects are counted.
     expect(useApp.getState().stats.reconnectDiffered).toBe(0);

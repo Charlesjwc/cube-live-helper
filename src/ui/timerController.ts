@@ -89,10 +89,13 @@ function listenToCube(): void {
     useTimer.setState({ liveSplits: r.splits, liveSubSplits: r.subSplits });
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
   });
-  session.onResync(() => {
+  session.onResync((cause) => {
     // The recorded turns are incomplete from here on, so the pairs and OLL steps are unknown.
     useTimer.setState({ liveSubSplits: null });
-    const solvedAt = recorder.resync(useApp.getState().cube);
+    // The turns made between your Disconnect and Connect have no times, so a cube solved then
+    // does not stop the timer: you stop it with space.
+    const stopIfSolved = cause !== 'manualReconnect';
+    const solvedAt = recorder.resync(useApp.getState().cube, stopIfSolved);
     if (solvedAt !== null && useTimer.getState().timer.type === 'running') {
       send({ type: 'cubeSolved', at: solvedAt });
     }
