@@ -2,7 +2,8 @@ import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { stageTime } from '../core/timing';
 import { ALGORITHMS } from '../core/algorithms';
-import { fromFacelets, parseFaceTurn, type FaceTurn } from '../core/cube';
+import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
+import { reviewCross, type CrossReview } from '../core/cross';
 import { PAIR_NAMES } from '../core/f2l';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
@@ -37,6 +38,8 @@ export function solveText(solve: SavedSolve, number: number): string {
       const moves = `${split.moves} ${split.moves === 1 ? 'move' : 'moves'}`;
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
+    const cross = crossReviewOf(solve);
+    if (cross) lines.push(crossLine(cross));
     const f2l = f2lReviews(solve);
     if (f2l) lines.push(f2lLine(f2l));
     lines.push(`Turns: ${solve.turns.map((t) => t.turn).join(' ')}`);
@@ -93,6 +96,24 @@ function lookText(look: SavedLook): string {
  * turns, a resync, or nothing to list.
  */
 export function f2lReviews(solve: SavedSolve): PairReview[] | null {
+  const saved = savedStartAndTurns(solve);
+  if (!saved) return null;
+  const reviews = reviewF2l(saved.start, saved.turns);
+  return reviews.length > 0 ? reviews : null;
+}
+
+/**
+ * Your cross compared with the shortest one, worked out from the solve's saved start and turns
+ * (spec docs/specs/v0.5-cross-review.md). Null when not available: no start stickers, no turns,
+ * a resync, the cross done at the start or never done.
+ */
+export function crossReviewOf(solve: SavedSolve): CrossReview | null {
+  const saved = savedStartAndTurns(solve);
+  return saved ? reviewCross(saved.start, saved.turns) : null;
+}
+
+/** The solve's start and turns, or null for no start stickers, no turns, a resync or a bad turn. */
+function savedStartAndTurns(solve: SavedSolve): { start: CubeState; turns: FaceTurn[] } | null {
   if (!solve.startFacelets || solve.turns.length === 0 || solve.resynced) return null;
   const start = fromFacelets(solve.startFacelets);
   if (!start) return null;
@@ -102,8 +123,14 @@ export function f2lReviews(solve: SavedSolve): PairReview[] | null {
     if (!turn) return null;
     turns.push(turn);
   }
-  const reviews = reviewF2l(start, turns);
-  return reviews.length > 0 ? reviews : null;
+  return { start, turns };
+}
+
+/** "Cross: 7 turns (shortest 4)", or "Cross: 4 turns (shortest)" when they are equal. */
+export function crossLine(r: CrossReview): string {
+  const shortest =
+    r.yours.length === r.shortest.length ? 'shortest' : `shortest ${r.shortest.length}`;
+  return `Cross: ${turnsText(r.yours.length)} (${shortest})`;
 }
 
 /** How many turns a review covers. */

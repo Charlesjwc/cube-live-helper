@@ -541,6 +541,18 @@ button.selected:hover:not(:disabled) {
   font-size: 13px;
 }
 
+/* ---- Cross review in the solve details ---- */
+.cross-review h4 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.solve-details .cross-review-turns {
+  margin: 2px 0 2px 16px;
+  font-size: 13px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
 /* ---- F2L review in the solve details ---- */
 .f2l-review h4 {
   margin: 8px 0 4px;

@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { NO_PENALTY } from '../core/timer';
 import type { SavedLook, SavedSolve } from '../data/solve';
-import { formatFaceTurn, toFacelets } from '../core/cube';
+import { SOLVED, applyAlg, formatFaceTurn, toFacelets } from '../core/cube';
 import { recognizePairs, pairFrame, type PairStatus } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { casePosition, turnsOf } from '../core/f2l.fixture';
-import { f2lLine, f2lReviews, lastLayerLines, solveText } from './solveText';
+import { bestCross, crossDistance } from '../core/cross';
+import {
+  crossLine,
+  crossReviewOf,
+  f2lLine,
+  f2lReviews,
+  lastLayerLines,
+  solveText,
+} from './solveText';
+
+const TURN_TEXTS = ['U', 'R', 'F', 'D', 'L', 'B'].flatMap((f) => [f, `${f}'`, `${f}2`]);
 
 const date = new Date(2026, 11, 17, 17, 37).getTime();
 
@@ -278,5 +288,46 @@ describe('the F2L review', () => {
     expect(f2lLine(reviews)).toBe(
       'F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns), blue-red stuck (9 turns), blue-orange 33 (own way, 1 turn)',
     );
+  });
+});
+
+describe('the cross review', () => {
+  const start = applyAlg(SOLVED, "F R U' B L2 D F' R2 U L' B2");
+  const shortest = bestCross(start).map(formatFaceTurn);
+  const solveOf = (turns: string[]): SavedSolve => ({
+    ...withCube,
+    resynced: false,
+    startFacelets: toFacelets(start),
+    turns: turns.map((turn, i) => ({ turn, at: 100 * (i + 1) })),
+  });
+
+  it('says "(shortest)" when your cross is the shortest, after the splits and before F2L', () => {
+    const lines = solveText(solveOf(shortest), 3).split('\n');
+    const n = shortest.length;
+    const at = lines.indexOf(`Cross: ${n} turns (shortest)`);
+    expect(at).toBe(lines.indexOf('PLL     2.80   (17.50)  15 moves') + 1);
+  });
+
+  it('gives the shortest count when yours is longer', () => {
+    // A first turn that takes you one turn further from the cross, then the shortest from there.
+    const away = TURN_TEXTS.find((t) => crossDistance(applyAlg(start, t)) === shortest.length + 1)!;
+    const solve = solveOf([away, ...bestCross(applyAlg(start, away)).map(formatFaceTurn)]);
+    expect(crossLine(crossReviewOf(solve)!)).toBe(
+      `Cross: ${shortest.length + 2} turns (shortest ${shortest.length})`,
+    );
+    // Turns that cancel out don't count.
+    expect(crossLine(crossReviewOf(solveOf(['R', "R'", ...shortest]))!)).toBe(
+      `Cross: ${shortest.length} turns (shortest)`,
+    );
+  });
+
+  it('has no Cross line for a resynced solve or one with no start stickers', () => {
+    for (const s of [
+      { ...solveOf(shortest), resynced: true },
+      { ...solveOf(shortest), startFacelets: null },
+    ]) {
+      expect(crossReviewOf(s)).toBeNull();
+      expect(solveText(s, 3)).not.toContain('Cross:');
+    }
   });
 });

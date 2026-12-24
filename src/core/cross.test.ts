@@ -13,6 +13,7 @@ import {
   crossDistance,
   crossDistanceCounts,
   crossText,
+  reviewCross,
   startCross,
   trackCrossTurn,
   type CrossHelper,
@@ -281,5 +282,51 @@ describe('the cross helper', () => {
       expect(planOf(trackCrossTurn(startCross(start), turn, s))).toEqual(bestCross(s));
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe('reviewCross', () => {
+  const positions = scrambles.slice(0, 100).map((sc) => apply(SOLVED, sc));
+
+  it('a solve that does the shortest cross: yours is the shortest', () => {
+    for (const start of positions.slice(0, 20)) {
+      const plan = bestCross(start);
+      const review = reviewCross(start, [...plan, ...randomTurns(seededRandom(1), 10)]);
+      expect(review).toEqual({ shortest: plan, yours: plan, crossTurn: plan.length - 1 });
+    }
+  });
+
+  it('simplifies a half turn done as two quarter turns and turns that cancel out', () => {
+    const start = positions.find((s) => bestCross(s).some((t) => t.amount === 2))!;
+    const plan = bestCross(start);
+    const half = plan.findIndex((t) => t.amount === 2);
+    const quarter: FaceTurn = { face: plan[half].face, amount: 1 };
+    const other: Face = plan[0].face === 'R' || plan[0].face === 'L' ? 'F' : 'R';
+    const turns: FaceTurn[] = [
+      { face: other, amount: 1 },
+      { face: other, amount: 3 },
+      ...plan.slice(0, half),
+      quarter,
+      quarter,
+      ...plan.slice(half + 1),
+    ];
+    const review = reviewCross(start, turns)!;
+    expect(review.yours).toEqual(plan);
+    expect(review.crossTurn).toBe(turns.length - 1);
+    expect(review.shortest).toEqual(plan);
+  });
+
+  it('keeps the first time the cross was done when it is broken again later', () => {
+    const start = positions[0];
+    const plan = bestCross(start);
+    const turns: FaceTurn[] = [...plan, { face: 'R', amount: 1 }, { face: 'R', amount: 3 }];
+    expect(crossDone(apply(start, turns))).toBe(true);
+    expect(reviewCross(start, turns)!.crossTurn).toBe(plan.length - 1);
+  });
+
+  it('is null when the cross was done at the start or never done', () => {
+    expect(reviewCross(SOLVED, [{ face: 'R', amount: 1 }])).toBeNull();
+    expect(reviewCross(positions[0], [])).toBeNull();
+    expect(reviewCross(positions[0], [{ face: 'D', amount: 1 }])).toBeNull();
   });
 });

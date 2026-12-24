@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { crossText } from '../core/cross';
 import { STAGES } from '../core/stages';
 import { formatTime, type Penalty } from '../core/timer';
 import { stageTime, type Splits } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { F2lReview } from './F2lReview';
-import { inspectionText, lastLayerLines, solveText } from './solveText';
+import { crossReviewOf, inspectionText, lastLayerLines, solveText } from './solveText';
 import { changePenalty, removeSolve } from './timerController';
 
 // Parts shared by the history column and the expanded history table.
@@ -63,6 +64,25 @@ function penaltyLabel(p: Penalty): string {
   return p.plus2s === 0 ? 'OK' : `+${2 * p.plus2s}`;
 }
 
+/** Your cross compared with the shortest one (spec docs/specs/v0.5-cross-review.md). */
+function CrossReview({ solve }: { solve: SavedSolve }) {
+  const review = useMemo(() => crossReviewOf(solve), [solve]);
+  if (!review) return null;
+  const { shortest, yours } = review;
+  return (
+    <div className="cross-review">
+      <h4>Cross (white down, green front)</h4>
+      <p className="cross-review-turns">
+        Shortest ({shortest.length}): {crossText(shortest)}
+      </p>
+      <p className="cross-review-turns">
+        Yours ({yours.length}): {crossText(yours)}
+        {yours.length === shortest.length && ' · as short as possible'}
+      </p>
+    </div>
+  );
+}
+
 export function SolveDetails({ solve, number }: { solve: SavedSolve; number: number }) {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -77,6 +97,7 @@ export function SolveDetails({ solve, number }: { solve: SavedSolve; number: num
       ) : (
         <p className="small">No cube: total time only</p>
       )}
+      <CrossReview solve={solve} />
       <F2lReview solve={solve} />
       {lastLayerLines(solve).map((line) => (
         <p key={line} className="last-layer-line">

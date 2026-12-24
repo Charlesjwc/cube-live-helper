@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SOLVED, applyAlg } from '../src/core/cube';
+import { bestCross, crossText } from '../src/core/cross';
 
 // Times solves with the simulated cube: live splits, the stop on the solving turn, and the
 // space-stop penalty (+2 one turn away, DNF further).
@@ -128,5 +130,37 @@ test("the solve details list the F2L pairs with their cases and the case's pictu
   await line.click();
   await expect(picture).toHaveCount(0);
 
+  expect(errors).toEqual([]);
+});
+
+test('the solve details compare your cross with the shortest one', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+
+  // The known solve starts with the shown cross (one turn).
+  const shortest = bestCross(applyAlg(SOLVED, SCRAMBLE));
+  expect(shortest.map((t) => t.face + ['', '', '2', "'"][t.amount])).toEqual(
+    SOLUTION_TURNS.slice(0, shortest.length),
+  );
+  await play(page, SCRAMBLE, 20);
+  await startTimer(page);
+  await play(page, SOLUTION, 50);
+  await expect(rows(page)).toHaveCount(1);
+  await rows(page).first().locator('.solve-row').click();
+
+  const review = page.locator('.solve-details .cross-review');
+  await expect(review.locator('h4')).toHaveText('Cross (white down, green front)');
+  const text = crossText(shortest);
+  await expect(review.locator('.cross-review-turns').nth(0)).toHaveText(
+    `Shortest (${shortest.length}): ${text}`,
+  );
+  await expect(review.locator('.cross-review-turns').nth(1)).toHaveText(
+    `Yours (${shortest.length}): ${text} · as short as possible`,
+  );
   expect(errors).toEqual([]);
 });
