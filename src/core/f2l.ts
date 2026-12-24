@@ -1,7 +1,8 @@
 /**
  * Naming the F2L case of every unsolved pair, saying how to hold the cube and which U turn
  * comes first, and suggesting the pair with the fewest turns (docs/TECH.md section 3.8, spec
- * docs/specs/v0.4-f2l-recognition.md).
+ * docs/specs/v0.4-f2l-recognition.md). When every unsolved pair is stuck, it picks a short insert
+ * that takes a piece out (spec docs/specs/v1.0-take-out.md).
  *
  * Cases are found with a lookup table built from the 41 algorithms themselves: each algorithm,
  * run backwards on a solved cube, gives exactly the position it solves.
@@ -132,4 +133,48 @@ export function suggestPair(pairs: PairStatus[]): number | null {
       best = { pair: p.pair, turns: p.turns };
   }
   return best?.pair ?? null;
+}
+
+export interface TakeOut {
+  /** The slot the insert is done in (pair number); it is at your front-right. */
+  slot: number;
+  /** The pair that is suggested afterwards. It is stuck now, with a piece in `slot`. */
+  next: number;
+  frame: Frame;
+  /** The U turn to make first. */
+  pre: Auf;
+  /** "R U R'", "R U' R'" or "R U2 R'". */
+  alg: string;
+}
+
+const TAKE_OUT_ALGS = ["R U R'", "R U' R'", "R U2 R'"] as const;
+
+/** The insert to show when no unsolved pair is a case; null when one is, or none works. */
+export function takeOut(state: CubeState, pairs: PairStatus[]): TakeOut | null {
+  if (pairs.some((p) => p.kind === 'case')) return null;
+  let best: { takeOut: TakeOut; insert: number; total: number } | null = null;
+  // The loops go in the tie-break order (slot, insert, U turn), so the first of equals stays.
+  for (const { pair: slot, kind } of pairs) {
+    if (kind === 'solved') continue;
+    const frame = pairFrame(slot);
+    for (const alg of TAKE_OUT_ALGS) {
+      const { steps } = parseAlg(alg, frame);
+      const turns = steps.flatMap((step) => step.turns);
+      for (const pre of [0, 1, 2, 3] as const) {
+        const after = recognizePairs(turns.reduce(applyTurn, uTurns(state, pre)));
+        if (after === null) continue;
+        if (pairs.some((p) => p.kind === 'solved' && after[p.pair].kind !== 'solved')) continue;
+        const next = suggestPair(after);
+        if (next === null) continue;
+        const status = after[next];
+        if (status.kind !== 'case') continue;
+        const insert = (pre === 0 ? 0 : 1) + steps.length;
+        const total = insert + status.turns;
+        if (best === null || total < best.total || (total === best.total && insert < best.insert)) {
+          best = { takeOut: { slot, next, frame, pre, alg }, insert, total };
+        }
+      }
+    }
+  }
+  return best?.takeOut ?? null;
 }

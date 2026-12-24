@@ -142,7 +142,7 @@ test('starting with d: case 9 keeps its hold line and algorithm', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('taking a stuck piece out shows a case instead', async ({ page }) => {
+test('taking a stuck piece out another way than shown works too', async ({ page }) => {
   // The green-red and green-orange edges swapped: both pairs stuck, no case.
   const setup = "F D F' D L D L' D' F D F'";
   expect(recognizePairs(stateOf(setup))).toEqual([
@@ -153,9 +153,10 @@ test('taking a stuck piece out shows a case instead', async ({ page }) => {
   ]);
   const errors = await open(page, setup);
   await expect(panel(page).locator('.f2l-stuck')).toHaveText(
-    'Green-red: the edge is in the green-orange slot. Take it out first.',
+    'Green-orange: the edge is in the green-red slot.',
   );
-  await expect(panel(page).locator('.f2l-alg')).toHaveCount(0);
+  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
+  // The panel takes a piece out of the green-red slot; do the green-orange slot instead.
   await play(page, text(reported("R U R'", 1)));
   await expect(panel(page).locator('.f2l-stuck')).toHaveCount(0);
   await expect(panel(page).locator('.f2l-heading')).toHaveText(
@@ -286,7 +287,9 @@ test('a stuck edge is named on the Other pairs line', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('when every unsolved pair is stuck, a sentence says to take a piece out', async ({ page }) => {
+test('when every unsolved pair is stuck, an insert that takes a piece out is shown', async ({
+  page,
+}) => {
   // Three basic inserts that leave the green-red edge and the green-orange corner swapped.
   const setup = "F D F' D L D L' F D F'";
   expect(recognizePairs(stateOf(setup))).toEqual([
@@ -296,16 +299,23 @@ test('when every unsolved pair is stuck, a sentence says to take a piece out', a
     { pair: 3, kind: 'solved' },
   ]);
   const errors = await open(page, setup);
-  await expect(panel(page).locator('.f2l-heading')).toHaveText('F2L pair 3 of 4');
+  await expect(panel(page).locator('.f2l-heading')).toHaveText('F2L pair 3 of 4: take a piece out');
   await expect(panel(page).locator('.f2l-stuck')).toHaveText(
-    'Green-red: the edge is in the green-orange slot. Take it out first.',
+    'Green-orange: the corner is in the green-red slot.',
   );
   await expect(panel(page).locator('.f2l-others')).toHaveText(
-    'Other pairs: green-orange: corner in the green-red slot',
+    'Other pairs: green-red: edge in the green-orange slot',
   );
+  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
+  expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U' R'");
   await expect(
     panel(page).getByRole('img', { name: 'F2L case, as you hold the cube' }),
   ).toHaveCount(0);
+  // Do the insert: the green-orange pair is a case now.
+  await play(page, text(reported("R U' R'", 0)));
+  await expect(panel(page).locator('.f2l-heading')).toHaveText(
+    'F2L pair 3 of 4: green-orange, case 3',
+  );
   expect(errors).toEqual([]);
 });
 

@@ -26,7 +26,7 @@ function stuckShort(p: StuckStatus): string {
   return `edge in ${slot(p.edge!)}`;
 }
 
-/** "Green-red: the edge is in the blue-orange slot. Take it out first." */
+/** "Green-red: the edge is in the blue-orange slot." */
 function stuckSentence(p: StuckStatus): string {
   const slot = (pair: number) => `the ${PAIR_NAMES[pair]} slot`;
   let where: string;
@@ -40,8 +40,12 @@ function stuckSentence(p: StuckStatus): string {
   } else {
     where = `the edge is in ${slot(p.edge!)}`;
   }
-  return `${capitalize(PAIR_NAMES[p.pair])}: ${where}. Take it out first.`;
+  return `${capitalize(PAIR_NAMES[p.pair])}: ${where}.`;
 }
+
+/** "Front: red, then U": the hold, and the U turn to make first if there is one. */
+const holdText = (frame: Frame, pre: number) =>
+  `Front: ${COLOR_NAMES[frame.F]}${pre !== 0 ? `, then ${PRE_TEXT[pre]}` : ''}`;
 
 /** One other pair on the Other pairs line. */
 function otherText(p: PairStatus): string {
@@ -71,11 +75,23 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
 
   if (shownPair === null) {
     // No pair is a case: every unsolved pair is stuck.
+    const out = t.kind === 'ready' ? t.takeOut : null;
+    if (out !== null) {
+      return (
+        <div className="f2l-case">
+          <h3 className="f2l-heading">F2L pair {n} of 4: take a piece out</h3>
+          <p className="f2l-stuck">{stuckSentence(t.pairs[out.next] as StuckStatus)}</p>
+          <p className="f2l-hold">{holdText(out.frame, out.pre)}</p>
+          <p className="f2l-alg">{out.alg}</p>
+          <OtherPairs pairs={unsolved.filter((p) => p.pair !== out.next)} />
+        </div>
+      );
+    }
     const first = unsolved.find((p): p is StuckStatus => p.kind === 'stuck');
     return (
       <div className="f2l-case">
         <h3 className="f2l-heading">F2L pair {n} of 4</h3>
-        {first && <p className="f2l-stuck">{stuckSentence(first)}</p>}
+        {first && <p className="f2l-stuck">{stuckSentence(first)} Take it out first.</p>}
         <OtherPairs pairs={unsolved.filter((p) => p !== first)} />
       </div>
     );
@@ -83,7 +99,6 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
 
   const status = t.pairs[shownPair] as CaseStatus;
   const solvedPairs = t.pairs.filter((p) => p.kind === 'solved').map((p) => p.pair);
-  const pre = status.pre !== 0 ? `, then ${PRE_TEXT[status.pre]}` : '';
   return (
     <div className="f2l-case">
       <h3 className="f2l-heading">
@@ -99,10 +114,7 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
           solvedPairs={solvedPairs}
         />
         <div>
-          <p className="f2l-hold">
-            Front: {COLOR_NAMES[status.frame.F]}
-            {pre}
-          </p>
+          <p className="f2l-hold">{holdText(status.frame, status.pre)}</p>
           {/* Real spaces between the steps, so copying the algorithm reads right. */}
           <p className="f2l-alg">{status.alg.split(' ').filter(Boolean).join(' ')}</p>
         </div>
