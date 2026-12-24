@@ -5,7 +5,14 @@
 
 import { STAGES, type Stage } from './stages';
 import type { Penalty } from './timer';
-import { stageTime, type Splits } from './timing';
+import {
+  SUB_STAGES,
+  stageTime,
+  subStageTime,
+  type Splits,
+  type SubSplits,
+  type SubStage,
+} from './timing';
 
 export interface Timed {
   timeMs: number;
@@ -65,17 +72,24 @@ export function totalMoves(splits: Splits | null): number | null {
   return total;
 }
 
+/** The solves the means are over: the newest `n` (or all), without DNFs. */
+function counted<T extends Timed>(list: readonly T[], n?: number): T[] {
+  return (n === undefined ? list : list.slice(0, n)).filter((s) => !s.penalty.dnf);
+}
+
+/** The mean of the known values, or null when there are none. */
+function mean(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
+}
+
 /**
  * Plain means (nothing dropped, unlike ao12) over the solves, newest first; with `n`, only the
  * newest `n`. DNF solves are left out of every column. Each stage's mean is over the solves that
  * reached it (a skip counts as 0); moves over the solves with all four splits.
  */
 export function splitMeans(list: readonly WithSplits[], n?: number): SplitMeans {
-  const solves = (n === undefined ? list : list.slice(0, n)).filter((s) => !s.penalty.dnf);
-  const mean = (values: (number | null)[]): number | null => {
-    const known = values.filter((v): v is number => v !== null);
-    return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
-  };
+  const solves = counted(list, n);
   const stageMean = (stage: Stage) =>
     mean(solves.map((s) => (s.splits ? stageTime(s.splits, stage) : null)));
   return {
@@ -86,4 +100,23 @@ export function splitMeans(list: readonly WithSplits[], n?: number): SplitMeans 
     pll: stageMean('pll'),
     moves: mean(solves.map((s) => totalMoves(s.splits))),
   };
+}
+
+export interface WithSubSplits extends WithSplits {
+  sub: SubSplits | null;
+}
+
+/** The mean of each pair's and OLL step's own time, with the rules of splitMeans. */
+export function subSplitMeans(
+  list: readonly WithSubSplits[],
+  n?: number,
+): Record<SubStage, number | null> {
+  const solves = counted(list, n);
+  const means = {} as Record<SubStage, number | null>;
+  for (const stage of SUB_STAGES) {
+    means[stage] = mean(
+      solves.map((s) => (s.splits && s.sub ? subStageTime(s.splits, s.sub, stage) : null)),
+    );
+  }
+  return means;
 }

@@ -43,3 +43,25 @@ export function saveHelper(on: boolean): void {
     // Storage blocked: the setting just won't be remembered.
   }
 }
+
+/**
+ * The "Show pairs and OLL steps" tick box of the expanded history table, kept the same way. A
+ * missing or unreadable value means off.
+ */
+const SUB_SPLITS_KEY = 'cube-live-helper.subSplits';
+
+export function loadSubSplits(): boolean {
+  try {
+    return localStorage.getItem(SUB_SPLITS_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+export function saveSubSplits(on: boolean): void {
+  try {
+    localStorage.setItem(SUB_SPLITS_KEY, on ? 'on' : 'off');
+  } catch {
+    // Storage blocked: the setting just won't be remembered.
+  }
+}

@@ -1,18 +1,49 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { crossText } from '../core/cross';
-import { STAGES } from '../core/stages';
+import { STAGES, type Stage } from '../core/stages';
 import { formatTime, type Penalty } from '../core/timer';
-import { stageTime, type Splits } from '../core/timing';
+import {
+  stageTime,
+  subStageTime,
+  type Splits,
+  type StageSplit,
+  type SubSplits,
+  type SubStage,
+} from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { F2lReview } from './F2lReview';
-import { crossReviewOf, inspectionText, lastLayerLines, solveText } from './solveText';
+import { crossReviewOf, inspectionText, lastLayerLines, solveText, subSplitsOf } from './solveText';
 import { changePenalty, removeSolve } from './timerController';
 
 // Parts shared by the history column and the expanded history table.
 
 const STAGE_ROW_NAMES = { cross: 'Cross (white)', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 
-export function SplitsTable({ splits }: { splits: Splits | null }) {
+/** The parts shown under a stage: the pairs under F2L, the two steps under OLL. */
+export const SUB_STAGES_OF: Record<Stage, readonly SubStage[]> = {
+  cross: [],
+  f2l: ['pair1', 'pair2', 'pair3', 'pair4'],
+  oll: ['ollEdges', 'ollCorners'],
+  pll: [],
+};
+
+const SUB_ROW_NAMES: Record<SubStage, string> = {
+  pair1: 'Pair 1',
+  pair2: 'Pair 2',
+  pair3: 'Pair 3',
+  pair4: 'Pair 4',
+  ollEdges: 'Edges',
+  ollCorners: 'Corners',
+};
+
+/** A part's own time as text: "skip" when it took no time and no moves, a dash when not reached. */
+export function ownTimeText(own: number | null, split: StageSplit | null): string {
+  if (own === null || split === null) return '—';
+  return own === 0 && split.moves === 0 ? 'skip' : formatTime(own);
+}
+
+/** The splits, with each F2L pair and OLL step under its stage (dashes when `sub` is null). */
+export function SplitsTable({ splits, sub }: { splits: Splits | null; sub: SubSplits | null }) {
   return (
     <table className="splits">
       <thead>
@@ -26,19 +57,44 @@ export function SplitsTable({ splits }: { splits: Splits | null }) {
       <tbody>
         {STAGES.map((stage) => {
           const split = splits?.[stage] ?? null;
-          const own = splits ? stageTime(splits, stage) : null;
-          const skip = split !== null && own === 0 && split.moves === 0;
           return (
-            <tr key={stage}>
-              <td>{STAGE_ROW_NAMES[stage]}</td>
-              <td>{skip ? 'skip' : own === null ? '—' : formatTime(own)}</td>
-              <td>{split ? formatTime(split.at) : '—'}</td>
-              <td>{split ? split.moves : '—'}</td>
-            </tr>
+            <Fragment key={stage}>
+              <SplitRow
+                name={STAGE_ROW_NAMES[stage]}
+                own={splits && stageTime(splits, stage)}
+                split={split}
+              />
+              {SUB_STAGES_OF[stage].map((part) => (
+                <SplitRow
+                  key={part}
+                  className="sub-split"
+                  name={SUB_ROW_NAMES[part]}
+                  own={splits && sub && subStageTime(splits, sub, part)}
+                  split={sub?.[part] ?? null}
+                />
+              ))}
+            </Fragment>
           );
         })}
       </tbody>
     </table>
+  );
+}
+
+function SplitRow(props: {
+  name: string;
+  own: number | null;
+  split: StageSplit | null;
+  className?: string;
+}) {
+  const { name, own, split, className } = props;
+  return (
+    <tr className={className}>
+      <td>{name}</td>
+      <td>{ownTimeText(own, split)}</td>
+      <td>{split ? formatTime(split.at) : '—'}</td>
+      <td>{split ? split.moves : '—'}</td>
+    </tr>
   );
 }
 
@@ -86,6 +142,7 @@ function CrossReview({ solve }: { solve: SavedSolve }) {
 export function SolveDetails({ solve, number }: { solve: SavedSolve; number: number }) {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const sub = useMemo(() => subSplitsOf(solve), [solve]);
   const current = penaltyLabel(solve.penalty);
   const known = PENALTY_BUTTONS.some((b) => b.label === current);
   return (
@@ -93,7 +150,7 @@ export function SolveDetails({ solve, number }: { solve: SavedSolve; number: num
       <p className="scramble-small">{solve.scramble}</p>
       <p className="small">{inspectionText(solve)}</p>
       {solve.splits ? (
-        <SplitsTable splits={solve.splits} />
+        <SplitsTable splits={solve.splits} sub={sub} />
       ) : (
         <p className="small">No cube: total time only</p>
       )}

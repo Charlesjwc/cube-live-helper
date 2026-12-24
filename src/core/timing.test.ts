@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { SOLVED, applyTurn, parseFaceTurn, type CubeState, type FaceTurn } from './cube';
 import { stagesDone } from './stages';
-import { computeSplits, countMoves, fitTimes, stageTime, type TimedTurn } from './timing';
+import {
+  SUB_STAGES,
+  computeSplits,
+  computeSubSplits,
+  countMoves,
+  fitTimes,
+  stageTime,
+  subStageTime,
+  type TimedTurn,
+} from './timing';
+import { algorithmFor } from './algorithms';
+import { pairFrame } from './f2l';
+import { applyTurns, turnsOf as algTurns } from './f2l.fixture';
+import { LL_FRAMES, invertTurns } from './moves';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from './knownSolve.fixture';
 
 const turnsOf = (alg: string): FaceTurn[] =>
@@ -82,6 +95,113 @@ describe('computeSplits', () => {
 function invert(t: FaceTurn): FaceTurn {
   return { face: t.face, amount: (4 - t.amount) as 1 | 2 | 3 };
 }
+
+/** Both kinds of splits of `turns` from `start`, turns 100 ms apart. */
+function subPlay(start: CubeState, turns: FaceTurn[]) {
+  let s = start;
+  const states = turns.map((turn) => (s = applyTurn(s, turn)));
+  const times = turns.map((_, i) => (i + 1) * 100);
+  const splits = computeSplits({
+    startDone: stagesDone(start),
+    turns: turns.map((turn, i) => ({ turn, done: stagesDone(states[i]) })),
+    times,
+  });
+  const sub = computeSubSplits({ start, turns, states, times });
+  const own = SUB_STAGES.map((stage) => subStageTime(splits, sub, stage));
+  return { splits, sub, own };
+}
+
+describe('computeSubSplits', () => {
+  // A solve with every part: the cross, a pair in each slot, and all three last-layer looks.
+  const PARTS: FaceTurn[][] = [
+    turnsOf('F2'),
+    algTurns("R U R'", pairFrame(0)), // ends with our F'
+    algTurns("F' U' F", pairFrame(1)), // starts with our F'
+    algTurns("R U R'", pairFrame(2)),
+    algTurns("R U2 R'", pairFrame(3)),
+    algTurns(algorithmFor('oll-edges', 'Line').alg, LL_FRAMES[0]),
+    algTurns(algorithmFor('oll-corners', 'Sune').alg, LL_FRAMES[0]),
+    algTurns(algorithmFor('pll', 'T').alg, LL_FRAMES[0]),
+  ];
+  const all = PARTS.flat();
+  const start = applyTurns(SOLVED, invertTurns(all));
+
+  it('gives each pair and OLL step its own time and moves', () => {
+    const { splits, sub, own } = subPlay(start, all);
+    expect(splits).toEqual({
+      cross: { at: 100, moves: 1 },
+      f2l: { at: 1300, moves: 11 },
+      oll: { at: 2600, moves: 13 },
+      pll: { at: 4000, moves: 14 },
+    });
+    expect(sub).toEqual({
+      pair1: { at: 400, moves: 3 },
+      // Pair 1's last turn and pair 2's first are one move (F2), counted for pair 1.
+      pair2: { at: 700, moves: 2 },
+      pair3: { at: 1000, moves: 3 },
+      pair4: { at: 1300, moves: 3 },
+      ollEdges: { at: 1900, moves: 6 },
+      ollCorners: { at: 2600, moves: 7 },
+    });
+    expect(own).toEqual([300, 300, 300, 300, 600, 700]);
+  });
+
+  it('adds up to F2L and OLL', () => {
+    const { splits, sub, own } = subPlay(start, all);
+    const sum = (xs: (number | null)[]) => xs.reduce<number>((a, b) => a + b!, 0);
+    const moves = SUB_STAGES.map((stage) => sub[stage]!.moves);
+    expect(sum(own.slice(0, 4))).toBe(stageTime(splits, 'f2l'));
+    expect(sum(own.slice(4))).toBe(stageTime(splits, 'oll'));
+    expect(sum(moves.slice(0, 4))).toBe(splits.f2l!.moves);
+    expect(sum(moves.slice(4))).toBe(splits.oll!.moves);
+  });
+
+  it('gives 0 and 0 to a pair that goes in on the same turn as another', () => {
+    const turns = turnsOf("U R D' R' U'"); // the last turn brings two pairs home
+    const { sub, own } = subPlay(applyTurns(SOLVED, invertTurns(turns)), turns);
+    // Two pairs were home at the start.
+    expect(sub.pair1).toEqual({ at: 0, moves: 0 });
+    expect(sub.pair2).toEqual({ at: 0, moves: 0 });
+    expect(sub.pair3).toEqual({ at: 500, moves: 5 });
+    expect(sub.pair4).toEqual({ at: 500, moves: 0 });
+    expect(own.slice(0, 4)).toEqual([0, 0, 500, 0]);
+  });
+
+  it('gives 0 and 0 to pairs home when the cross finishes, and to an OLL edge skip', () => {
+    // The known solve: three pairs are home after the cross, and F2L ends with a Sune.
+    const { sub, own } = subPlay(scrambled, turnsOf([CROSS, F2L, OLL, PLL].join(' ')));
+    expect(sub).toEqual({
+      pair1: { at: 100, moves: 0 },
+      pair2: { at: 100, moves: 0 },
+      pair3: { at: 100, moves: 0 },
+      pair4: { at: 400, moves: 3 },
+      ollEdges: { at: 400, moves: 0 },
+      ollCorners: { at: 1100, moves: 7 },
+    });
+    expect(own).toEqual([0, 0, 0, 300, 0, 700]);
+  });
+
+  it('keeps the first time of a pair that is broken and rebuilt', () => {
+    const [cross, pair1] = PARTS;
+    const turns = [...cross, ...pair1, ...invertTurns(pair1), ...pair1];
+    const { sub } = subPlay(start, turns);
+    expect(sub.pair1).toEqual({ at: 400, moves: 3 });
+    expect(sub.pair2).toBeNull();
+  });
+
+  it('has nulls after the last pair of a solve stopped during F2L', () => {
+    const { sub, own } = subPlay(start, PARTS.slice(0, 3).flat());
+    expect(sub.pair2).toEqual({ at: 700, moves: 2 });
+    expect(own).toEqual([300, 300, null, null, null, null]);
+    for (const stage of SUB_STAGES.slice(2)) expect(sub[stage]).toBeNull();
+  });
+
+  it('has only nulls when the cross was never done', () => {
+    const { sub, own } = subPlay(start, turnsOf('R'));
+    expect(Object.values(sub)).toEqual(Array(6).fill(null));
+    expect(own).toEqual(Array(6).fill(null));
+  });
+});
 
 describe('countMoves', () => {
   it('counts U U R as 2 moves', () => {

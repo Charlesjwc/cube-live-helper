@@ -6,6 +6,7 @@ import { recognizePairs, pairFrame, type PairStatus } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { casePosition, turnsOf } from '../core/f2l.fixture';
 import { bestCross, crossDistance } from '../core/cross';
+import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
 import {
   crossLine,
   crossReviewOf,
@@ -13,6 +14,7 @@ import {
   f2lReviews,
   lastLayerLines,
   solveText,
+  subSplitsOf,
 } from './solveText';
 
 const TURN_TEXTS = ['U', 'R', 'F', 'D', 'L', 'B'].flatMap((f) => [f, `${f}'`, `${f}2`]);
@@ -329,5 +331,34 @@ describe('the cross review', () => {
       expect(crossReviewOf(s)).toBeNull();
       expect(solveText(s, 3)).not.toContain('Cross:');
     }
+  });
+});
+
+describe('subSplitsOf', () => {
+  const turns = [CROSS, F2L, OLL, PLL]
+    .join(' ')
+    .split(' ')
+    .map((turn, i) => ({ turn, at: (i + 1) * 90 }));
+  const solve: SavedSolve = {
+    ...noCube,
+    cubeConnected: true,
+    startFacelets: toFacelets(applyAlg(SOLVED, SCRAMBLE)),
+    turns,
+  };
+
+  it('works the pairs and OLL steps out from the saved turns and times', () => {
+    expect(subSplitsOf(solve)).toEqual({
+      pair1: { at: 90, moves: 0 },
+      pair2: { at: 90, moves: 0 },
+      pair3: { at: 90, moves: 0 },
+      pair4: { at: 360, moves: 3 },
+      ollEdges: { at: 360, moves: 0 },
+      ollCorners: { at: 990, moves: 7 },
+    });
+  });
+
+  it('is null when resynced or without a cube', () => {
+    expect(subSplitsOf({ ...solve, resynced: true })).toBeNull();
+    expect(subSplitsOf(noCube)).toBeNull();
   });
 });

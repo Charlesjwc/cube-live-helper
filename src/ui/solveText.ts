@@ -1,8 +1,14 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
-import { stageTime } from '../core/timing';
+import { computeSubSplits, stageTime, type SubSplits } from '../core/timing';
 import { ALGORITHMS } from '../core/algorithms';
-import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
+import {
+  applyTurn,
+  fromFacelets,
+  parseFaceTurn,
+  type CubeState,
+  type FaceTurn,
+} from '../core/cube';
 import { reviewCross, type CrossReview } from '../core/cross';
 import { PAIR_NAMES } from '../core/f2l';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
@@ -110,6 +116,19 @@ export function f2lReviews(solve: SavedSolve): PairReview[] | null {
 export function crossReviewOf(solve: SavedSolve): CrossReview | null {
   const saved = savedStartAndTurns(solve);
   return saved ? reviewCross(saved.start, saved.turns) : null;
+}
+
+/**
+ * The splits of each F2L pair and OLL step, worked out from the solve's saved start, turns and
+ * times (spec docs/specs/v1.0-pair-splits.md). Null when not available: no start stickers, no
+ * turns or a resync.
+ */
+export function subSplitsOf(solve: SavedSolve): SubSplits | null {
+  const saved = savedStartAndTurns(solve);
+  if (!saved) return null;
+  let state = saved.start;
+  const states = saved.turns.map((turn) => (state = applyTurn(state, turn)));
+  return computeSubSplits({ ...saved, states, times: solve.turns.map((t) => t.at) });
 }
 
 /** The solve's start and turns, or null for no start stickers, no turns, a resync or a bad turn. */

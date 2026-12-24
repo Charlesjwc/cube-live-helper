@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { INITIAL_STATE, type TimerState } from '../core/timer';
-import type { Splits } from '../core/timing';
-import { loadInspection } from '../data/settings';
+import type { Splits, SubSplits } from '../core/timing';
+import { loadInspection, loadSubSplits } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** The timer page's store (Zustand). The timer controller writes it; the page reads it. */
@@ -18,8 +18,12 @@ export interface TimerStore {
   openId: number | null;
   /** The splits of the solve being timed (filled in by D2). */
   liveSplits: Splits | null;
+  /** The pairs and OLL steps of the solve being timed; null after a resync. */
+  liveSubSplits: SubSplits | null;
   /** The expanded history table is shown instead of the timer (not saved). */
   expanded: boolean;
+  /** The expanded table also shows the pairs and OLL steps (saved). */
+  showSubSplits: boolean;
   /** Why the last scramble couldn't be made; null after a success. */
   scrambleError: string | null;
   /** Why the last solve couldn't be saved; null after a success. */
@@ -34,7 +38,9 @@ export const useTimer = create<TimerStore>(() => ({
   solves: [],
   openId: null,
   liveSplits: null,
+  liveSubSplits: null,
   expanded: false,
+  showSubSplits: loadSubSplits(),
   scrambleError: null,
   saveError: null,
 }));

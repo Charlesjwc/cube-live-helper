@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SOLVED, applyAlg, applyTurn, FACES } from './cube';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from './knownSolve.fixture';
-import { stagesDone, turnsFromSolved } from './stages';
+import { algorithmFor, caseState } from './algorithms';
+import { pairFrame } from './f2l';
+import { applyTurns, turnsOf } from './f2l.fixture';
+import { crossDone, ollEdgesDone, pairsDone, stagesDone, turnsFromSolved } from './stages';
 
 describe('stagesDone', () => {
   it('counts 0, 1, 2, 3, 4 through a known solve', () => {
@@ -42,5 +45,42 @@ describe('turnsFromSolved', () => {
 
   it("is 'more' after R U", () => {
     expect(turnsFromSolved(applyAlg(SOLVED, 'R U'))).toBe('more');
+  });
+});
+
+describe('pairsDone', () => {
+  it('counts 4 to 0 pairs as they are taken out one by one', () => {
+    let s = SOLVED;
+    expect(pairsDone(s)).toBe(4);
+    [3, 2, 1, 0].forEach((pair, i) => {
+      s = applyTurns(s, turnsOf("R U R'", pairFrame(pair)));
+      expect(crossDone(s)).toBe(true);
+      expect(pairsDone(s)).toBe(3 - i);
+    });
+  });
+
+  it('is 0 with pairs home but the cross broken', () => {
+    // Our F moves only two of the four pairs.
+    expect(pairsDone(applyAlg(SOLVED, 'F'))).toBe(0);
+  });
+});
+
+describe('ollEdgesDone', () => {
+  it('is false for Dot, L and Line', () => {
+    for (const name of ['Dot', 'L', 'Line']) {
+      expect(ollEdgesDone(caseState(algorithmFor('oll-edges', name))), name).toBe(false);
+    }
+  });
+
+  it('is true for a corners case, and later', () => {
+    expect(ollEdgesDone(caseState(algorithmFor('oll-corners', 'Sune')))).toBe(true);
+    expect(ollEdgesDone(caseState(algorithmFor('pll', 'T')))).toBe(true);
+    expect(ollEdgesDone(SOLVED)).toBe(true);
+  });
+
+  it('is false with F2L broken, though the yellow edges are turned right', () => {
+    const s = applyAlg(SOLVED, "L D L'");
+    expect(s.eo.slice(4, 8)).toEqual([0, 0, 0, 0]);
+    expect(ollEdgesDone(s)).toBe(false);
   });
 });

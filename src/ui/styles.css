@@ -303,6 +303,13 @@ label.inline input {
 .splits td:first-child {
   text-align: left;
 }
+.splits .sub-split td {
+  font-size: 12px;
+  color: #777;
+}
+.splits .sub-split td:first-child {
+  padding-left: 22px;
+}
 .small-cube {
   height: 260px;
   display: flex;
@@ -426,7 +433,7 @@ button.selected:hover:not(:disabled) {
 .history-table-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
 }
 .splits.wide > thead {
   position: sticky;
@@ -441,6 +448,9 @@ button.selected:hover:not(:disabled) {
 }
 .splits.wide > thead > .mean-row th {
   text-align: left;
+}
+.solve-tr > td {
+  white-space: nowrap;
 }
 .solve-tr {
   cursor: pointer;

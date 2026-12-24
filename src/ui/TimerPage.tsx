@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { averageOf, best } from '../core/stats';
 import { display, formatResult, formatTime } from '../core/timer';
-import type { Splits } from '../core/timing';
+import type { Splits, SubSplits } from '../core/timing';
 import { CubeView } from './CubeView';
 import { HistoryTable } from './HistoryTable';
 import { setHelper, startHelperController } from './helperController';
@@ -9,6 +9,7 @@ import { useHelper } from './helperStore';
 import { HelperPanel } from './HelperPanel';
 import { session } from './session';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
+import { subSplitsOf } from './solveText';
 import { useApp } from './store';
 import {
   exportSolves,
@@ -36,7 +37,7 @@ export function TimerPage() {
           <TimerDigits />
           {helper && <HelperPanel />}
           <div className="panel">
-            <SplitsTable splits={useShownSplits()} />
+            <SplitsTable {...useShownSplits()} />
           </div>
           <div className="panel small-cube">
             <CubeView />
@@ -131,11 +132,14 @@ function TimerDigits() {
 }
 
 /** The live splits while a solve runs, otherwise the newest solve's. */
-function useShownSplits(): Splits | null {
+function useShownSplits(): { splits: Splits | null; sub: SubSplits | null } {
   const running = useTimer((s) => s.timer.type === 'running');
   const live = useTimer((s) => s.liveSplits);
-  const newest = useTimer((s) => s.solves[0]?.splits ?? null);
-  return running ? live : newest;
+  const liveSub = useTimer((s) => s.liveSubSplits);
+  const newest = useTimer((s) => s.solves[0] ?? null);
+  const newestSub = useMemo(() => (newest ? subSplitsOf(newest) : null), [newest]);
+  if (running) return { splits: live, sub: liveSub };
+  return { splits: newest?.splits ?? null, sub: newestSub };
 }
 
 function WaitingForCube() {
