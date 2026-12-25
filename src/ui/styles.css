@@ -592,6 +592,9 @@ button.f2l-review-case {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   overflow-wrap: anywhere;
 }
+.solve-details .f2l-review-choice {
+  color: #555;
+}
 .f2l-review-picture {
   width: 120px;
   height: 120px;

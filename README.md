@@ -92,8 +92,9 @@ again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
 After a solve, click it in the history to look back:
 
 - **Cross:** your cross next to the shortest one.
-- **F2L:** each pair in the order it went in, with its case and algorithm. If you did it another
-  way, your own turns are there too. Click a pair to see its picture.
+- **F2L:** each pair in the order it went in, with its case, the standard algorithm and your own
+  moves, both counted. It also says whether another pair was shorter to insert at that point.
+  Click a pair to see its picture.
 - **OLL and PLL:** each case, with your wrong turns and whether you did it your own way.
 
 ## Test with your cube
