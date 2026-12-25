@@ -18,7 +18,7 @@ logic, algorithms, frameworks and APIs while planning.
 
 | Topic | Now | Later |
 | --- | --- | --- |
-| Method | CFOP: cross, F2L (41 standard cases), 2-look OLL, 1-look PLL | Other methods (v4.0) |
+| Method | CFOP: cross, F2L (41 standard cases), 2-look OLL, 1-look PLL | 1-look or 2-look OLL and PLL (v1.3), other methods (v4.0) |
 | Main feature | Live solve helper, guided help only | Nicer UI (v1.1) and more help modes (v1.4), algorithm trainer (v3.0) |
 | Algorithms | One standard algorithm per case, chosen with Charles | Alternates and your own (v1.3) |
 | Cube | GAN i Carry 4 over Bluetooth | Other smart cubes (v4.0) |
@@ -89,6 +89,8 @@ designed in detail with Charles before it is coded.
   it fits none of them; if it fits an alternate, the helper switches to that one.
 - When the turns fit several algorithms, it names them and narrows down.
 - Default F2L algorithms without F moves, each chosen by Charles.
+- Settings to solve OLL in one look (57 cases) or two, and PLL in one look or two. They start as
+  today: 2-look OLL, 1-look PLL. The splits stay cross, F2L, OLL, PLL either way.
 
 **v1.4 Help modes and review**
 
@@ -126,7 +128,7 @@ An algorithm trainer for learning and drilling cases. Scope to be planned before
 
 ### v4.0 Other methods and other cubes
 
-Other solving methods (for example Roux, full OLL, one-look last layer, or X-cross) and other smart cubes
+Other solving methods (for example Roux, one-look last layer, or X-cross) and other smart cubes
 (other GAN, MoYu and QiYi models). Kept as one large version for now.
 
 ### Not placed yet
