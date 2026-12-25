@@ -13,7 +13,7 @@
  */
 
 import { FACES, SOLVED, applyTurn, type CubeState, type FaceTurn } from './cube';
-import { LL_FRAMES, simplifyTurns, userTurnText } from './moves';
+import { LL_FRAMES, userTurnText, type Frame } from './moves';
 import { crossDone } from './stages';
 
 const CODES = 24;
@@ -108,13 +108,13 @@ export function crossDistanceCounts(): number[] {
 }
 
 /** The solving hold: white down, green front. */
-const HOLD = LL_FRAMES[0];
+export const CROSS_HOLD: Frame = LL_FRAMES[0];
 
 /** Order within the fixed tie-break: your faces R, L, U, D, F, B, and X before X' before X2. */
 const FACE_ORDER = ['R', 'L', 'U', 'D', 'F', 'B'];
 const AMOUNT_ORDER = { 1: 0, 3: 1, 2: 2 } as const;
 const RANK: readonly number[] = TURNS.map((turn) => {
-  const yours = userTurnText(turn, HOLD)[0];
+  const yours = userTurnText(turn, CROSS_HOLD)[0];
   return FACE_ORDER.indexOf(yours) * 3 + AMOUNT_ORDER[turn.amount];
 });
 
@@ -174,7 +174,7 @@ export function bestCross(state: CubeState): FaceTurn[] {
 
 /** "D R' F2 D": the turns in the solving hold (white down, green front). */
 export function crossText(turns: FaceTurn[]): string {
-  return turns.map((t) => userTurnText(t, HOLD)).join(' ');
+  return turns.map((t) => userTurnText(t, CROSS_HOLD)).join(' ');
 }
 
 /** The cross part of the helper (spec docs/specs/v0.5-cross-panel.md). */
@@ -205,12 +205,10 @@ export function trackCrossTurn(h: CrossHelper, turn: FaceTurn, state: CubeState)
   return startCross(state);
 }
 
-/** Your cross compared with the shortest one, for the solve details (spec docs/specs/v0.5-cross-review.md). */
+/** The shortest cross and where yours ended, for the solve details (spec docs/specs/v0.5-cross-review.md). */
 export interface CrossReview {
   /** bestCross of the start. */
   shortest: FaceTurn[];
-  /** Your turns up to the cross, simplified. */
-  yours: FaceTurn[];
   /** Index in the solve's turns of the turn that finished the cross. */
   crossTurn: number;
 }
@@ -224,7 +222,6 @@ export function reviewCross(start: CubeState, turns: FaceTurn[]): CrossReview | 
     if (crossDone(state)) {
       return {
         shortest: bestCross(start),
-        yours: simplifyTurns(turns.slice(0, i + 1)),
         crossTurn: i,
       };
     }

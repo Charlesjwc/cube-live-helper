@@ -288,32 +288,12 @@ describe('the cross helper', () => {
 describe('reviewCross', () => {
   const positions = scrambles.slice(0, 100).map((sc) => apply(SOLVED, sc));
 
-  it('a solve that does the shortest cross: yours is the shortest', () => {
+  it('gives the shortest cross and the turn that finished yours', () => {
     for (const start of positions.slice(0, 20)) {
       const plan = bestCross(start);
       const review = reviewCross(start, [...plan, ...randomTurns(seededRandom(1), 10)]);
-      expect(review).toEqual({ shortest: plan, yours: plan, crossTurn: plan.length - 1 });
+      expect(review).toEqual({ shortest: plan, crossTurn: plan.length - 1 });
     }
-  });
-
-  it('simplifies a half turn done as two quarter turns and turns that cancel out', () => {
-    const start = positions.find((s) => bestCross(s).some((t) => t.amount === 2))!;
-    const plan = bestCross(start);
-    const half = plan.findIndex((t) => t.amount === 2);
-    const quarter: FaceTurn = { face: plan[half].face, amount: 1 };
-    const other: Face = plan[0].face === 'R' || plan[0].face === 'L' ? 'F' : 'R';
-    const turns: FaceTurn[] = [
-      { face: other, amount: 1 },
-      { face: other, amount: 3 },
-      ...plan.slice(0, half),
-      quarter,
-      quarter,
-      ...plan.slice(half + 1),
-    ];
-    const review = reviewCross(start, turns)!;
-    expect(review.yours).toEqual(plan);
-    expect(review.crossTurn).toBe(turns.length - 1);
-    expect(review.shortest).toEqual(plan);
   });
 
   it('keeps the first time the cross was done when it is broken again later', () => {

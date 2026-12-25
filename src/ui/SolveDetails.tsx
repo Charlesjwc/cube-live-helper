@@ -12,7 +12,14 @@ import {
 } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { F2lReview } from './F2lReview';
-import { crossReviewOf, inspectionText, lastLayerLines, solveText, subSplitsOf } from './solveText';
+import {
+  crossReviewOf,
+  inspectionText,
+  lastLayerLines,
+  solveText,
+  subSplitsOf,
+  yourCrossMoves,
+} from './solveText';
 import { changePenalty, removeSolve } from './timerController';
 
 // Parts shared by the history column and the expanded history table.
@@ -120,11 +127,12 @@ function penaltyLabel(p: Penalty): string {
   return p.plus2s === 0 ? 'OK' : `+${2 * p.plus2s}`;
 }
 
-/** Your cross compared with the shortest one (spec docs/specs/v0.5-cross-review.md). */
+/** Your cross compared with the shortest one (spec docs/specs/v1.0-solve-review.md). */
 function CrossReview({ solve }: { solve: SavedSolve }) {
   const review = useMemo(() => crossReviewOf(solve), [solve]);
+  const yours = useMemo(() => yourCrossMoves(solve), [solve]);
   if (!review) return null;
-  const { shortest, yours } = review;
+  const { shortest } = review;
   return (
     <div className="cross-review">
       <h4>Cross (white down, green front)</h4>
@@ -132,7 +140,7 @@ function CrossReview({ solve }: { solve: SavedSolve }) {
         Shortest ({shortest.length}): {crossText(shortest)}
       </p>
       <p className="cross-review-turns">
-        Yours ({yours.length}): {crossText(yours)}
+        Yours ({yours.length}): {yours.join(' ')}
         {yours.length === shortest.length && ' · as short as possible'}
       </p>
     </div>

@@ -197,11 +197,17 @@ test("the solve details list the F2L pairs with their cases and the case's pictu
 
   const review = page.locator('.solve-details .f2l-review');
   await expect(review.locator('h4')).toHaveText('F2L');
-  const line = review.getByRole('button', { name: '1. Green-orange: case 1 · standard algorithm' });
+  // The other three pairs were home with the cross, so this is the table's Pair 4.
+  const line = review.getByRole('button', {
+    name: 'Pair 4: green-orange, case 1 · standard algorithm',
+  });
   await expect(line).toBeVisible();
-  await expect(review.locator('.f2l-review-alg')).toHaveText("Hold green in front: R U R'");
-  // Standard: no "Your turns" line.
-  await expect(review.locator('.f2l-review-turns')).toHaveCount(0);
+  await expect(review.locator('.f2l-review-pair p')).toHaveText([
+    ...[1, 2, 3].map((n) => new RegExp(`^Pair ${n}: .*, already in when the cross was done$`)),
+    'Hold green in front',
+    "Standard (3): R U R'",
+    "Yours (3): R U R' · as short as the standard",
+  ]);
 
   const picture = review.getByRole('img', { name: 'F2L case, as you hold the cube' });
   await expect(picture).toHaveCount(0);

@@ -5,9 +5,12 @@
  * - countMoves: counts moves the usual way (U U is one move, U2).
  * - computeSplits: when each stage was first done, and how many moves it took.
  * - computeSubSplits: the same for each F2L pair and both OLL steps.
+ * - groupMoves: the turns of each move, counted the same way.
+ * - solveEnds: where each stage and pair ended, shared with the F2L review (f2lReview.ts) so it
+ *   lists and counts exactly what the splits do.
  */
 
-import type { CubeState, FaceTurn } from './cube';
+import { applyTurn, type CubeState, type FaceTurn } from './cube';
 import { STAGES, ollEdgesDone, pairsDone, stagesDone, type Stage } from './stages';
 
 /**
@@ -82,6 +85,13 @@ export function countMoves(turns: FaceTurn[], stageEnds: number[]): number[] {
     if (i === 0 || t.face !== turns[i - 1].face || ends.has(i - 1)) move++;
     return move;
   });
+}
+
+/** Turns grouped into moves the way countMoves does, with no stage ends inside. */
+export function groupMoves(turns: FaceTurn[]): FaceTurn[][] {
+  const moves: FaceTurn[][] = [];
+  countMoves(turns, []).forEach((move, i) => (moves[move - 1] ??= []).push(turns[i]));
+  return moves;
 }
 
 /**
@@ -180,6 +190,32 @@ export function stageTime(splits: Splits, stage: Stage): number | null {
   return split.at - before;
 }
 
+/** The cube after each turn. */
+export function statesAfter(start: CubeState, turns: FaceTurn[]): CubeState[] {
+  let state = start;
+  return turns.map((turn) => (state = applyTurn(state, turn)));
+}
+
+/** Turn indexes: -1 = done at the start, null = never. */
+export interface SolveEnds {
+  /** Where each stage was first done, in STAGES order. */
+  stages: (number | null)[];
+  /** Where 1, 2, 3 and 4 pairs were first home at the same time, with the cross done. */
+  pairs: (number | null)[];
+  /** What countMoves gives for the whole solve: each turn's move number. */
+  moveNumbers: number[];
+}
+
+/** Where each stage and pair ended, and the move numbers; `states` = the cube after each turn. */
+export function solveEnds(start: CubeState, turns: FaceTurn[], states: CubeState[]): SolveEnds {
+  const { ends, moveNumbers } = stageEndsAndMoves(stagesDone(start), turns, states.map(stagesDone));
+  const home = states.map(pairsDone);
+  const pairs = [1, 2, 3, 4].map((n) =>
+    firstDone(pairsDone(start) >= n, turns.length, (i) => home[i] >= n),
+  );
+  return { stages: ends, pairs, moveNumbers };
+}
+
 /** The parts of F2L (the pairs, in the order they go in) and of OLL. */
 export const SUB_STAGES = ['pair1', 'pair2', 'pair3', 'pair4', 'ollEdges', 'ollCorners'] as const;
 export type SubStage = (typeof SUB_STAGES)[number];
@@ -201,19 +237,16 @@ export function computeSubSplits(input: {
   times: number[];
 }): SubSplits {
   const { start, turns, states, times } = input;
-  const { ends, moveNumbers } = stageEndsAndMoves(stagesDone(start), turns, states.map(stagesDone));
-  const [crossEnd, f2lEnd, ollEnd] = ends;
-  const pairs = states.map(pairsDone);
-  const pairEnd = (n: number) =>
-    firstDone(pairsDone(start) >= n, turns.length, (i) => pairs[i] >= n);
+  const { stages, pairs, moveNumbers } = solveEnds(start, turns, states);
+  const [crossEnd, f2lEnd, ollEnd] = stages;
   const edgesEnd = firstDone(ollEdgesDone(start), turns.length, (i) => ollEdgesDone(states[i]));
 
   /** [this part's end, the end of the one before it] */
   const parts: Record<SubStage, [number | null, number | null]> = {
-    pair1: [pairEnd(1), crossEnd],
-    pair2: [pairEnd(2), pairEnd(1)],
-    pair3: [pairEnd(3), pairEnd(2)],
-    pair4: [pairEnd(4), pairEnd(3)],
+    pair1: [pairs[0], crossEnd],
+    pair2: [pairs[1], pairs[0]],
+    pair3: [pairs[2], pairs[1]],
+    pair4: [pairs[3], pairs[2]],
     ollEdges: [edgesEnd, f2lEnd],
     ollCorners: [ollEnd, edgesEnd],
   };
