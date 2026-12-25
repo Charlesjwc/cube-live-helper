@@ -498,6 +498,19 @@ describe('the shorter choice', () => {
     for (const n of Object.values(seen)) expect(n).toBeGreaterThanOrEqual(20);
   });
 
+  it('is never there for the pair the helper suggested', () => {
+    const random = seededRandom(33);
+    for (let n = 0; n < 2000;) {
+      const start = randomCrossDone(random);
+      const pairs = recognizePairs(start)!;
+      const suggested = suggestPair(pairs);
+      if (suggested === null) continue;
+      n++;
+      const reviews = reviewF2l(start, shownTurns(pairs[suggested] as CaseStatus));
+      expect(reviews.find((r) => r.pair === suggested)!.shorter).toBeNull();
+    }
+  });
+
   it('is any case for a stuck pair, and there is none when no other pair was a case', () => {
     const seen = { withCase: 0, without: 0 };
     for (const { start, pairs } of positions(32)) {
