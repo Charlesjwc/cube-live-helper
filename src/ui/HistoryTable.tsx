@@ -11,9 +11,9 @@ import {
 } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { SUB_STAGES_OF, SolveDetails, ownTimeText, rowDate } from './SolveDetails';
-import { STAGE_NAMES, subSplitsOf } from './solveText';
-import { setExpanded, setShowSubSplits, toggleOpen } from './timerController';
-import { useTimer } from './timerStore';
+import { STAGE_NAMES, subSplitsOf } from '../app/solveText';
+import { setExpanded, setShowSubSplits, toggleOpen } from '../app/timerController';
+import { useTimer } from '../app/timerStore';
 
 const HELP_REST =
   'Times include +2s. Each split column counts only the solves that reached that stage, and a ' +

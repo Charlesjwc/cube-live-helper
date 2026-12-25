@@ -4,8 +4,8 @@ import { webBluetoothAvailable } from '../device/connect';
 import { loadMac, normalizeMac, saveMac } from '../device/mac';
 import { LIBRARY_NAMES, type LibraryId } from '../device/types';
 import { CubeView } from './CubeView';
-import { session } from './session';
-import { useApp, type AppState } from './store';
+import { session } from '../app/session';
+import { useApp, type AppState } from '../app/store';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 

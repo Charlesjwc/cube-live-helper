@@ -49,20 +49,21 @@ src/
   device/   Bluetooth: connect, remember the cube and its MAC, the simulated cube. Turns the
             library's events into our own types (types.ts)
   data/     Saved solves (solve.ts, db.ts), export and import files, settings
-  ui/       The screen and what drives it:
-    session.ts            The connection: tracked state, sticker checks, reconnecting
-    timerController.ts    Keys, the timer, saving solves; writes timerStore.ts
+  app/      What drives the screen, without React:
+    session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
+    timerController.ts    Keys, the timer, saving and importing solves. Writes timerStore.ts
     solveRecorder.ts      Records a solve's turns, splits and last-layer cases
-    helperController.ts   Runs the cross, F2L and last-layer trackers; writes helperStore.ts
-    store.ts              The connection's store, written by session.ts
+    helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
     solveText.ts          Text and reviews worked out from a saved solve
-    TimerPage, DebugPage  The two pages (App.tsx picks one); the other .tsx files are their parts
+  ui/       The React components, their styles and pictures. App.tsx picks the page (TimerPage or
+            DebugPage); HelperPanel picks CrossView, F2lView or LastLayerView
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy
 ```
 
-**The rules:** `core` imports only from `core`. `data` and `device` never import from `ui`. This
-keeps the cube logic testable by itself and lets us change the screen or library without touching it.
+**The rules:** `core` imports only from `core`; `device` and `data` import only from `core`; `app`
+never imports from `ui`. This keeps the cube logic testable by itself and lets us change the
+screen or library without touching it.
 
 **How a turn flows:** `device` → `session.ts` (updates the state) → the timer controller (with the
 recorder) and the helper controller → their stores → React.

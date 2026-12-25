@@ -3,7 +3,7 @@ import type { Algorithm, Step } from '../core/algorithms';
 import { lastLayerSides, lastLayerTop } from '../core/cases';
 import type { CubeState, Face, FaceTurn } from '../core/cube';
 import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../core/moves';
-import { useHelper } from './helperStore';
+import { useHelper } from '../app/helperStore';
 
 const STEP_NAMES: Record<Step, string> = {
   'oll-edges': 'OLL 1 of 2',

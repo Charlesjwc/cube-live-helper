@@ -19,8 +19,8 @@ import {
   solveText,
   subSplitsOf,
   yourCrossMoves,
-} from './solveText';
-import { changePenalty, removeSolve } from './timerController';
+} from '../app/solveText';
+import { changePenalty, removeSolve } from '../app/timerController';
 
 // Parts shared by the history column and the expanded history table.
 
