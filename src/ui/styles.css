@@ -228,7 +228,6 @@ button:disabled {
 .top-bar nav {
   display: flex;
   flex-wrap: wrap;
-  margin-right: auto;
 }
 .top-bar nav a {
   padding: 0 14px;
@@ -258,10 +257,14 @@ button:disabled {
   font-size: 16px;
   font-weight: 600;
 }
+/* At the right, also when the bar wraps, so the cube menu fits on the screen. */
+.top-buttons {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
 .cube-box {
   position: relative;
-  /* Stays at the right when the bar wraps, so the menu under it fits on the screen. */
-  margin-left: auto;
 }
 .cube-button {
   display: flex;

@@ -70,7 +70,7 @@ this also stops the timer, and the solve is marked "Resynced".
 
 1. The app opens on the timer page, with a scramble at the top. The bar above it opens the other
    pages, and **Light** or **Dark** switches the colors.
-2. Hold space: the digits turn red, then green once you have held long enough. Let go to start
+2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
    gives another scramble.
 3. Tick **Inspection (15 s)** for a WCA-style countdown: tap space to start it, then hold and let

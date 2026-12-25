@@ -27,6 +27,10 @@ test('the theme is dark, switches, and is remembered', async ({ page }) => {
   await page.goto('/');
   expect(await theme(page)).toBe('dark');
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 22, 27)');
+  // The theme button sits right next to the cube button.
+  const themeBox = (await page.getByRole('button', { name: 'Light' }).boundingBox())!;
+  const cubeBox = (await cubeButton(page).boundingBox())!;
+  expect(cubeBox.x - (themeBox.x + themeBox.width)).toBeCloseTo(12, 0);
   await page.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(233, 237, 239)');
   await page.reload();

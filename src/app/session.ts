@@ -86,7 +86,8 @@ class CubeSession {
 
   /**
    * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from
-   * our state and the cube's state is taken, and when you mark the cube as solved. Returns a function that stops listening.
+   * our state and the cube's state is taken, and when you mark the cube as solved. Returns a
+   * function that stops listening.
    */
   onResync(listener: ResyncListener): () => void {
     this.resyncListeners.add(listener);
@@ -376,7 +377,7 @@ class CubeSession {
       this.reconnecting = false;
       this.set({
         status: 'disconnected',
-        statusText: 'Gave up reconnecting after 10 minutes. Press Connect to try again.',
+        statusText: 'Gave up reconnecting after 10 minutes. Press Connect cube to try again.',
         connectFailed: true,
       });
       this.log('Gave up reconnecting');

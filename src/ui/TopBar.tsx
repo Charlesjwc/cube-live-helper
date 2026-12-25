@@ -20,7 +20,7 @@ const CUBE_TEXT: Record<Status, string> = {
   reconnecting: 'Reconnecting…',
 };
 
-/** The bar at the top of every page: the links, the theme button and the cube button. */
+/** The bar at the top of every page: links, the theme button and the cube button. */
 export function TopBar({ page }: { page: Page }) {
   // During a solve the links and the theme button are off, so nothing pulls you away from the timer.
   const idle = useTimer((s) => s.timer.type === 'idle');
@@ -48,10 +48,12 @@ export function TopBar({ page }: { page: Page }) {
             </a>
           ))}
         </nav>
-        <button className="theme-button" disabled={!idle} onClick={() => setTheme(other)}>
-          {other === 'light' ? 'Light' : 'Dark'}
-        </button>
-        <CubeButton />
+        <div className="top-buttons">
+          <button className="theme-button" disabled={!idle} onClick={() => setTheme(other)}>
+            {other === 'light' ? 'Light' : 'Dark'}
+          </button>
+          <CubeButton />
+        </div>
       </header>
       {connectFailed && (
         <p className="connect-error error-line" role="alert">
