@@ -1,27 +1,15 @@
 import { Fragment } from 'react';
 import type { Algorithm, Step } from '../core/algorithms';
-import { lastLayerSides, lastLayerTop, type Auf } from '../core/cases';
+import { lastLayerSides, lastLayerTop } from '../core/cases';
 import type { CubeState, Face, FaceTurn } from '../core/cube';
-import { COLOR_NAMES, parseAlg, userTurnText, type Frame } from '../core/moves';
-import type { Tracker } from '../core/tracker';
+import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../core/moves';
 import { useHelper } from './helperStore';
-
-/**
- * The last-layer view of the Helper panel: the case, how to hold the cube, the algorithm and
- * your progress.
- */
-export function LastLayerView() {
-  const tracker = useHelper((s) => s.tracker);
-  return <TrackerView tracker={tracker} />;
-}
 
 const STEP_NAMES: Record<Step, string> = {
   'oll-edges': 'OLL 1 of 2',
   'oll-corners': 'OLL 2 of 2',
   pll: 'PLL',
 };
-
-const AUF_TEXT: Record<Auf, string> = { 0: '', 1: 'U', 2: 'U2', 3: "U'" };
 
 const undoText = (undo: FaceTurn[], frame: Frame) =>
   undo.map((t) => userTurnText(t, frame)).join(' ');
@@ -33,7 +21,12 @@ const holdText = (frame: Frame) =>
 /** A case with its step, as in the heading: "OLL 2 of 2: L (bowtie)". */
 const caseName = (a: Algorithm) => `${STEP_NAMES[a.step]}: ${a.label}`;
 
-function TrackerView({ tracker: t }: { tracker: Tracker }) {
+/**
+ * The last-layer view of the Helper panel: the case, how to hold the cube, the algorithm and
+ * your progress.
+ */
+export function LastLayerView() {
+  const t = useHelper((s) => s.tracker);
   switch (t.kind) {
     case 'idle':
       return <p className="grey">Waiting for F2L</p>;
@@ -45,7 +38,7 @@ function TrackerView({ tracker: t }: { tracker: Tracker }) {
         </p>
       );
     case 'aligned':
-      return <p className="ll-done">Last layer done: finish with {AUF_TEXT[t.auf]}</p>;
+      return <p className="ll-done">Last layer done: finish with {U_TEXT[t.auf]}</p>;
     case 'solved':
       return <p className="ll-done">Solved</p>;
     case 'ready':
@@ -54,8 +47,7 @@ function TrackerView({ tracker: t }: { tracker: Tracker }) {
       const steps = parseAlg(t.algorithm.alg, frame).steps;
       const done = t.kind === 'ready' ? 0 : t.done;
       const front = COLOR_NAMES[frame.F];
-      const auf =
-        t.kind === 'ready' && t.advice.auf !== 0 ? `, then ${AUF_TEXT[t.advice.auf]}` : '';
+      const auf = t.kind === 'ready' && t.advice.auf !== 0 ? `, then ${U_TEXT[t.advice.auf]}` : '';
       return (
         <div className="ll-case">
           <h3 className="ll-heading">

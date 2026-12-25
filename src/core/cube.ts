@@ -6,7 +6,7 @@
  * - Centers never move relative to each other, so they are not stored.
  *
  * Slot and piece numbers follow the usual solver convention (Kociemba), which is also what the
- * Bluetooth libraries and csTimer use:
+ * Bluetooth library and csTimer use:
  *   corners: 0 URF, 1 UFL, 2 ULB, 3 UBR, 4 DFR, 5 DLF, 6 DBL, 7 DRB
  *   edges:   0 UR, 1 UF, 2 UL, 3 UB, 4 DR, 5 DF, 6 DL, 7 DB, 8 FR, 9 FL, 10 BL, 11 BR
  *

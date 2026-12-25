@@ -325,8 +325,8 @@ function wrongTurn(t: Ready | Following, turn: FaceTurn, after: CubeState): Resu
   const undo = simplifyTurns(invertTurns(offPath));
   // While wrong, F2L done off the path: you may have finished some other algorithm. Not when
   // the turns since the path come down to your U turns (our D): that is a wrong U to undo.
-  // A short slip (undo of OFF_AFTER_UNDO_TURNS turns or fewer) ends the look only at this step or a later one;
-  // after a longer detour it ends at any step.
+  // A short slip (undo of OFF_AFTER_UNDO_TURNS turns or fewer) ends the look only at this step or
+  // a later one; after a longer detour it ends at any step.
   if (t.wrong && f2lDone(after) && !simplifyTurns(offPath).every((x) => x.face === 'D')) {
     const rec = recognize(after);
     const sameOrLater =

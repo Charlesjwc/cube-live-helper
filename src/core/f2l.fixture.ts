@@ -7,7 +7,6 @@ import { SOLVED, applyTurn, type CubeState, type Face, type FaceTurn } from './c
 import { F2L_CASES } from './algorithms';
 import { invertTurns, parseAlg, type Frame } from './moves';
 import { pairFrame } from './f2l';
-import { PAIRS } from './stages';
 
 /** The face turns the cube reports for an algorithm held in `frame`. */
 export const turnsOf = (alg: string, frame: Frame): FaceTurn[] =>
@@ -57,10 +56,4 @@ export function randomCrossDone(random: () => number, pieces = 30): CubeState {
     }
   }
   return s;
-}
-
-/** The pair's corner and edge are home with twist and flip 0. */
-export function pairSolved(s: CubeState, pair: number): boolean {
-  const [c, e] = PAIRS[pair];
-  return s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0;
 }

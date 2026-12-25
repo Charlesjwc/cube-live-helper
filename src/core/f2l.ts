@@ -1,7 +1,7 @@
 /**
  * Naming the F2L case of every unsolved pair, saying how to hold the cube and which U turn
- * comes first, and suggesting the pair with the fewest turns. When every unsolved pair is stuck, it
- * picks a short insert that takes a piece out (docs/CUBE_LOGIC.md section 8).
+ * comes first, and suggesting the pair with the fewest turns. When every unsolved pair is
+ * stuck, it picks a short insert that takes a piece out (docs/CUBE_LOGIC.md section 8).
  *
  * Cases are found with a lookup table built from the 41 algorithms themselves: each algorithm,
  * run backwards on a solved cube, gives exactly the position it solves.
@@ -10,8 +10,8 @@
 import { SOLVED, applyTurn, type CubeState, type FaceTurn } from './cube';
 import { F2L_CASES, type F2lCase } from './algorithms';
 import { type Auf } from './cases';
-import { LL_FRAMES, invertTurns, parseAlg, type Frame } from './moves';
-import { PAIRS, crossDone } from './stages';
+import { LL_FRAMES, U_TEXT, invertTurns, parseAlg, turnU, withUFirst, type Frame } from './moves';
+import { PAIRS, crossDone, pairHome } from './stages';
 import { groupMoves } from './timing';
 
 /** Each pair named by its two colors, in pair order. */
@@ -60,31 +60,21 @@ function pairKey(state: CubeState, pair: number): string {
   return `${cornerSlot}:${state.co[cornerSlot]}:${edgeSlot}:${state.eo[edgeSlot]}`;
 }
 
-/** `k` of your U turns, which are our D turns whichever way you hold the cube. */
-function uTurns(state: CubeState, k: number): CubeState {
-  return k % 4 === 0 ? state : applyTurn(state, { face: 'D', amount: (k % 4) as 1 | 2 | 3 });
-}
-
-const U_AMOUNT: Record<string, number> = { U: 1, U2: 2, "U'": 3 };
-const U_TEXT = ['', 'U', 'U2', "U'"];
-
 /**
  * Fold the U turns you make first into the algorithm when it starts with a U turn. Returns the
  * U turns still to make first and the algorithm text.
  */
 function fold(auf: Auf, alg: string): { pre: Auf; alg: string } {
   const tokens = alg.split(' ').filter(Boolean);
-  const first = U_AMOUNT[tokens[0]];
-  if (auf === 0 || first === undefined) return { pre: auf, alg };
+  const first = U_TEXT.findIndex((u) => u !== '' && u === tokens[0]);
+  if (auf === 0 || first === -1) return { pre: auf, alg };
   const sum = (auf + first) % 4;
-  const rest = tokens.slice(1);
-  return { pre: 0, alg: (sum === 0 ? rest : [U_TEXT[sum], ...rest]).join(' ') };
+  return { pre: 0, alg: withUFirst(sum, tokens.slice(1).join(' ')) };
 }
 
 /** What the cube reports for an algorithm with the U turn first, held in `frame`. */
 export function standardTurns(a: { pre: Auf; alg: string; frame: Frame }): FaceTurn[] {
-  const text = [U_TEXT[a.pre], a.alg].filter(Boolean).join(' ');
-  return parseAlg(text, a.frame).steps.flatMap((step) => step.turns);
+  return parseAlg(withUFirst(a.pre, a.alg), a.frame).steps.flatMap((step) => step.turns);
 }
 
 function buildTable(pair: number): Map<string, TableEntry> {
@@ -94,7 +84,7 @@ function buildTable(pair: number): Map<string, TableEntry> {
     const turns = parseAlg(f2lCase.alg, frame).steps.flatMap((step) => step.turns);
     const start = invertTurns(turns).reduce(applyTurn, SOLVED);
     for (let a = 0; a < 4; a++) {
-      const key = pairKey(uTurns(start, a), pair);
+      const key = pairKey(turnU(start, a), pair);
       if (table.has(key)) continue;
       const { pre, alg } = fold(((4 - a) % 4) as Auf, f2lCase.alg);
       const count = groupMoves(standardTurns({ pre, alg, frame })).length;
@@ -108,17 +98,10 @@ function buildTable(pair: number): Map<string, TableEntry> {
 export const F2L_TABLES: readonly ReadonlyMap<string, TableEntry>[] = [0, 1, 2, 3].map(buildTable);
 
 function pairStatus(state: CubeState, pair: number): PairStatus {
+  if (pairHome(state, pair)) return { pair, kind: 'solved' };
   const [corner, edge] = PAIRS[pair];
   const cornerSlot = state.cp.indexOf(corner);
   const edgeSlot = state.ep.indexOf(edge);
-  if (
-    cornerSlot === corner &&
-    state.co[cornerSlot] === 0 &&
-    edgeSlot === edge &&
-    state.eo[edgeSlot] === 0
-  ) {
-    return { pair, kind: 'solved' };
-  }
   // Corner slots 0 to 3 belong to pairs 0 to 3; edge slots 8 to 11 to pairs 0 to 3.
   const stuckCorner = cornerSlot < 4 && cornerSlot !== corner ? cornerSlot : null;
   const stuckEdge = edgeSlot >= 8 && edgeSlot !== edge ? edgeSlot - 8 : null;
@@ -173,7 +156,7 @@ export function takeOut(state: CubeState, pairs: PairStatus[]): TakeOut | null {
       const { steps } = parseAlg(alg, frame);
       const turns = steps.flatMap((step) => step.turns);
       for (const pre of [0, 1, 2, 3] as const) {
-        const after = recognizePairs(turns.reduce(applyTurn, uTurns(state, pre)));
+        const after = recognizePairs(turns.reduce(applyTurn, turnU(state, pre)));
         if (after === null) continue;
         if (pairs.some((p) => p.kind === 'solved' && after[p.pair].kind !== 'solved')) continue;
         const next = suggestPair(after);

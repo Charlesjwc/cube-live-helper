@@ -2,14 +2,15 @@ import { startCross, trackCrossTurn, warmCrossTable } from '../core/cross';
 import { f2lPause, startF2lTracker, trackF2lTurn } from '../core/f2lTracker';
 import { PAUSE_RESTART_MS } from '../core/follow';
 import { pauseTracker, startTracker, trackTurn } from '../core/tracker';
-import { saveHelper } from '../data/settings';
+import { helperSetting } from '../data/settings';
 import { useHelper } from './helperStore';
 import { session } from './session';
 import { useApp } from './store';
 
 /**
  * Runs the cross helper (core/cross.ts), the F2L tracker (core/f2lTracker.ts) and the
- * last-layer tracker (core/tracker.ts) on the cube's turns, whether the timer is running or not, and whether the panel is shown or not.
+ * last-layer tracker (core/tracker.ts) on the cube's turns, whether or not the timer is running
+ * or the panel is shown.
  * Returns a function that stops them.
  */
 export function startHelperController(): () => void {
@@ -94,7 +95,7 @@ export function startHelperController(): () => void {
   });
   const stopResync = session.onResync(restart);
   // Whenever the cube state is replaced rather than turned: first known, a connect, a resync,
-  // or "Mark as solved". (onView also calls this at once when the state is already known.)
+  // or "My cube is solved". (onView also calls this at once when the state is already known.)
   const stopReset = session.onView((e) => {
     if (e.type === 'reset') startBoth(e.state);
   });
@@ -108,6 +109,6 @@ export function startHelperController(): () => void {
 
 /** The Helper switch: show or hide the panel, and remember the choice. */
 export function setHelper(on: boolean): void {
-  saveHelper(on);
+  helperSetting.save(on);
   useHelper.setState({ on });
 }

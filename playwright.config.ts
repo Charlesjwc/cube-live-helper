@@ -6,6 +6,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
+  // One dot per test; failures are still printed in full.
+  reporter: 'dot',
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'off',
@@ -15,7 +17,8 @@ export default defineConfig({
       : undefined,
   },
   webServer: {
-    command: 'npm run dev',
+    // Errors only: Vite's harmless note about cubing.js's search worker would repeat for every test.
+    command: 'npm run dev -- --logLevel error',
     url: 'http://localhost:5173',
     reuseExistingServer: true,
   },

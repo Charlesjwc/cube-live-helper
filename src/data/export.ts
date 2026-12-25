@@ -1,4 +1,4 @@
-/** The export of every solve as a JSON file. The page (D1) turns this text into a download. */
+/** The export of every solve as a JSON file. The page turns this text into a download. */
 
 import type { SavedSolve } from './solve';
 

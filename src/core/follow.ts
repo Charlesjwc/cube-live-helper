@@ -6,8 +6,8 @@
  * on the algorithm's path (the state after each written step), we know how far you are.
  */
 
-import { applyTurn, sameState, type CubeState, type Face } from './cube';
-import { parseAlg, type AlgStep, type Frame } from './moves';
+import { applyTurn, sameState, type CubeState } from './cube';
+import { OPPOSITE, parseAlg, type AlgStep, type Frame } from './moves';
 
 /** No turns for this long while off and the helper starts over from the cube as it is. */
 export const PAUSE_RESTART_MS = 5000;
@@ -51,8 +51,8 @@ export function partwayStates(from: CubeState, step: AlgStep): CubeState[] {
 }
 
 /**
- * Where `state` is on the path of the algorithm `alg` held in `frame`: the step reached, the same `done`
- * (with `partway`) when partway through the next step, or null when it is on neither.
+ * Where `state` is on the path of the algorithm `alg` held in `frame`: the step reached, the
+ * same `done` (with `partway`) when partway through the next step, or null when it is on neither.
  */
 export function locate(
   alg: string,
@@ -77,8 +77,6 @@ export function locate(
   return null;
 }
 
-const OPPOSITE_FACE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
-
 /**
  * The step whose partway states are checked. Two neighbouring steps that each turn one face,
  * opposite faces (such as `U' D` or `F' f`), count as one, so doing them in either order or at
@@ -91,7 +89,7 @@ export function partwayStep(steps: AlgStep[], next: number): AlgStep {
     b &&
     a.turns.length === 1 &&
     b.turns.length === 1 &&
-    OPPOSITE_FACE[a.turns[0].face] === b.turns[0].face
+    OPPOSITE[a.turns[0].face] === b.turns[0].face
   ) {
     return { text: `${a.text} ${b.text}`, turns: [...a.turns, ...b.turns] };
   }

@@ -9,7 +9,7 @@ import { useApp, type AppState } from './store';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 
-/** The v0.1 connection test page, kept as a debug tool (open with #debug). */
+/** The connection test page, a debug tool (open with #debug). */
 export function DebugPage() {
   return (
     <main>
@@ -222,7 +222,7 @@ function LogPanel() {
 function report(s: AppState): string {
   const st = s.stats;
   return [
-    `Cube live helper v0.1 reliability report (${new Date().toLocaleString()})`,
+    `Cube live helper connection report (${new Date().toLocaleString()})`,
     `Library: ${LIBRARY_NAMES[s.library]}`,
     `Cube: ${s.deviceName || 'unknown'}`,
     `Turns: ${st.moves}`,

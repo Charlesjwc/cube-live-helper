@@ -84,8 +84,8 @@ class CubeSession {
   }
 
   /**
-   * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from our state and the
-   * cube's state is taken. Returns a function that stops listening.
+   * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from
+   * our state and the cube's state is taken. Returns a function that stops listening.
    */
   onResync(listener: ResyncListener): () => void {
     this.resyncListeners.add(listener);

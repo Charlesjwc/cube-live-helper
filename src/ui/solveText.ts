@@ -11,7 +11,7 @@ import { ALGORITHMS } from '../core/algorithms';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
 import { PAIR_NAMES, pairFrame, type PairStatus } from '../core/f2l';
-import { userTurnText, type Frame } from '../core/moves';
+import { userTurnText, withUFirst, type Frame } from '../core/moves';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 
@@ -74,7 +74,8 @@ function dateTime(ms: number): string {
 
 /**
  * The last-layer lines of the solve details: "OLL: Line → Sune (1 wrong turn)", "PLL: T (own
- * way)", and "(not finished)" for a look whose step was never reached. None for format 1 solves or when there are no looks.
+ * way)", and "(not finished)" for a look whose step was never reached. None for format 1 solves
+ * or when there are no looks.
  */
 export function lastLayerLines(solve: SavedSolve): string[] {
   const looks = solve.lastLayer ?? [];
@@ -192,15 +193,12 @@ export function yourPairLine(solve: SavedSolve, review: PairReview): string {
   return `Yours (${count}): ${moves.join(' ')}${compared}`;
 }
 
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
-
 /**
  * The standard algorithm, the U turn to make first included. A U turn right before a `d` is one
  * turn for the cube, so the two are in brackets: "(U d) R' U2 R".
  */
 export function standardText(status: Extract<PairStatus, { kind: 'case' }>): string {
-  const text = [PRE_TEXT[status.pre], status.alg].filter(Boolean).join(' ');
-  return text.replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
+  return withUFirst(status.pre, status.alg).replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
 }
 
 const movesText = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;

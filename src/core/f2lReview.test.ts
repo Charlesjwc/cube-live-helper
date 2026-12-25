@@ -4,16 +4,14 @@ import { pairFrame, recognizePairs, suggestPair, type PairStatus } from './f2l';
 import { reviewF2l } from './f2lReview';
 import { applyTurns, casePosition, randomCrossDone, seededRandom, turnsOf } from './f2l.fixture';
 import { groupMoves } from './timing';
-import { LL_FRAMES, invertTurns, simplifyTurns } from './moves';
+import { LL_FRAMES, invertTurns, simplifyTurns, withUFirst } from './moves';
 import { crossDone, f2lDone } from './stages';
 import { ALGORITHMS } from './algorithms';
 
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
 
 /** The reported turns of a case's shown U turn first and algorithm. */
-const shownTurns = (s: CaseStatus): FaceTurn[] =>
-  turnsOf([PRE_TEXT[s.pre], s.alg].filter(Boolean).join(' '), s.frame);
+const shownTurns = (s: CaseStatus): FaceTurn[] => turnsOf(withUFirst(s.pre, s.alg), s.frame);
 
 /** The solved pairs; none when the cross is not done. */
 const solvedSet = (state: CubeState) =>

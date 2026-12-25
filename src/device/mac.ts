@@ -1,7 +1,7 @@
 /**
  * The cube's MAC address (its Bluetooth hardware address, six pairs like AB:12:CD:34:EF:56).
  * GAN cubes scramble ("encrypt") their messages with a key made from it. Chrome hides it from web
- * pages, so the libraries try to read it from the cube's advertisement; if that fails, you type
+ * pages, so the library tries to read it from the cube's advertisement; if that fails, you type
  * it once and we keep it in the browser's localStorage.
  */
 const KEY = 'cube-live-helper:mac';
