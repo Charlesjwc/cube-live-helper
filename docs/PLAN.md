@@ -57,7 +57,8 @@ Each version ends with something Charles tries on his cube, and with a
 
 - A designed interface for every screen.
 - Case only and no help modes, and the after-solve review.
-- Choosing alternate algorithms for a case, or adding your own.
+- Choosing alternate algorithms for a case, or adding your own. This includes left-hand (mirrored)
+  F2L inserts, which the helper can't follow today.
 - Tap-to-start timer: tap space, the timer starts on the next turn and stops when the cube is
   solved.
 - Solve history and statistics views.
@@ -79,6 +80,7 @@ Each version ends with something Charles tries on his cube, and with a
 - To decide: moves made during inspection. WCA rules make them a DNF; today they are ignored.
 - To consider: when the user's turns match several algorithms, say which ones they may be
   doing (for example Dot and Line start the same), narrowing down as they go.
+- To consider: replaying a solve turn by turn in the review.
 
 *Done when:* to be defined before work on v2.0 starts.
 

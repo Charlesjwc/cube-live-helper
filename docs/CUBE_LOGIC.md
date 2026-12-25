@@ -103,7 +103,8 @@ We compare **states**, not turn letters, because U2 may be done as U U, and U U'
    and simplified.
 4. **Another case's algorithm:** the turns match 3 or more steps of a different algorithm, and at
    least 2 turns were made since the last full step, so one slip is never called another case.
-5. **Off:** the undo grows past **8** turns. The helper stops guiding, and starts again when F2L is
+5. **Off:** the undo grows past **8** turns, unless the turns match another case's algorithm (rule 4
+   keeps showing). The helper stops guiding, and starts again when F2L is
    solved or after **5 seconds without a turn**. Then it looks at the cube fresh, going back to F2L
    or the cross if needed.
 
@@ -127,8 +128,8 @@ outside 0.95 to 1.05 means a broken clock, and then computer times are used. We 
 library's version because it breaks on turns with no computer time.
 
 **Counting moves.** One rule everywhere (`countMoves`): turns of the same face in a row are one
-move, a stage's last turn never joins the next stage's first move, and turns made and undone
-**do** count.
+move, and turns made and undone **do** count. A move never joins across two of the four stages. It
+can join across two F2L pairs or the two OLL steps, and then counts for the earlier one.
 
 **Small splits** (Pair 1 to 4, OLL Edges and Corners) add up to F2L and OLL. They are worked out
 from the saved turns, never saved. A resynced solve shows dashes, because its turns are incomplete.
@@ -154,8 +155,8 @@ helper follows whichever pair the user starts.
 **Stuck pieces.** A piece in another pair's slot is not one of the 41 cases. The helper names the
 slot. When every unsolved pair is stuck, it tries `R U R'`, `R U' R'` and `R U2 R'` in each unsolved
 slot after each U turn (48 tries) and shows the one that leads to the next pair in the fewest
-turns. In about 1 in 10,000 of those positions no single insert works, and the text only says to
-take the piece out.
+turns, as long as the cross and the solved pairs stay solved. In about 1 in
+10,000 of those positions no single insert works, and the text only says to take the piece out.
 
 **U and d turns.** The cube reports U and `d` the same way, so a U turn before starting could be
 either. U turns add up in any order, so nothing is decided until the first other turn: it picks

@@ -16,6 +16,7 @@ Exact versions are in `package.json`.
 | Screen | React 19 | Builds the screen from components; when data changes, only what changed is redrawn |
 | App state | Zustand 5 | Small shared "stores" that components read and the controllers write |
 | Bluetooth | smartcube-web-bluetooth 4.1 | See [Bluetooth](#2-bluetooth) |
+| Event streams | RxJS 7 | The Bluetooth library reports the cube's events through it, and the simulated cube does the same |
 | 3D cube, scrambles | cubing.js | Draws the 3D cube and makes random-state scrambles. MPL-2.0: free to use |
 | Storage | IndexedDB through Dexie 4 | The browser's own database, with an easier API. Settings use localStorage |
 | Unit tests | Vitest 5, fake-indexeddb | Tests without a browser or cube; fake-indexeddb stands in for the database |
