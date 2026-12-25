@@ -43,6 +43,12 @@ export interface TurnEvent {
   cubeTime: number | null;
   state: CubeState | null;
 }
+/**
+ * What found that the cube differs from our state: a sticker check while connected, or the first
+ * report after a reconnect (automatic, or because you pressed Connect again).
+ */
+export type ResyncCause = 'check' | 'reconnect';
+type ResyncListener = (cause: ResyncCause) => void;
 type TurnListener = (e: TurnEvent) => void;
 
 class CubeSession {
@@ -50,7 +56,7 @@ class CubeSession {
   private sub: Subscription | null = null;
   private viewListeners = new Set<ViewListener>();
   private turnListeners = new Set<TurnListener>();
-  private resyncListeners = new Set<() => void>();
+  private resyncListeners = new Set<ResyncListener>();
   private userDisconnected = false;
   private lastSerial: number | undefined;
   private lastHostTime: number | null = null;
@@ -78,10 +84,10 @@ class CubeSession {
   }
 
   /**
-   * Called when a sticker check, or the check after a reconnect, differs from our state and the
+   * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from our state and the
    * cube's state is taken. Returns a function that stops listening.
    */
-  onResync(listener: () => void): () => void {
+  onResync(listener: ResyncListener): () => void {
     this.resyncListeners.add(listener);
     return () => this.resyncListeners.delete(listener);
   }
@@ -259,7 +265,10 @@ class CubeSession {
       this.pendingCheck = null;
       if (!this.afterReconnect || !cube) {
         this.log('Read the starting state from the cube.');
+        // Turned while you had it disconnected: turns are missing, as after a failed check.
+        const differs = cube !== null && !sameState(cube, reported);
         this.setCube(reported, true);
+        if (differs) this.resyncListeners.forEach((l) => l('reconnect'));
         return;
       }
       if (!sameState(cube, reported)) {
@@ -268,7 +277,7 @@ class CubeSession {
         this.log('After reconnecting, the cube differs from what we tracked. Using the cube.');
         this.updateStats({ reconnectDiffered: stats.reconnectDiffered + 1 });
         this.setCube(reported, true);
-        this.resyncListeners.forEach((l) => l());
+        this.resyncListeners.forEach((l) => l('reconnect'));
       } else {
         this.log('After reconnecting, the cube matches what we tracked.');
         this.updateStats({ reconnectMatched: stats.reconnectMatched + 1 });
@@ -285,7 +294,7 @@ class CubeSession {
       this.updateStats({ checksFailed: stats.checksFailed + 1 });
       this.log(`Mismatch after turn ${stats.moves}: a turn was missed or misread. Using the cube.`);
       this.setCube(reported, true);
-      this.resyncListeners.forEach((l) => l());
+      this.resyncListeners.forEach((l) => l('check'));
     }
   }
 

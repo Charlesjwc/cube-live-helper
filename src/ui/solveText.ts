@@ -236,3 +236,17 @@ export function f2lLine(solve: SavedSolve, reviews: PairReview[]): string {
   });
   return `F2L: ${parts.join(', ')}`;
 }
+
+/** What an import did: "Added 12 solves. 3 were already here." */
+export function importText(added: number, alreadyHere: number): string {
+  const solves = (n: number) => `${n} ${n === 1 ? 'solve' : 'solves'}`;
+  if (added === 0 && alreadyHere === 0) return 'The file has no solves.';
+  if (added === 0) {
+    return alreadyHere === 1
+      ? 'Nothing to add: the 1 solve is already here.'
+      : `Nothing to add: all ${alreadyHere} solves are already here.`;
+  }
+  const here =
+    alreadyHere === 0 ? '' : ` ${alreadyHere} ${alreadyHere === 1 ? 'was' : 'were'} already here.`;
+  return `Added ${solves(added)}.${here}`;
+}

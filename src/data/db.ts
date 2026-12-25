@@ -23,6 +23,21 @@ export async function addSolve(solve: SavedSolve): Promise<number> {
   return (await db.solves.add(solve)) as number;
 }
 
+/**
+ * Add the solves whose start time isn't in the database yet; the ones already here stay as they
+ * are. It is one transaction: if anything fails, nothing is added.
+ */
+export function importSolves(
+  solves: SavedSolve[],
+): Promise<{ added: number; alreadyHere: number }> {
+  return db.transaction('rw', db.solves, async () => {
+    const here = new Set(await db.solves.orderBy('date').keys());
+    const missing = solves.filter((solve) => !here.has(solve.date));
+    await db.solves.bulkAdd(missing);
+    return { added: missing.length, alreadyHere: solves.length - missing.length };
+  });
+}
+
 /** Every saved solve, newest first. */
 export function listSolves(): Promise<SavedSolve[]> {
   return db.solves.orderBy('date').reverse().toArray();

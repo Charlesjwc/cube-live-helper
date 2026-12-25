@@ -159,6 +159,19 @@ describe('SolveRecorder', () => {
     expect(Object.values(fields.splits!)).toEqual(Array(4).fill({ at: 0, moves: 0 }));
   });
 
+  it('does not stop on a solved cube when told not to; space then saves the full time', () => {
+    const { recorder } = play(`${CROSS} ${F2L}`);
+    expect(recorder.resync(SOLVED, false)).toBeNull();
+    const fields = recorder.finish(result({ timeMs: 30_000 }), SOLVED)!;
+    expect(fields.timeMs).toBe(30_000);
+    expect(fields.penalty).toEqual(NO_PENALTY);
+    expect(fields.resynced).toBe(true);
+    // The stages finished while disconnected have no known times.
+    expect(fields.splits!.f2l).toEqual({ at: 400, moves: 3 });
+    expect(fields.splits!.oll).toBeNull();
+    expect(fields.splits!.pll).toBeNull();
+  });
+
   it('leaves unreached stages null after a resync that does not solve', () => {
     const { recorder, state } = play(CROSS);
     recorder.resync(state);
