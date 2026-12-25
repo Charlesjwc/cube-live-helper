@@ -9,7 +9,7 @@ How it is built is in [TECH.md](TECH.md) and [CUBE_LOGIC.md](CUBE_LOGIC.md).
 A browser app that connects to a GAN i Carry 4 smart cube, follows every turn live, and guides a
 CFOP solve: the shortest white cross, then each F2L pair, then OLL and PLL, each with its case and
 algorithm. Every solve is timed with automatic splits, like csTimer. It runs on the user's own
-computer. **Version 1.0 is finished; v2.0 is next.**
+computer. **Version 1.0 is finished; v2.0 is being built, in steps v1.1 to v1.6.**
 
 Charles directs the design and does almost no coding. Claude writes the code and explains the
 logic, algorithms, frameworks and APIs while planning.
@@ -19,17 +19,17 @@ logic, algorithms, frameworks and APIs while planning.
 | Topic | Now | Later |
 | --- | --- | --- |
 | Method | CFOP: cross, F2L (41 standard cases), 2-look OLL, 1-look PLL | Other methods (v4.0) |
-| Main feature | Live solve helper, guided help only | Nicer UI and more help modes (v2.0), algorithm trainer (v3.0) |
-| Algorithms | One standard algorithm per case, chosen with Charles | Alternatives and your own (v2.0) |
+| Main feature | Live solve helper, guided help only | Nicer UI (v1.1) and more help modes (v1.4), algorithm trainer (v3.0) |
+| Algorithms | One standard algorithm per case, chosen with Charles | Alternates and your own (v1.3) |
 | Cube | GAN i Carry 4 over Bluetooth | Other smart cubes (v4.0) |
 | Platform | Chrome or Edge, run locally for as long as possible | Installable or online version |
 | Scramble | Shown for green front, white top; not checked | |
-| Solving hold | White down, green front | Other cross colors (v2.0) |
+| Solving hold | White down, green front | Other cross colors (v1.6) |
 | Saved solves | In the browser on this computer, with export and import | |
 
 ## Help modes
 
-All modes record the same data. Only guided help exists today; the rest comes in v2.0.
+All modes record the same data. Only guided help exists today; the rest comes in v1.4.
 
 | Mode | During the solve | After the solve |
 | --- | --- | --- |
@@ -55,34 +55,70 @@ Each version ends with something Charles tries on his cube, and with a
 
 ### v2.0 Full CFOP helper with a nice UI
 
-- A designed interface for every screen.
-- Case only and no help modes, and the after-solve review.
-- Choosing alternate algorithms for a case, or adding your own. This includes left-hand (mirrored)
-  F2L inserts, which the helper can't follow today.
-- Tap-to-start timer: tap space, the timer starts on the next turn and stops when the cube is
-  solved.
-- Solve history and statistics views.
-- Inspection: make the 8 s and 12 s warnings bigger, so they can be read out of the corner of
-  the eye; during the +2 window (15 to 17 s) keep counting instead of hiding the count; show
-  nothing after a DNF.
-- F2L: make the hold and U-turn instructions (which color in front, the U turn to make first)
-  much easier to notice; they are easy to miss today.
-- A button to abort the current algorithm, so the helper starts over from the cube as it is
-  without waiting for the user to go off the algorithm or pause.
-- The "My cube is solved" button (today only on the debug page) on the timer page too, to fix the
-  app's cube state when it is out of step with the real cube.
-- Cross in any color (color neutral): suggest the shortest cross over all six colors.
-- Mistakes: when a stage is done more than once, show every attempt as a sequence, right and
-  wrong ones, for example white cross, F2L, OLL (mistake), F2L, OLL, PLL. Today the repeat counts
-  as part of the stage the mistake was in.
-- F2L review: "take a piece out" should look like the other F2L algorithms, and show the case
-  after the piece is out.
-- To decide: moves made during inspection. WCA rules make them a DNF; today they are ignored.
-- To consider: when the user's turns match several algorithms, say which ones they may be
-  doing (for example Dot and Line start the same), narrowing down as they go.
-- To consider: replaying a solve turn by turn in the review.
+The goal is a smooth experience: everything the user needs is on screen when they need it, and the
+app understands how they solve. It is built as six smaller versions and a final check. Each one is
+designed in detail with Charles before it is coded.
 
-*Done when:* to be defined before work on v2.0 starts.
+**v1.1 New look**
+
+- Every screen redesigned. Charles agrees on clickable mock-ups of all the screens, with places for
+  the later features, before any code.
+- The hold and the first U turn are hard to miss.
+- Inspection: 8 s and 12 s warnings big enough to read out of the corner of the eye; keep counting
+  from 15 to 17 s; show nothing after a DNF.
+- A button to start the current step over from the cube as it is.
+- The "My cube is solved" button (today only on the debug page) on the timer page too.
+
+**v1.2 Timer and mistakes**
+
+- Tap-to-start: tap space, and the next turn starts the timer. With inspection on, the first tap
+  starts inspection and the second one arms the timer.
+- Turning during inspection is a DNF (WCA rule A3c1). The penalty can still be changed afterwards.
+- Settings, both off by default: hide the running time, and beep at 8 s and 12 s.
+- A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
+  (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
+  stage had to be redone.
+- F2L review: "take a piece out" looks like the other F2L steps, and shows the case that follows.
+
+**v1.3 Algorithms**
+
+- Every case has one algorithm shown first and a list of well-known alternates, including
+  left-hand and back-slot F2L inserts. The user picks which one shows first.
+- The user can type their own algorithm. It is saved only if it solves the case.
+- During a solve the helper follows all of a case's algorithms at once. A turn is wrong only when
+  it fits none of them; if it fits an alternate, the helper switches to that one.
+- When the turns fit several algorithms, it names them and narrows down.
+- Default F2L algorithms without F moves, each chosen by Charles.
+
+**v1.4 Help modes and review**
+
+- Case only and no help modes, with the after-solve review (see [Help modes](#help-modes)).
+- Replaying a solve turn by turn.
+
+**v1.5 History and statistics**
+
+- Select solves to see their average and mean. The average leaves out the fastest and slowest value
+  of each column separately and needs at least 3 solves; the mean uses every value. A DNF counts as
+  the slowest time, and its splits are left out.
+- Delete the selected solves, or clear all times. Both ask first; clearing offers an export.
+- Compare splits with typical ones for the same average time, highlighting a stage more than 10%
+  slower. The typical splits start from the
+  [CubeSkills splits tool](https://www.cubeskills.com/blog/cfop-solve-splits-tool).
+- Often failed algorithms, worst first: how often each OLL and PLL case was failed, and how many
+  extra moves each F2L case took. A case is ranked once it has come up 3 times. Using an alternate
+  is not a fail.
+- Sorting, filtering, charts, best splits, and cross turns over the shortest.
+
+**v1.6 Any cross color**
+
+- A setting, off by default: suggest the shortest cross over all six colors, and guide the rest of
+  the solve in the matching colors.
+
+*Done when:* in 10 solves in a row (4 guided, 3 case only, 3 no help) every case and review is
+right, none is marked "Resynced", and the debug page or a reload is never needed. They include a
+deliberate OLL or PLL mistake, an alternate, the user's own algorithm and a cross that isn't white.
+Afterwards their statistics are right, and nothing on screen annoys Charles enough to change first.
+The user's own mistakes don't count against it.
 
 ### v3.0 Algorithm memorization
 
@@ -90,7 +126,7 @@ An algorithm trainer for learning and drilling cases. Scope to be planned before
 
 ### v4.0 Other methods and other cubes
 
-Other solving methods (for example Roux, full OLL, or one-look last layer) and other smart cubes
+Other solving methods (for example Roux, full OLL, one-look last layer, or X-cross) and other smart cubes
 (other GAN, MoYu and QiYi models). Kept as one large version for now.
 
 ### Not placed yet

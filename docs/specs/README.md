@@ -1,7 +1,7 @@
 # Specs
 
 One file per pull request, written by a designer and agreed with Charles before any coding starts.
-Name it `<goal>-<short-name>.md`, for example `v2.0-abort-button.md`. See the
+Name it `<goal>-<short-name>.md`, for example `v1.1-start-over-button.md`. See the
 [development workflow](../../CLAUDE.md#development-workflow) for what a spec contains.
 
 **Only specs of the version being built live here.** When a version is finished, rules worth
