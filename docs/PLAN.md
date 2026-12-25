@@ -61,15 +61,18 @@ designed in detail with Charles before it is coded.
 
 **v1.1 New look**
 
-- Every screen redesigned. Charles agrees on clickable mock-ups of all the screens, with places for
-  the later features, before any code.
-- The hold and the first U turn are hard to miss.
-- Inspection: 8 s and 12 s warnings big enough to read out of the corner of the eye; keep counting
-  from 15 to 17 s; show nothing after a DNF.
+- Every screen redesigned, as in the
+  [mock-ups](https://claude.ai/artifact/Gp7RjTWHHJEkCVdwyZhvCP) Charles agreed to. Dark by default,
+  light one click away.
+- During a solve only the current step is shown. The hold and the first U turn are hard to miss.
+- Algorithms and scrambles always stay on one line; they get smaller instead of wrapping.
+- The cube is drawn the way the user holds it, yellow up after the cross.
+- Inspection counts up to 17 s. The 8 s and 12 s warnings are big enough to read out of the corner
+  of the eye, and nothing is shown after a DNF.
 - A button to start the current step over from the cube as it is.
-- The "My cube is solved" button (today only on the debug page) on the timer page too.
-- To try in the mock-ups: the small 3D cube shown the way the user holds it, yellow up after the
-  cross.
+- The "My cube is solved" button (today only on the debug page) on every page. During a solve it
+  also stops the timer, and the solve is marked "Resynced".
+- The helper is shown during inspection and a solve. A Practice button shows it without the timer.
 
 **v1.2 Timer and mistakes**
 
