@@ -1,30 +1,70 @@
 # Cube live helper
 
-A browser app that connects to a Bluetooth smart cube (GAN i Carry 4) and guides a CFOP solve
-live. See [docs/PLAN.md](docs/PLAN.md) for the plan.
+An app for your computer that follows a Bluetooth smart cube while you solve it. It shows the
+shortest white cross, then the algorithm for each F2L pair, OLL and PLL, and times every solve with
+splits.
 
-## Run it
+![The timer page: the timer, the helper showing an F2L pair with its algorithm, the splits and the history](docs/images/timer-page.png)
 
-On Windows:
+**Contents:** [What you need](#what-you-need) · [Install](#install) ·
+[Start the app](#start-the-app) · [Connect your cube](#connect-your-cube) ·
+[Use the timer](#use-the-timer) · [Use the helper](#use-the-helper) ·
+[Get a new version](#get-a-new-version) · [Problems](#problems) · [For developers](#for-developers)
 
-1. Install Node.js LTS from [nodejs.org](https://nodejs.org/) (version 22.12 or newer; 26 LTS
-   recommended).
-2. Get the repo onto your computer: in GitHub Desktop choose **File > Clone repository**, or run
-   `git clone https://github.com/Charlesjwc/cube-live-helper.git`.
-3. Open a terminal in the repo folder (in GitHub Desktop: **Repository > Open in Command
-   Prompt**).
-4. Run `npm install` once.
-5. Run `npm start` each time. It opens the app at http://localhost:5173. Use Chrome or Edge,
-   because the cube connects over Web Bluetooth. Press `Ctrl+C` in the terminal to stop it.
+## What you need
 
-If `npm start` stops with "Found another Vite dev process" or "Port 5173 is already in use", the
-app (or another program) already runs at that address. Use the window that is open, or press
-`Ctrl+C` in the terminal that runs it and run `npm start` again. The app always uses this one
-address, because the browser keeps your solves per address.
+- A **GAN i Carry 4** smart cube. You can also look around without one: see
+  [Problems](#problems).
+- A **Windows computer with Bluetooth**, switched on. On a Mac or Linux, see
+  [For developers](#for-developers) for how to start the app.
+- **Google Chrome or Microsoft Edge.** Other browsers, phones and tablets can't connect to the
+  cube.
+- To know how to read moves such as `R U R'`, and the CFOP steps (cross, F2L, OLL, PLL).
+
+## Install
+
+You do this once.
+
+1. **Install Node.js**, the program that runs the app: go to [nodejs.org](https://nodejs.org/),
+   download the **LTS** version, open the file and keep clicking **Next**.
+2. **Get the app.** This page is private, so you need a GitHub account that was invited to it. There
+   are two ways:
+   - **GitHub Desktop** (easiest to update later): install it from
+     [desktop.github.com](https://desktop.github.com/), sign in, choose **File > Clone
+     repository**, pick `cube-live-helper` and press **Clone**.
+   - **Without GitHub Desktop:** on this page press the green **Code** button, then **Download
+     ZIP**. Right-click the downloaded file and choose **Extract All**.
+
+## Start the app
+
+1. Open the app's folder. In GitHub Desktop: **Repository > Show in Explorer**.
+2. Double-click **start-windows**. Windows may show a blue "Windows protected your PC" message:
+   press **More info**, then **Run anyway**.
+3. A black window opens. The first time it installs what the app needs, which takes a few
+   minutes. Then the app opens in your browser at http://localhost:5173.
+4. If it opens in a browser other than Chrome or Edge, copy that address into Chrome or Edge.
+
+Keep the black window open while you use the app. Close it to stop the app.
+
+## Connect your cube
+
+Once, before the first time: in Chrome, open the address
+`chrome://flags/#enable-experimental-web-platform-features`, choose **Enabled** and restart
+Chrome. In Edge, use `edge://flags/#enable-experimental-web-platform-features`. This lets the app
+read the cube's Bluetooth address by itself.
+
+1. Turn the cube once to wake it up. Close any other app that is connected to it, such as the GAN
+   app on your phone.
+2. In the app, press **Connect** at the top, pick your cube in the list and press **Pair**.
+3. The dot turns green, and the 3D cube shows the same colors as your cube. Turn a side: the 3D
+   cube follows.
+
+If the app asks for the cube's **MAC address**, see [Problems](#problems). When the cube goes to
+sleep, just turn it: the app connects again by itself.
 
 ## Use the timer
 
-1. `npm start`. The timer page opens with a scramble at the top.
+1. The app opens on the timer page, with a scramble at the top.
 2. Hold space: the digits turn red, then green once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
    gives another scramble.
@@ -49,10 +89,8 @@ address, because the browser keeps your solves per address.
    download them as a file, as a backup. **Import solves** reads such a file back: it adds the
    solves that aren't here yet and never changes the ones that are. A solve you deleted comes
    back if it is in the file.
-6. The **Debug page** link opens the connection test page; its **Timer** link comes back.
 
-With the cube connected (**Connect** at the top), solve with white on the bottom and green in
-front:
+With the [cube connected](#connect-your-cube), solve with white on the bottom and green in front:
 
 - The splits table fills in as you finish the cross, F2L, OLL and PLL, with the time and move
   count of each stage. "skip" means a stage was already done when the one before it finished.
@@ -97,39 +135,48 @@ After a solve, click it in the history to look back:
   Click a pair to see its picture.
 - **OLL and PLL:** each case, with your wrong turns and whether you did it your own way.
 
-## Test with your cube
+## Get a new version
 
-The debug page (the **Debug page** link on the timer page, or http://localhost:5173/#debug)
-connects to the cube, lists every turn, shows a 3D cube that follows it, and counts anything that
-goes wrong. It stays in the app as a debug page for later versions.
+1. Close the black window if the app is running.
+2. In GitHub Desktop press **Fetch origin**, then **Pull origin**. Without GitHub Desktop, download
+   and extract the ZIP again.
+3. Double-click **start-windows** as usual.
 
-Before the first test:
+Your solves stay: they are saved in the browser, not in the app's folder.
 
-- In Chrome, open `chrome://flags/#enable-experimental-web-platform-features`, set it to
-  **Enabled** and restart Chrome. It helps the library read the cube's MAC address by
-  itself.
-- If the page asks for the cube's MAC address (six pairs like `AB:12:CD:34:EF:56`): you can find it
-  in Windows Bluetooth settings (the cube's device properties), or in a cube app such as
-  csTimer's smart cube connect, which shows it. The page remembers it after the first time.
+## Problems
 
-1. `npm start`; Chrome opens the timer page. Click **Debug page**. The cube can be solved or
-   scrambled.
-2. Press **Connect** and pick your cube in the Bluetooth window. If asked for the MAC, type it.
-3. The status turns green and the 3D cube shows the same state as your cube. Turn the cube: each
-   turn appears in the list and on the 3D cube.
-4. Make about 100 turns (no need to solve). Stop now and then: "matches the cube" should appear.
-5. Leave the cube alone until it sleeps (the status turns amber, "Reconnecting…"). Turn it to
-   wake it: it should reconnect by itself.
-6. Press **Copy report** to copy the counters and log, for example to paste into a bug report.
+| What you see                                                            | What to do                                                                                                                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Node.js is not installed", but you just installed it                   | Restart the computer and try again                                                                                                                             |
+| "Port 5173 is already in use" or "Found another Vite dev process"       | The app is already running. Use the browser window that is open, or close the other black window and start again                                               |
+| "This browser has no Web Bluetooth"                                     | Open http://localhost:5173 in Chrome or Edge                                                                                                                   |
+| Your cube is not in the list                                            | Turn it to wake it up, check that Bluetooth is on, and close other apps that use the cube                                                                      |
+| It asks for the cube's MAC address (six pairs like `AB:12:CD:34:EF:56`) | Look in the Windows Bluetooth settings, under the cube's properties, or in another cube app that shows it, such as csTimer. Type it once; the app remembers it |
+| The 3D cube doesn't match your cube                                     | Solve your cube, open the **Debug page** and press **My cube is solved**                                                                                       |
+| A solve says "Resynced"                                                 | A turn was missed on the way to the computer, so the splits may be off                                                                                         |
+| Your history is empty                                                   | Solves are kept in one browser on one computer. Open the app in the browser you used before                                                                    |
+| You have no cube, but want to look around                               | Open http://localhost:5173/?demo and press **Connect** for a pretend cube that turns by itself                                                                 |
 
-## Checks
+**Reporting a problem with the connection:** open the **Debug page** (link at the top), connect and
+make some turns. It lists every turn and counts what goes wrong. Press **Copy report** and paste
+the text in your message.
 
-- `npm test` runs the automatic tests.
-- `npm run typecheck` checks the TypeScript types.
-- `npm run lint` checks the code layout (Prettier); `npm run format` fixes it.
-- `npm run test:e2e` runs the automatic browser test with the simulated cube (first time:
-  `npx playwright install chromium`). Open http://localhost:5173/?demo to try the simulated
-  cube yourself (its Connect uses the simulated cube).
+## For developers
 
-GitHub runs the tests, type check, layout check and a build on every pull request. It does not run
-the browser tests (`npm run test:e2e`); run those yourself before review.
+What to read is in [CLAUDE.md](CLAUDE.md), the plan in [docs/PLAN.md](docs/PLAN.md), and the tools
+and code structure in [docs/TECH.md](docs/TECH.md).
+
+You need Node.js 22.12 or newer. In a terminal in the app's folder:
+
+| Command             | What it does                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `npm install`       | Installs what the app needs. Once, and after an update                                       |
+| `npm start`         | Starts the app and opens the browser. `Ctrl+C` stops it. Works on Mac and Linux too          |
+| `npm test`          | Automatic tests of the cube logic                                                            |
+| `npm run typecheck` | Checks the types                                                                             |
+| `npm run lint`      | Checks the code's formatting; `npm run format` fixes it                                      |
+| `npm run test:e2e`  | Automatic browser tests with the pretend cube. First time: `npx playwright install chromium` |
+
+GitHub runs the tests, type check, formatting check and a build on every pull request, but not the
+browser tests.
