@@ -138,7 +138,7 @@ inspection. Agreed with Charles on 2026-12-19:
 *Done when:* the suggested cross is never longer than a known optimal cross in tests, and it
 shows up quickly enough to use during inspection.
 
-### v1.0 Full CFOP helper (bare-bones)
+### v1.0 Full CFOP helper (bare-bones) (done)
 
 The whole CFOP solve guided from cross to PLL, with the timer and splits, guided help only.
 Polish and bug fixes from Charles's solves. Runs locally. Agreed with Charles on 2026-12-24:
