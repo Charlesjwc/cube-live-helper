@@ -68,6 +68,8 @@ designed in detail with Charles before it is coded.
   from 15 to 17 s; show nothing after a DNF.
 - A button to start the current step over from the cube as it is.
 - The "My cube is solved" button (today only on the debug page) on the timer page too.
+- To try in the mock-ups: the small 3D cube shown the way the user holds it, yellow up after the
+  cross.
 
 **v1.2 Timer and mistakes**
 
@@ -103,12 +105,13 @@ designed in detail with Charles before it is coded.
   of each column separately and needs at least 3 solves; the mean uses every value. A DNF counts as
   the slowest time, and its splits are left out.
 - Delete the selected solves, or clear all times. Both ask first; clearing offers an export.
-- Compare splits with typical ones for the same average time, highlighting a stage more than 10%
-  slower. The typical splits start from the
+- Compare splits, over the selected solves or the last 12, with typical ones for the same average
+  time, highlighting a stage more than 10% slower. The typical splits start from the
   [CubeSkills splits tool](https://www.cubeskills.com/blog/cfop-solve-splits-tool).
-- Often failed algorithms, worst first: how often each OLL and PLL case was failed, and how many
-  extra moves each F2L case took. A case is ranked once it has come up 3 times. Using an alternate
-  is not a fail.
+- Often failed algorithms, worst first: how often each OLL and PLL case was failed and its average
+  time, and how many extra moves each F2L case took. A fail is a wrong turn, going off the
+  algorithm, or doing another case's algorithm; using an alternate is not. A case is ranked once it
+  has come up 3 times.
 - Sorting, filtering, charts, best splits, and cross turns over the shortest.
 
 **v1.6 Any cross color**
@@ -120,7 +123,8 @@ designed in detail with Charles before it is coded.
 right, none is marked "Resynced", and the debug page or a reload is never needed. They include a
 deliberate OLL or PLL mistake, an alternate, the user's own algorithm and a cross that isn't white.
 Afterwards their statistics are right, and nothing on screen annoys Charles enough to change first.
-The user's own mistakes don't count against it.
+The user's own mistakes don't count against it. If the app gets something wrong, it is fixed and
+the 10 solves start again.
 
 ### v3.0 Algorithm memorization
 
