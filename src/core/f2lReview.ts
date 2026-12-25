@@ -6,9 +6,9 @@
  */
 
 import type { CubeState, FaceTurn } from './cube';
-import { recognizePairs, type PairStatus } from './f2l';
-import { parseAlg, simplifyTurns } from './moves';
-import { groupMoves, solveEnds, statesAfter } from './timing';
+import { recognizePairs, standardTurns, type PairStatus } from './f2l';
+import { simplifyTurns } from './moves';
+import { solveEnds, statesAfter } from './timing';
 
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
 
@@ -37,18 +37,10 @@ export interface PairReview {
   hadChoice: boolean;
 }
 
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
-
 function sameTurns(a: FaceTurn[], b: FaceTurn[]): boolean {
   return (
     a.length === b.length && a.every((t, i) => t.face === b[i].face && t.amount === b[i].amount)
   );
-}
-
-/** What the cube reports for a case's standard algorithm, the U turn to make first included. */
-function standardTurns({ pre, alg, frame }: CaseStatus): FaceTurn[] {
-  const text = [PRE_TEXT[pre], alg].filter(Boolean).join(' ');
-  return parseAlg(text, frame).steps.flatMap((step) => step.turns);
 }
 
 /** Your turns did exactly the standard path from the starting point, once simplified. */
@@ -57,14 +49,11 @@ function isStandard(status: PairStatus, yours: FaceTurn[]): boolean {
   return sameTurns(simplifyTurns(yours), simplifyTurns(standardTurns(status)));
 }
 
-/** A case's standard algorithm, counted as the splits table counts moves. */
-const countStandard = (status: CaseStatus): number => groupMoves(standardTurns(status)).length;
-
 /** The other pairs that were a case, with their counts: the shortest first, ties in pair order. */
 function otherChoices(pairs: PairStatus[], pair: number): NonNullable<PairReview['shorter']>[] {
   return pairs
     .filter((p): p is CaseStatus => p.kind === 'case' && p.pair !== pair)
-    .map((status) => ({ status, moves: countStandard(status) }))
+    .map((status) => ({ status, moves: status.turns }))
     .sort((a, b) => a.moves - b.moves);
 }
 
@@ -92,7 +81,7 @@ export function reviewF2l(start: CubeState, turns: FaceTurn[]): PairReview[] {
     const home = homePairs(pairsAt(to)).filter((pair) => !reviews.some((r) => r.pair === pair));
     const pair = home.find((p) => pairs[p].kind !== 'solved') ?? home[0];
     const status = pairs[pair];
-    const standardMoves = status.kind === 'case' ? countStandard(status) : null;
+    const standardMoves = status.kind === 'case' ? status.turns : null;
     const others = otherChoices(pairs, pair);
     const isShorter =
       others.length > 0 &&

@@ -21,6 +21,7 @@ import {
 } from './f2l.fixture';
 import { COLOR_NAMES, LL_FRAMES } from './moves';
 import { PAIRS, crossDone, f2lDone } from './stages';
+import { groupMoves } from './timing';
 
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
 
@@ -104,10 +105,8 @@ describe('every case, every pair, every U turn', () => {
           const after = solvePair(s, mine);
           const done = c.number >= 37 && a !== 0 ? f2lDone(after) : isSolved(after);
           expect(done, `case ${c.number} a ${a}`).toBe(true);
-          expect(mine.turns).toBe(
-            (mine.pre === 0 ? 0 : 1) +
-              mine.alg.split(' ').filter((t) => t !== '' && !/^[xyz]/.test(t)).length,
-          );
+          const path = [...D(mine.pre), ...turnsOf(mine.alg, mine.frame)];
+          expect(mine.turns).toBe(groupMoves(path).length);
           // The folded algorithm never starts with a U turn when you also make U turns first.
           if (mine.pre !== 0) expect(c.alg.split(' ')[0]).not.toMatch(/^U/);
         }
@@ -120,6 +119,33 @@ describe('every case, every pair, every U turn', () => {
 function otherSlots(s: CubeState, pair: number) {
   return PAIRS.filter((_, q) => q !== pair).map(([c, e]) => [s.cp[c], s.co[c], s.ep[e], s.eo[e]]);
 }
+
+describe('a U turn right before a d', () => {
+  it('counts as one move with it: case 11 with no U turn first is 7', () => {
+    const [status] = [0, 1, 2, 3]
+      .map((a) => asCase(recognizePairs(casePosition(0, 11, a))![0]))
+      .filter((s) => s.pre === 0);
+    expect(status.alg).toContain('U d');
+    expect(status.turns).toBe(7);
+  });
+
+  it('decides the suggestion: case 11 before case 34 with U first', () => {
+    // Before, both counted as 8 and the lower pair, case 34, was suggested.
+    const random = seededRandom(5);
+    let found = 0;
+    for (let i = 0; i < 100_000 && found === 0; i++) {
+      const pairs = recognizePairs(randomCrossDone(random))!;
+      const cases = pairs.filter((p) => p.kind === 'case');
+      if (cases.length !== 2) continue;
+      const [first, second] = cases;
+      if (first.f2lCase.number !== 34 || first.turns !== 8) continue;
+      if (second.f2lCase.number !== 11 || second.pre !== 0) continue;
+      found++;
+      expect(suggestPair(pairs)).toBe(second.pair);
+    }
+    expect(found).toBe(1);
+  });
+});
 
 describe('random positions with the cross done', () => {
   it('solves each case pair and leaves the cross and the other slots alone', () => {

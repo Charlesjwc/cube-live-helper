@@ -8,11 +8,12 @@
  * run backwards on a solved cube, gives exactly the position it solves.
  */
 
-import { SOLVED, applyTurn, type CubeState } from './cube';
+import { SOLVED, applyTurn, type CubeState, type FaceTurn } from './cube';
 import { F2L_CASES, type F2lCase } from './algorithms';
 import { type Auf } from './cases';
 import { LL_FRAMES, invertTurns, parseAlg, type Frame } from './moves';
 import { PAIRS, crossDone } from './stages';
+import { groupMoves } from './timing';
 
 /** Each pair named by its two colors, in pair order. */
 export const PAIR_NAMES: readonly string[] = [
@@ -37,12 +38,19 @@ export type PairStatus =
       frame: Frame;
       pre: Auf;
       alg: string;
+      /**
+       * The moves of the algorithm with the U turn first, counted as the splits table does: a U
+       * turn right before a `d` is one move with it, and rotations don't count.
+       */
       turns: number;
     };
 
 interface TableEntry {
   f2lCase: F2lCase;
-  auf: Auf;
+  /** The rest is as in PairStatus. */
+  pre: Auf;
+  alg: string;
+  turns: number;
 }
 
 /** Where a pair's corner and edge are and how they are turned. */
@@ -57,23 +65,6 @@ function pairKey(state: CubeState, pair: number): string {
 function uTurns(state: CubeState, k: number): CubeState {
   return k % 4 === 0 ? state : applyTurn(state, { face: 'D', amount: (k % 4) as 1 | 2 | 3 });
 }
-
-function buildTable(pair: number): Map<string, TableEntry> {
-  const frame = pairFrame(pair);
-  const table = new Map<string, TableEntry>();
-  for (const f2lCase of F2L_CASES) {
-    const turns = parseAlg(f2lCase.alg, frame).steps.flatMap((step) => step.turns);
-    const start = invertTurns(turns).reduce(applyTurn, SOLVED);
-    for (let a = 0; a < 4; a++) {
-      const key = pairKey(uTurns(start, a), pair);
-      if (!table.has(key)) table.set(key, { f2lCase, auf: ((4 - a) % 4) as Auf });
-    }
-  }
-  return table;
-}
-
-/** One lookup table per pair, built once when the module loads. Exported for the tests. */
-export const F2L_TABLES: readonly ReadonlyMap<string, TableEntry>[] = [0, 1, 2, 3].map(buildTable);
 
 const U_AMOUNT: Record<string, number> = { U: 1, U2: 2, "U'": 3 };
 const U_TEXT = ['', 'U', 'U2', "U'"];
@@ -90,6 +81,32 @@ function fold(auf: Auf, alg: string): { pre: Auf; alg: string } {
   const rest = tokens.slice(1);
   return { pre: 0, alg: (sum === 0 ? rest : [U_TEXT[sum], ...rest]).join(' ') };
 }
+
+/** What the cube reports for an algorithm with the U turn first, held in `frame`. */
+export function standardTurns(a: { pre: Auf; alg: string; frame: Frame }): FaceTurn[] {
+  const text = [U_TEXT[a.pre], a.alg].filter(Boolean).join(' ');
+  return parseAlg(text, a.frame).steps.flatMap((step) => step.turns);
+}
+
+function buildTable(pair: number): Map<string, TableEntry> {
+  const frame = pairFrame(pair);
+  const table = new Map<string, TableEntry>();
+  for (const f2lCase of F2L_CASES) {
+    const turns = parseAlg(f2lCase.alg, frame).steps.flatMap((step) => step.turns);
+    const start = invertTurns(turns).reduce(applyTurn, SOLVED);
+    for (let a = 0; a < 4; a++) {
+      const key = pairKey(uTurns(start, a), pair);
+      if (table.has(key)) continue;
+      const { pre, alg } = fold(((4 - a) % 4) as Auf, f2lCase.alg);
+      const count = groupMoves(standardTurns({ pre, alg, frame })).length;
+      table.set(key, { f2lCase, pre, alg, turns: count });
+    }
+  }
+  return table;
+}
+
+/** One lookup table per pair, built once when the module loads. Exported for the tests. */
+export const F2L_TABLES: readonly ReadonlyMap<string, TableEntry>[] = [0, 1, 2, 3].map(buildTable);
 
 function pairStatus(state: CubeState, pair: number): PairStatus {
   const [corner, edge] = PAIRS[pair];
@@ -111,11 +128,7 @@ function pairStatus(state: CubeState, pair: number): PairStatus {
   }
   const entry = F2L_TABLES[pair].get(pairKey(state, pair));
   if (!entry) throw new Error(`No F2L case for pair ${pair} at ${pairKey(state, pair)}`);
-  const { pre, alg } = fold(entry.auf, entry.f2lCase.alg);
-  // Rotations (x, y, z) turn nothing, so they don't count.
-  const turning = alg.split(' ').filter((token) => token !== '' && !/^[xyz]/.test(token));
-  const turns = (pre === 0 ? 0 : 1) + turning.length;
-  return { pair, kind: 'case', f2lCase: entry.f2lCase, frame: pairFrame(pair), pre, alg, turns };
+  return { pair, kind: 'case', frame: pairFrame(pair), ...entry };
 }
 
 /** The status of each of the 4 pairs, in pair order; null when the cross is not done. */
