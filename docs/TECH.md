@@ -277,7 +277,8 @@ that leave the cross and the solved pairs alone and give some pair an algorithm,
 with the fewest turns, counting the insert and that pair's algorithm.
 
 **Which pair.** The unsolved pairs are recognized when the cross is done and after each pair
-goes in. The one with the fewest turns (U turn included) is the suggestion.
+goes in. The one with the fewest turns (U turn included) is the suggestion. A U turn right before a
+`d` counts as one turn with it, since both turn the same layer.
 
 **U and d turns.** The cube reports a U turn and a `d` the same way (one turn of the top face),
 so a U turn before starting could be lining a pair up or be an algorithm's own first U or d. The
