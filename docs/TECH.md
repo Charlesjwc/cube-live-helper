@@ -59,6 +59,7 @@ src/
             DebugPage); HelperPanel picks CrossView, F2lView or LastLayerView
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy
+start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start
 ```
 
 **The rules:** `core` imports only from `core`; `device` and `data` import only from `core`; `app`
