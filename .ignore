@@ -1,0 +1,3 @@
+# Large files that code searches (ripgrep) should skip. They are still in git.
+vendor/
+package-lock.json

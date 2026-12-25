@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { startCross, type CrossHelper } from '../core/cross';
 import { startF2lTracker, type F2lTracker } from '../core/f2lTracker';
 import { startTracker, type Tracker } from '../core/tracker';
-import { loadHelper } from '../data/settings';
+import { helperSetting } from '../data/settings';
 
 /** The helper's store (Zustand). The helper controller writes it; the panel reads it. */
 export interface HelperStore {
@@ -20,5 +20,5 @@ export const useHelper = create<HelperStore>(() => ({
   tracker: startTracker(null),
   f2l: startF2lTracker(null),
   cross: startCross(null),
-  on: loadHelper(),
+  on: helperSetting.load(),
 }));

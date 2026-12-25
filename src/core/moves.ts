@@ -9,7 +9,7 @@
  * frame; the cube itself only ever reports plain face turns.
  */
 
-import { FACES, type Face, type FaceTurn } from './cube';
+import { FACES, applyTurn, type CubeState, type Face, type FaceTurn } from './cube';
 
 /** For each of your faces (the letter in an algorithm), the center (our face) that is there. */
 export type Frame = Readonly<Record<Face, Face>>;
@@ -77,7 +77,8 @@ export interface AlgStep {
   turns: FaceTurn[];
 }
 
-const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
+/** The face across the cube. Turns of opposite faces can be done in either order. */
+export const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
 
 /** The axis each face turns around, and whether it turns the same way as that axis (+1) or not. */
 const FACE_AXIS: Record<Face, readonly [Axis, 1 | -1]> = {
@@ -132,6 +133,19 @@ export function parseAlg(text: string, frame: Frame): { steps: AlgStep[]; endFra
     steps.push({ text: token, turns });
   }
   return { steps, endFrame: f };
+}
+
+/** `k` quarter turns of your U, clockwise, as written; nothing for 0. */
+export const U_TEXT = ['', 'U', 'U2', "U'"] as const;
+
+/** An algorithm's text with your `pre` quarter turns of U written first. */
+export function withUFirst(pre: number, alg: string): string {
+  return [U_TEXT[pre], alg].filter(Boolean).join(' ');
+}
+
+/** The cube after `k` quarter turns of your U, which is our D however you hold the cube. */
+export function turnU(state: CubeState, k: number): CubeState {
+  return k % 4 === 0 ? state : applyTurn(state, turn('D', k));
 }
 
 /** The turns that undo `turns`: reversed, each turned the other way. */

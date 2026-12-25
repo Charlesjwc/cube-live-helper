@@ -4,11 +4,10 @@
  */
 
 import { Alg } from 'cubing/alg';
-import { LL_FRAMES, parseAlg, rotateFrame, type Frame } from '../core/moves';
+import { LL_FRAMES, parseAlg, rotateFrame, withUFirst, type Frame } from '../core/moves';
 import { PAIRS } from '../core/stages';
 import { CORNER_TO_CUBING, EDGE_TO_CUBING } from './toKPattern';
 
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
 const Y_TEXT = ['', 'y', 'y2', "y'"];
 
 /** How many y turns take `from` to `to` (both yellow-up holds). */
@@ -29,7 +28,7 @@ function yTurns(from: Frame, to: Frame): number {
  * from that hold and the inverted algorithm brings it back to the advised one.
  */
 export function pictureSetup(frame: Frame, pre: number, alg: string): string {
-  const turns = [PRE_TEXT[pre], alg].filter(Boolean).join(' ');
+  const turns = withUFirst(pre, alg);
   const hold = yTurns(LL_FRAMES[0], frame);
   const back = yTurns(frame, parseAlg(turns, frame).endFrame);
   return ['z2', Y_TEXT[hold], Y_TEXT[back], new Alg(turns).invert().toString()]

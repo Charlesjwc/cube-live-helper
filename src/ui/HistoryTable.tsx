@@ -11,7 +11,7 @@ import {
 } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { SUB_STAGES_OF, SolveDetails, ownTimeText, rowDate } from './SolveDetails';
-import { subSplitsOf } from './solveText';
+import { STAGE_NAMES, subSplitsOf } from './solveText';
 import { setExpanded, setShowSubSplits, toggleOpen } from './timerController';
 import { useTimer } from './timerStore';
 
@@ -24,7 +24,6 @@ const HELP_ALL = 'All your solves, minus any DNFs, averaged. ' + HELP_REST;
 
 const HELP_SUB = ' Pairs and OLL steps leave out resynced solves.';
 
-const STAGE_HEADERS = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 const SUB_HEADERS: Record<SubStage, string> = {
   pair1: 'P1',
   pair2: 'P2',
@@ -74,7 +73,7 @@ export function HistoryTable() {
               <th>Time</th>
               {STAGES.map((stage) => (
                 <Fragment key={stage}>
-                  <th>{STAGE_HEADERS[stage]}</th>
+                  <th>{STAGE_NAMES[stage]}</th>
                   {partsOf(stage).map((part) => (
                     <th key={part}>{SUB_HEADERS[part]}</th>
                   ))}

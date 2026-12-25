@@ -10,17 +10,9 @@ import {
   trackF2lTurn,
   type F2lTracker,
 } from './f2lTracker';
-import {
-  D,
-  applyTurns,
-  casePosition,
-  pairSolved,
-  randomCrossDone,
-  seededRandom,
-  turnsOf,
-} from './f2l.fixture';
+import { D, applyTurns, casePosition, randomCrossDone, seededRandom, turnsOf } from './f2l.fixture';
 import { invertTurns, parseAlg } from './moves';
-import { crossDone, f2lDone } from './stages';
+import { crossDone, f2lDone, pairHome } from './stages';
 
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
 
@@ -94,12 +86,12 @@ function playNext(p: Player, pair: number): void {
 
 /** Play `pair`'s shown algorithm until that pair is solved. */
 function insertPair(p: Player, pair: number, limit = 40): void {
-  for (let i = 0; i < limit && !pairSolved(p.state, pair); i++) {
+  for (let i = 0; i < limit && !pairHome(p.state, pair); i++) {
     playNext(p, pair);
     expect(p.kind).not.toBe('idle');
     expect(p.kind).not.toBe('off');
   }
-  expect(pairSolved(p.state, pair)).toBe(true);
+  expect(pairHome(p.state, pair)).toBe(true);
 }
 
 /** Random cross-done positions with at least two pairs that are cases. */
@@ -401,7 +393,7 @@ describe('going off', () => {
       const target = suggestPair(pairs)!;
       const shown = asCase(pairs[target]);
       p.play([...D(shown.pre), ...turnsOf(shown.alg, shown.frame)]);
-      expect(pairSolved(p.state, target)).toBe(true);
+      expect(pairHome(p.state, target)).toBe(true);
       expect(['ready', 'done']).toContain(p.kind);
       inserted++;
     }
@@ -421,7 +413,7 @@ describe('going off', () => {
       p.play(OFF_TURNS).play(invertTurns(OFF_TURNS));
       expect(p.kind).toBe('off');
       p.play(rest);
-      expect(pairSolved(p.state, pair)).toBe(true);
+      expect(pairHome(p.state, pair)).toBe(true);
       expect(['ready', 'done']).toContain(p.kind);
       if (p.kind === 'ready') expect(p.ready().pairs[pair].kind).toBe('solved');
       checked++;
@@ -523,7 +515,7 @@ describe('starting over from off', () => {
           const before = p.tracker;
           if (before.kind !== 'off') break;
           const after = applyTurns(p.state, turns);
-          const wentIn = before.pairs.some((x) => x.kind !== 'solved' && pairSolved(after, x.pair));
+          const wentIn = before.pairs.some((x) => x.kind !== 'solved' && pairHome(after, x.pair));
           const stuckOut = before.pairs.some((x) => {
             if (x.kind !== 'stuck') return false;
             const now = recognizePairs(after);
@@ -625,7 +617,7 @@ describe('your own way', () => {
         const t = p.tracker;
         if (
           t.kind === 'ready' &&
-          t.pairs.some((x) => x.kind !== 'solved' && pairSolved(q.state, x.pair)) &&
+          t.pairs.some((x) => x.kind !== 'solved' && pairHome(q.state, x.pair)) &&
           crossDone(q.state)
         ) {
           // It went in off the path if the tracker never followed on the way.

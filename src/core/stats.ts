@@ -50,7 +50,7 @@ export interface WithSplits extends Timed {
   splits: Splits | null;
 }
 
-/** Mean time, stage times and moves over a set of solves; null where there is nothing to average. */
+/** Mean time, stage times and moves over some solves; null where there is nothing to average. */
 export interface SplitMeans {
   time: number | null;
   cross: number | null;

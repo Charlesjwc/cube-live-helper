@@ -1,27 +1,14 @@
 import { useMemo, useState } from 'react';
-import { PAIR_NAMES, pairFrame, type PairStatus } from '../core/f2l';
+import { PAIR_NAMES, pairFrame } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { COLOR_NAMES } from '../core/moves';
 import type { SavedSolve } from '../data/solve';
 import { F2lPicture } from './F2lView';
+import { stuckWhere } from './f2lText';
 import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from './solveText';
 
 // The F2L part of the solve details: the pair behind each Pair row of the splits table, with
 // its case, the standard algorithm, your moves, and the pair that was shorter to insert.
-
-type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
-
-/** "the edge was in the blue-orange slot": the panel's stuck sentence in the past tense. */
-function stuckWhere(p: StuckStatus): string {
-  const slot = (pair: number) => `the ${PAIR_NAMES[pair]} slot`;
-  if (p.corner !== null && p.edge !== null) {
-    return p.corner === p.edge
-      ? `the corner and edge were in ${slot(p.corner)}`
-      : `the corner was in ${slot(p.corner)} and the edge in ${slot(p.edge)}`;
-  }
-  if (p.corner !== null) return `the corner was in ${slot(p.corner)}`;
-  return `the edge was in ${slot(p.edge!)}`;
-}
 
 /** The pair that was shorter to insert at that point, or that yours was the shortest. */
 function Choice({ review: { shorter, hadChoice } }: { review: PairReview }) {
@@ -95,7 +82,7 @@ function PairEntry(props: {
     <div className="f2l-review-pair">
       {s.kind === 'stuck' ? (
         <p className="f2l-review-line">
-          {name} was stuck, {stuckWhere(s)}
+          {name} was stuck, {stuckWhere(s, 'past')}
         </p>
       ) : (
         <button className="f2l-review-line f2l-review-case" aria-expanded={open} onClick={onToggle}>

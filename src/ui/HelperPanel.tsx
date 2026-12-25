@@ -1,6 +1,6 @@
 import { CrossView } from './CrossView';
 import { F2lView } from './F2lView';
-import { LastLayerView } from './LastLayerPanel';
+import { LastLayerView } from './LastLayerView';
 import { useHelper } from './helperStore';
 import { useApp } from './store';
 

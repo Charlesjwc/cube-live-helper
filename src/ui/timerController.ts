@@ -2,7 +2,7 @@ import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/t
 import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
-import { saveInspection, saveSubSplits } from '../data/settings';
+import { inspectionSetting, subSplitsSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { newScramble } from './scramble';
 import { session } from './session';
@@ -228,13 +228,13 @@ async function reloadSolves(): Promise<void> {
 }
 
 export function setInspection(on: boolean): void {
-  saveInspection(on);
+  inspectionSetting.save(on);
   useTimer.setState({ inspection: on });
 }
 
 /** The tick box of the expanded table: show the pairs and OLL steps, and remember the choice. */
 export function setShowSubSplits(on: boolean): void {
-  saveSubSplits(on);
+  subSplitsSetting.save(on);
   useTimer.setState({ showSubSplits: on });
 }
 

@@ -8,7 +8,7 @@
 
 import { applyTurn, isSolved, toFacelets, type CubeState, type Face, type FaceTurn } from './cube';
 import { type Algorithm, type Step } from './algorithms';
-import { LL_FRAMES, parseAlg, type Frame } from './moves';
+import { LL_FRAMES, OPPOSITE, parseAlg, turnU, type Frame } from './moves';
 import { f2lDone, ollDone } from './stages';
 
 /** The three top-layer stickers on one side, left to right as you look straight at it. */
@@ -55,16 +55,11 @@ export type Recognition =
 /** Your U turns before an algorithm, in quarter turns clockwise (1 = U, 2 = U2, 3 = U'). */
 export type Auf = 0 | 1 | 2 | 3;
 
-/** `k` of your U turns, which are our D turns whichever way you hold the cube. */
-function uTurns(state: CubeState, k: number): CubeState {
-  return k % 4 === 0 ? state : applyTurn(state, { face: 'D', amount: (k % 4) as 1 | 2 | 3 });
-}
-
 /** The sides turned so that `sides[k]` becomes the front. */
 const turned = (sides: Side[], k: number): Side[] => [0, 1, 2, 3].map((i) => sides[(i + k) % 4]);
 
-const OPPOSITE_COLOR: Partial<Record<Face, Face>> = { F: 'B', B: 'F', L: 'R', R: 'L' };
-const opposite = (a: Face, b: Face) => OPPOSITE_COLOR[a] === b;
+/** The two colors are on opposite faces, such as green and blue. */
+const opposite = (a: Face, b: Face) => OPPOSITE[a] === b;
 
 const unknown = (step: Step): Recognition => ({ step, name: '?', why: 'Unknown case' });
 const named = (step: Step, name: string, why: string): Recognition => ({ step, name, why });
@@ -214,14 +209,14 @@ export function recognize(state: CubeState): Recognition | null {
   if (sides.some((s) => s[1] === YELLOW)) return recognizeEdges(sides);
   if (!ollDone(state)) return recognizeCorners(sides);
   if (isSolved(state)) return { step: 'solved' };
-  if ([1, 2, 3].some((k) => isSolved(uTurns(state, k)))) return { step: 'aligned' };
+  if ([1, 2, 3].some((k) => isSolved(turnU(state, k)))) return { step: 'aligned' };
   return recognizePll(sides);
 }
 
 function reachesGoal(state: CubeState, step: Step): boolean {
   if (step === 'oll-edges') return state.eo.slice(4, 8).every((x) => x === 0);
   if (step === 'oll-corners') return ollDone(state);
-  return [0, 1, 2, 3].some((k) => isSolved(uTurns(state, k)));
+  return [0, 1, 2, 3].some((k) => isSolved(turnU(state, k)));
 }
 
 const algTurns = (algorithm: Algorithm, frame: Frame): FaceTurn[] =>
@@ -231,7 +226,7 @@ const algTurns = (algorithm: Algorithm, frame: Frame): FaceTurn[] =>
 export function preAuf(state: CubeState, algorithm: Algorithm, frame: Frame): Auf | null {
   const turns = algTurns(algorithm, frame);
   for (const k of [0, 1, 3, 2] as const) {
-    if (reachesGoal(turns.reduce(applyTurn, uTurns(state, k)), algorithm.step)) return k;
+    if (reachesGoal(turns.reduce(applyTurn, turnU(state, k)), algorithm.step)) return k;
   }
   return null;
 }
@@ -260,5 +255,5 @@ export function holdAdvice(
 /** When the last layer only needs a U turn, the U turn that solves the cube; otherwise null. */
 export function finalAuf(state: CubeState): Auf | null {
   if (recognize(state)?.step !== 'aligned') return null;
-  return ([1, 2, 3] as const).find((k) => isSolved(uTurns(state, k))) ?? null;
+  return ([1, 2, 3] as const).find((k) => isSolved(turnU(state, k))) ?? null;
 }

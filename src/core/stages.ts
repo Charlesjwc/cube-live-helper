@@ -29,13 +29,16 @@ export const PAIRS: readonly (readonly [corner: number, edge: number])[] = [
   [3, 11], // UBR + BR
 ];
 
+/** The pair's corner and edge are home and turned the right way. */
+export function pairHome(s: CubeState, pair: number): boolean {
+  const [c, e] = PAIRS[pair];
+  return s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0;
+}
+
 /** With the cross done, how many pairs are home (0 to 4); 0 when it is not done. */
 export function pairsDone(s: CubeState): 0 | 1 | 2 | 3 | 4 {
   if (!crossDone(s)) return 0;
-  const home = PAIRS.filter(
-    ([c, e]) => s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0,
-  );
-  return home.length as 0 | 1 | 2 | 3 | 4;
+  return PAIRS.filter((_, pair) => pairHome(s, pair)).length as 0 | 1 | 2 | 3 | 4;
 }
 
 /** The cross is done, and all four corner-edge pairs are home and turned the right way. */

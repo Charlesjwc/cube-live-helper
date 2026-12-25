@@ -16,8 +16,8 @@
 import { sameState, type CubeState, type FaceTurn } from './cube';
 import { recognizePairs, suggestPair, takeOut, type PairStatus, type TakeOut } from './f2l';
 import { locate } from './follow';
-import { invertTurns, parseAlg, simplifyTurns, type Frame } from './moves';
-import { PAIRS, crossDone, f2lDone } from './stages';
+import { invertTurns, parseAlg, simplifyTurns, withUFirst, type Frame } from './moves';
+import { crossDone, f2lDone, pairHome } from './stages';
 
 /** More undo turns than this and the helper stops guiding until a pair is solved. */
 export const F2L_OFF_AFTER_UNDO_TURNS = 5;
@@ -70,16 +70,9 @@ export type F2lTracker =
 type Ready = Extract<F2lTracker, { kind: 'ready' }>;
 type Following = Extract<F2lTracker, { kind: 'following' }>;
 
-const U_TEXT = ['', 'U', 'U2', "U'"];
-
-function pairSolved(s: CubeState, pair: number): boolean {
-  const [c, e] = PAIRS[pair];
-  return s.cp[c] === c && s.co[c] === 0 && s.ep[e] === e && s.eo[e] === 0;
-}
-
 /** The cross is done and a pair that was not solved before is solved now. */
 function pairWentIn(before: PairStatus[], after: CubeState): boolean {
-  return crossDone(after) && before.some((p) => p.kind !== 'solved' && pairSolved(after, p.pair));
+  return crossDone(after) && before.some((p) => p.kind !== 'solved' && pairHome(after, p.pair));
 }
 
 /**
@@ -95,7 +88,7 @@ function stuckCameOut(before: PairStatus[], after: CubeState): boolean {
   });
 }
 
-/** Whether the pairs must be recognized again: a pair went in, a stuck piece came out, or F2L is done. */
+/** Recognize the pairs again: a pair went in, a stuck piece came out, or F2L is done. */
 const recognizeAgain = (before: PairStatus[], after: CubeState) =>
   pairWentIn(before, after) || stuckCameOut(before, after) || f2lDone(after);
 
@@ -122,7 +115,7 @@ function candidatesOf(pairs: PairStatus[]): Candidate[] {
     .map((p) => ({
       pair: p.pair,
       frame: p.frame,
-      text: [U_TEXT[p.pre], p.alg].filter(Boolean).join(' '),
+      text: withUFirst(p.pre, p.alg),
       done: 0,
     }));
 }

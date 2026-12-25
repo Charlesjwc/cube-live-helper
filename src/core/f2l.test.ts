@@ -10,17 +10,9 @@ import {
   takeOut,
   type PairStatus,
 } from './f2l';
-import {
-  D,
-  applyTurns,
-  casePosition,
-  pairSolved,
-  randomCrossDone,
-  seededRandom,
-  turnsOf,
-} from './f2l.fixture';
+import { D, applyTurns, casePosition, randomCrossDone, seededRandom, turnsOf } from './f2l.fixture';
 import { COLOR_NAMES, LL_FRAMES } from './moves';
-import { PAIRS, crossDone, f2lDone } from './stages';
+import { PAIRS, crossDone, f2lDone, pairHome } from './stages';
 import { groupMoves } from './timing';
 
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
@@ -160,7 +152,7 @@ describe('random positions with the cross done', () => {
         if (p.kind !== 'case') continue;
         cases++;
         const after = solvePair(s, p);
-        expect(pairSolved(after, p.pair)).toBe(true);
+        expect(pairHome(after, p.pair)).toBe(true);
         expect(crossDone(after)).toBe(true);
         expect(otherSlots(after, p.pair)).toEqual(otherSlots(s, p.pair));
       }
@@ -358,7 +350,7 @@ describe('takeOut', () => {
             [0, 1, 2, 3].flatMap((pre) => {
               const after = doInsert(s, slot, pre, alg);
               if (!crossDone(after)) return [];
-              if (pairs.some((p) => p.kind === 'solved' && !pairSolved(after, p.pair))) return [];
+              if (pairs.some((p) => p.kind === 'solved' && !pairHome(after, p.pair))) return [];
               const now = recognizePairs(after)!;
               const next = suggestPair(now);
               if (next === null) return [];

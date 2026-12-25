@@ -3,49 +3,23 @@ import { TwistyPlayer } from 'cubing/twisty';
 import { F2L_GROUP_LABELS } from '../core/algorithms';
 import { PAIR_NAMES, type PairStatus } from '../core/f2l';
 import type { F2lTracker } from '../core/f2lTracker';
-import { COLOR_NAMES, type Frame } from '../core/moves';
+import { COLOR_NAMES, U_TEXT, type Frame } from '../core/moves';
 import { pictureMask, pictureSetup } from './f2lPicture';
+import { stuckShort, stuckWhere } from './f2lText';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
 type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
 
-const PRE_TEXT = ['', 'U', 'U2', "U'"];
-
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "edge in the green-orange slot", for the Other pairs line. */
-function stuckShort(p: StuckStatus): string {
-  const slot = (pair: number) => `the ${PAIR_NAMES[pair]} slot`;
-  if (p.corner !== null && p.edge !== null) {
-    return p.corner === p.edge
-      ? `corner and edge in ${slot(p.corner)}`
-      : `corner in ${slot(p.corner)}, edge in ${slot(p.edge)}`;
-  }
-  if (p.corner !== null) return `corner in ${slot(p.corner)}`;
-  return `edge in ${slot(p.edge!)}`;
-}
-
 /** "Green-red: the edge is in the blue-orange slot." */
-function stuckSentence(p: StuckStatus): string {
-  const slot = (pair: number) => `the ${PAIR_NAMES[pair]} slot`;
-  let where: string;
-  if (p.corner !== null && p.edge !== null) {
-    where =
-      p.corner === p.edge
-        ? `the corner and edge are in ${slot(p.corner)}`
-        : `the corner is in ${slot(p.corner)} and the edge in ${slot(p.edge)}`;
-  } else if (p.corner !== null) {
-    where = `the corner is in ${slot(p.corner)}`;
-  } else {
-    where = `the edge is in ${slot(p.edge!)}`;
-  }
-  return `${capitalize(PAIR_NAMES[p.pair])}: ${where}.`;
-}
+const stuckSentence = (p: StuckStatus) =>
+  `${capitalize(PAIR_NAMES[p.pair])}: ${stuckWhere(p, 'now')}.`;
 
 /** "Front: red, then U": the hold, and the U turn to make first if there is one. */
 const holdText = (frame: Frame, pre: number) =>
-  `Front: ${COLOR_NAMES[frame.F]}${pre !== 0 ? `, then ${PRE_TEXT[pre]}` : ''}`;
+  `Front: ${COLOR_NAMES[frame.F]}${pre !== 0 ? `, then ${U_TEXT[pre]}` : ''}`;
 
 /** One other pair on the Other pairs line. */
 function otherText(p: PairStatus): string {

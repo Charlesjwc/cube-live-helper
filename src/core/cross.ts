@@ -28,7 +28,7 @@ const TURNS: readonly FaceTurn[] = FACES.flatMap((face) =>
 let moveTable: Int8Array[] | null = null; // [turn][code] -> code
 let distTable: Int8Array | null = null;
 
-/** Where one edge piece goes under each turn, worked out from applyTurn (no second copy of the turn data). */
+/** Where one edge piece goes under each turn, worked out from applyTurn. */
 function buildMoveTable(): Int8Array[] {
   return TURNS.map((turn) => {
     const row = new Int8Array(CODES);
@@ -68,7 +68,7 @@ function moveIndex(index: number, turn: number): number {
   return out;
 }
 
-/** Build the table now (the helper controller calls this at start so the first turn doesn't wait). */
+/** Build the table now: called at start, so the first turn doesn't wait for it. */
 export function warmCrossTable(): void {
   if (distTable) return;
   moveTable = buildMoveTable();
