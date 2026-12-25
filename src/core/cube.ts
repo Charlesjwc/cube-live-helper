@@ -1,5 +1,5 @@
 /**
- * The cube state, stored as pieces ("cubies"), as described in docs/TECH.md section 3.1.
+ * The cube state, stored as pieces ("cubies"), as described in docs/CUBE_LOGIC.md section 1.
  *
  * - 8 corner slots: which corner piece sits in each slot (cp) and its twist 0, 1 or 2 (co).
  * - 12 edge slots: which edge piece sits in each slot (ep) and whether it is flipped, 0 or 1 (eo).

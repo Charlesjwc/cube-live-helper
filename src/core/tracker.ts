@@ -1,6 +1,5 @@
 /**
- * Following your turns through a last-layer algorithm (docs/TECH.md sections 3.5 and 3.6, spec
- * docs/specs/v0.3-following.md).
+ * Following your turns through a last-layer algorithm (docs/CUBE_LOGIC.md sections 5 and 6).
  *
  * After each reported turn we compare cube **states**, not turn letters: where the new state is
  * on the algorithm's path (the state after each written step), the helper knows how far you

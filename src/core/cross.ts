@@ -1,5 +1,5 @@
 /**
- * The shortest white cross (docs/TECH.md section 3.9, spec docs/specs/v0.5-cross-search.md).
+ * The shortest white cross (docs/CUBE_LOGIC.md section 9).
  *
  * Only the 4 white edges matter for the cross. In our model white is U, so they are the edge
  * pieces 0 UR, 1 UF, 2 UL and 3 UB. For each of them, its slot s (0 to 11) and flip f (0 or 1)
@@ -177,7 +177,7 @@ export function crossText(turns: FaceTurn[]): string {
   return turns.map((t) => userTurnText(t, CROSS_HOLD)).join(' ');
 }
 
-/** The cross part of the helper (spec docs/specs/v0.5-cross-panel.md). */
+/** The cross part of the helper. */
 export type CrossHelper =
   | { kind: 'none' } // no cube, or the cross is done
   | { kind: 'cross'; plan: FaceTurn[] }; // our faces, never empty
@@ -205,7 +205,7 @@ export function trackCrossTurn(h: CrossHelper, turn: FaceTurn, state: CubeState)
   return startCross(state);
 }
 
-/** The shortest cross and where yours ended, for the solve details (spec docs/specs/v0.5-cross-review.md). */
+/** The shortest cross and where yours ended, for the solve details. */
 export interface CrossReview {
   /** bestCross of the start. */
   shortest: FaceTurn[];

@@ -5,7 +5,7 @@ import { bestCross, crossText } from '../src/core/cross';
 // Times solves with the simulated cube: live splits, the stop on the solving turn, and the
 // space-stop penalty (+2 one turn away, DNF further).
 
-// The known solve from the stages spec (A), in our model's letters.
+// The known solve of knownSolve.fixture.ts, in our model's letters.
 const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
 const SOLUTION = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
 const SOLUTION_TURNS = SOLUTION.split(' ');

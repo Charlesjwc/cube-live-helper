@@ -127,7 +127,7 @@ function penaltyLabel(p: Penalty): string {
   return p.plus2s === 0 ? 'OK' : `+${2 * p.plus2s}`;
 }
 
-/** Your cross compared with the shortest one (spec docs/specs/v1.0-solve-review.md). */
+/** Your cross compared with the shortest one. */
 function CrossReview({ solve }: { solve: SavedSolve }) {
   const review = useMemo(() => crossReviewOf(solve), [solve]);
   const yours = useMemo(() => yourCrossMoves(solve), [solve]);

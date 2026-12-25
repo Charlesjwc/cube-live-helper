@@ -1,6 +1,6 @@
 /**
  * Following your turns along an algorithm's path, shared by the last-layer tracker and the F2L
- * tracker (docs/TECH.md sections 3.6 and 3.8, spec docs/specs/v0.4-f2l-following.md).
+ * tracker (docs/CUBE_LOGIC.md sections 6 and 8).
  *
  * After each reported turn we compare cube **states**, not turn letters: where the new state is
  * on the algorithm's path (the state after each written step), we know how far you are.

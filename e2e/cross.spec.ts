@@ -2,8 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SOLVED, applyAlg, formatFaceTurn, type FaceTurn } from '../src/core/cube';
 import { bestCross, crossDistance, crossText } from '../src/core/cross';
 
-// The Helper panel's cross view with the simulated cube (/?demo), spec
-// docs/specs/v0.5-cross-panel.md.
+// The Helper panel's cross view with the simulated cube (/?demo).
 
 const SCRAMBLE = "F R U' B L2 D F' R2 U L' B2 D' R F2 L U2 B' R'";
 const panel = (page: Page) => page.locator('.helper');

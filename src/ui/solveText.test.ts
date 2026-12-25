@@ -177,7 +177,7 @@ describe('lastLayerLines', () => {
     ).toEqual(['OLL: L (bowtie) (2 wrong turns) (own way)']);
   });
 
-  it('matches the spec examples', () => {
+  it('matches the examples agreed with Charles', () => {
     expect(
       lastLayerLines(
         withLooks([

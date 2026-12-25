@@ -1,5 +1,5 @@
 /**
- * The timer's rules as a state machine (csTimer style, docs/TECH.md section 3.7).
+ * The timer's rules as a state machine (csTimer style, docs/CUBE_LOGIC.md section 7).
  *
  * The timer is always in exactly one state. Each event (space down, space up, Escape, a clock
  * tick, the cube solved) moves it to the next state by a fixed rule in `step`. The page only

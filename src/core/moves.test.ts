@@ -31,7 +31,7 @@ const turns = (text: string): FaceTurn[] =>
     .map((tok) => parseAlg(tok, IDENTITY).steps[0].turns[0]);
 
 describe('frames', () => {
-  it('holds yellow up, green front as in the spec', () => {
+  it('holds yellow up, green front', () => {
     expect(GREEN).toEqual({ U: 'D', D: 'U', F: 'F', B: 'B', R: 'L', L: 'R' });
   });
 

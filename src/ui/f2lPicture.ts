@@ -1,5 +1,5 @@
 /**
- * The 3D picture's setup and grey mask for the F2L view (spec docs/specs/v0.4-f2l-panel.md).
+ * The 3D picture's setup and grey mask for the F2L view.
  * Kept apart from the React component so it can be tested without a browser.
  */
 

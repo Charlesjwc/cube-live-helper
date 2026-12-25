@@ -1,7 +1,6 @@
 /**
  * The default algorithm for each of the 31 last-layer cases: 3 OLL edge cases, 7 OLL corner
- * cases and 21 PLL cases (spec docs/specs/v0.3-notation-algorithms.md). Each is written from
- * your point of view, with yellow on top.
+ * cases and 21 PLL cases. Each is written from your point of view, with yellow on top.
  */
 
 import { SOLVED, applyTurn, type CubeState } from './cube';
@@ -73,8 +72,8 @@ export function caseState(algorithm: Algorithm, frame: Frame = LL_FRAMES[0]): Cu
 }
 
 // ---------------------------------------------------------------------------------------------
-// F2L: the 41 standard cases (spec docs/specs/v0.4-f2l-recognition.md), numbered in
-// solvethecube.com order. Each is written for the front-right slot, with yellow on top.
+// F2L: the 41 standard cases, numbered in solvethecube.com order. Each is written for the
+// front-right slot, with yellow on top.
 // ---------------------------------------------------------------------------------------------
 
 export type F2lGroup =
