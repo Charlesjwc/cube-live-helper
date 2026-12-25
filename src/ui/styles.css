@@ -260,6 +260,8 @@ button:disabled {
 }
 .cube-box {
   position: relative;
+  /* Stays at the right when the bar wraps, so the menu under it fits on the screen. */
+  margin-left: auto;
 }
 .cube-button {
   display: flex;

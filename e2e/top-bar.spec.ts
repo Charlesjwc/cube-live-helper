@@ -103,3 +103,10 @@ test('a failed connection says why under the bar', async ({ page }) => {
   await expect(page.locator('.connect-error')).toHaveText('Could not connect: Demo cube is asleep');
   await expect(cubeButton(page)).toHaveText('Connect cube');
 });
+
+test('the cube menu fits in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  await connectCube(page);
+  await cubeButton(page).click();
+  await expect(page.locator('.cube-menu')).toBeInViewport({ ratio: 1 });
+});
