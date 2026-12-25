@@ -713,7 +713,7 @@ describe('functional test fixes', () => {
     });
 
     it('finishing another algorithm that reaches this step or later still ends the look', () => {
-      // From the Sune case: U2 then the whole Antisune (as in the spec): a new look starts.
+      // From the Sune case: U2 then the whole Antisune: a new look starts.
       const s = new Session(caseState(sune)).u(2).clear().alg(antisune.alg);
       expect(s.events[0]).toMatchObject({ type: 'look-end', reached: false, followed: false });
       expect(s.events[1]).toEqual({ type: 'look-start', step: 'oll-corners', name: 'Antisune' });

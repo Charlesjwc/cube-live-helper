@@ -6,9 +6,8 @@ import type { SavedSolve } from '../data/solve';
 import { F2lPicture } from './F2lView';
 import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from './solveText';
 
-// The F2L part of the solve details (spec docs/specs/v1.0-solve-review.md): the pair behind each
-// Pair row of the splits table, with its case, the standard algorithm, your moves, and the pair
-// that was shorter to insert.
+// The F2L part of the solve details: the pair behind each Pair row of the splits table, with
+// its case, the standard algorithm, your moves, and the pair that was shorter to insert.
 
 type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
 

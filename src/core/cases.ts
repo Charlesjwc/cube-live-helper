@@ -1,7 +1,6 @@
 /**
  * Naming the OLL and PLL case from the top-layer stickers, the way a cuber does, and working
- * out how to hold the cube and which U turn comes first (docs/TECH.md section 3.4, spec
- * docs/specs/v0.3-case-recognition.md).
+ * out how to hold the cube and which U turn comes first (docs/CUBE_LOGIC.md section 4).
  *
  * Colors are our model's face letters: D is yellow. You hold yellow on top, so your top layer is
  * our D layer, seen upside down compared with our model.

@@ -1,6 +1,6 @@
 /**
- * The whole helper on whole solves (spec docs/specs/v1.0-take-out.md): a simulated user does
- * exactly what the Helper panel shows, from scramble to solved.
+ * The whole helper on whole solves: a simulated user does exactly what the Helper panel shows,
+ * from scramble to solved.
  */
 
 import { describe, expect, it } from 'vitest';

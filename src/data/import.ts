@@ -1,5 +1,5 @@
 /**
- * Reading an export file back (spec docs/specs/v1.0-import.md). It checks every field of every
+ * Reading an export file back (rules in docs/TECH.md section 4). It checks every field of every
  * solve by hand, so a file that isn't ours, or was changed badly, never reaches the database.
  */
 

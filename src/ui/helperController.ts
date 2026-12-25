@@ -16,7 +16,7 @@ export function startHelperController(): () => void {
   // Build the cross table now, so the first turn doesn't wait for it.
   warmCrossTable();
   // After each turn, one timer for the pause: when a helper is off, no turns for 5 seconds and
-  // it starts over from the cube as it is (spec docs/specs/v0.4-pause-anywhere.md).
+  // it starts over from the cube as it is.
   let pauseTimer: ReturnType<typeof setTimeout> | null = null;
   const clearPause = () => {
     if (pauseTimer !== null) clearTimeout(pauseTimer);

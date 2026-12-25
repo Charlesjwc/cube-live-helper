@@ -6,8 +6,7 @@ import { useApp } from './store';
 
 /**
  * The Helper panel: before the cross is done the shortest cross (CrossView), during F2L the
- * pair to insert (F2lView), once F2L is done the last-layer view, in the same place (specs
- * docs/specs/v0.4-f2l-panel.md and docs/specs/v0.5-cross-panel.md).
+ * pair to insert (F2lView), once F2L is done the last-layer view, in the same place.
  */
 export function HelperPanel() {
   const known = useApp((s) => s.cube !== null);

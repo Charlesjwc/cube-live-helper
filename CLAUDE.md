@@ -3,21 +3,26 @@
 A browser app that connects to a Bluetooth smart cube (GAN i Carry 4) and guides a CFOP solve
 live: it tracks the cube state, recognizes the case, and shows the next algorithm.
 
-## Read first
+## What to read
 
-- **[docs/PLAN.md](docs/PLAN.md) is the canonical plan.** Read it before any planning or build
-  work, and follow its decisions and build order. Don't change a decision in it without Charles
-  agreeing.
-- **[docs/TECH.md](docs/TECH.md) is the canonical tech choice.** Read it before any build work:
-  it lists the tools, libraries and APIs we use and the methods for the cube logic (state
-  tracking, stage detection, case recognition, orientation, progress, timing). Keep tech out of
-  PLAN.md, and don't change a choice in TECH.md without Charles agreeing.
+Read only what your task needs. These files are current; don't rely on old threads or design docs.
+
+| When | Read |
+| --- | --- |
+| Always, at the start | [docs/GOALS.md](docs/GOALS.md): what is being worked on now (short) |
+| Planning a feature | [docs/PLAN.md](docs/PLAN.md): decisions and the next versions |
+| Changing code | [docs/TECH.md](docs/TECH.md) section 3: where everything is; section 5: running the checks |
+| Changing cube logic (`src/core/`) | The matching section of [docs/CUBE_LOGIC.md](docs/CUBE_LOGIC.md) |
+| Changing Bluetooth or saved solves | [docs/TECH.md](docs/TECH.md) section 2 or 4 |
+| Building or reviewing a PR | Its spec in `docs/specs/` |
+| Changing what the user does | The matching part of [README.md](README.md), the user's guide |
+
+- PLAN.md, TECH.md and CUBE_LOGIC.md are decisions agreed with Charles. Follow them, and don't
+  change one without Charles agreeing.
 - The living copy of the plan is the
-  [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP). When a decision changes, update
-  both so they stay in sync.
-- **[docs/GOALS.md](docs/GOALS.md) lists only the tasks we are working on now.** Check it at
-  the start of a session. Remove a task when it is finished, and add a task from the plan only
-  once we are actively working towards it.
+  [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP). When the plan changes, update both.
+- Never search or read `vendor/`, `node_modules/`, `dist/` or `package-lock.json`: they are large
+  and not ours.
 
 ## Working with Charles
 
@@ -49,9 +54,10 @@ exception for that request.
 
 ### What needs Charles
 
-Designers ask Charles about every decision, for example: anything in PLAN.md or TECH.md, a new
-library, how something looks or behaves on screen, which algorithm to use for a case, and how the
-code is structured. Bring a recommendation and the reason for it, not just a list of options.
+Designers ask Charles about every decision, for example: anything in PLAN.md, TECH.md or
+CUBE_LOGIC.md, a new library, how something looks or behaves on screen, which algorithm to use for
+a case, and how the code is structured. Bring a recommendation and the reason for it, not just a
+list of options.
 
 ### The spec
 
@@ -73,8 +79,11 @@ and the designer settles it with Charles and updates the spec.
   their own small PRs.
 - **Description:** what changed in plain words, a link to the spec, and a **Try it** section
   with the exact steps to run it and what to do on the cube.
+- **Branch:** a new `claude/...` branch name for every PR. Reusing a merged branch's name gives
+  Charles conflicts when he pulls it.
 - **Before review:** the coder runs an automatic code review on its own PR and fixes what it
-  finds, and CI (tests, type check, lint) passes.
+  finds, and CI (tests, type check, lint) passes. The browser tests are not part of CI, so run
+  them too when the PR touches the app.
 - **Merging:** the reviewer merges when the PR matches its spec, CI passes, the docs are updated
   (see below), and, for anything involving the real cube or the screen, Charles has done the
   Try it check and is happy with it.
@@ -88,8 +97,29 @@ and the designer settles it with Charles and updates the spec.
 ### Keeping docs in sync
 
 - A PR that finishes a GOALS.md task removes the task in the same PR.
-- A PR that changes a plan or tech decision updates PLAN.md or TECH.md in the same PR, and the
-  [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP) when the plan changes.
+- A PR that changes a decision updates PLAN.md, TECH.md or CUBE_LOGIC.md in the same PR, and the
+  plan doc when the plan changes.
+- A PR that changes what the user sees or does updates README.md in the same PR.
+- Keep docs short and current: say how things are now, not how they got there. Each fact lives in
+  one place; link to it instead of repeating it. Code comments point to CUBE_LOGIC.md or TECH.md,
+  never to a spec, because specs are deleted when their version is finished.
+
+### Regular cleanup
+
+Charles wants the project clean and cheap for agents to read. Do a cleanup **at the end of every
+major version** (v2.0, v3.0, ...), before the next one starts, and sooner when files or docs get
+messy. Check, show Charles what you found, and change things only once he agrees:
+
+1. **File structure:** every file is in the folder TECH.md section 3 says, with a name that says
+   what it does. Split folders or files that have grown to hold several things.
+2. **Leftovers:** unused files, code, dependencies and styles.
+3. **Specs:** move rules worth keeping to CUBE_LOGIC.md or TECH.md, then delete the finished
+   version's specs.
+4. **Docs:** PLAN.md (finished versions down to one line), TECH.md, CUBE_LOGIC.md, GOALS.md and
+   this file match the code, and are as short as they can be.
+5. **README:** someone who doesn't code can still follow it, step by step.
+6. **Code:** readable, commented, nothing written twice.
+7. **Outside the repo:** the plan doc, the project's shared files and Claude's project notes.
 
 ### Parallel work
 

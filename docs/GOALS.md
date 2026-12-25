@@ -1,10 +1,8 @@
 # Current goals
 
-The tasks we are actively working on right now. [PLAN.md](PLAN.md) holds everything planned for
-later; work moves here only once we are actively working towards it.
+Only the tasks being worked on right now. Add a task from [PLAN.md](PLAN.md) when work on it
+starts, and remove it when it is finished.
 
-**Keep it current:** remove a task when it is finished, and add a task only when we start
-working towards it.
-
-No tasks right now. v1.0 (full CFOP helper) is finished. The next version, v2.0, is in
-[Versions](PLAN.md#versions); its tasks are added here once we start on it.
+- **Project cleanup before v2.0.** Four pull requests, in order: documents, code tidy, folder
+  split (`src/app/` and `src/ui/`), README with a double-click starter. Agreed list:
+  [Project check before v2.0](https://claude.ai/artifact/9puYb2eEx2ZNe5kbL4LZtg).

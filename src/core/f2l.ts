@@ -1,8 +1,7 @@
 /**
  * Naming the F2L case of every unsolved pair, saying how to hold the cube and which U turn
- * comes first, and suggesting the pair with the fewest turns (docs/TECH.md section 3.8, spec
- * docs/specs/v0.4-f2l-recognition.md). When every unsolved pair is stuck, it picks a short insert
- * that takes a piece out (spec docs/specs/v1.0-take-out.md).
+ * comes first, and suggesting the pair with the fewest turns. When every unsolved pair is stuck, it
+ * picks a short insert that takes a piece out (docs/CUBE_LOGIC.md section 8).
  *
  * Cases are found with a lookup table built from the 41 algorithms themselves: each algorithm,
  * run backwards on a solved cube, gives exactly the position it solves.

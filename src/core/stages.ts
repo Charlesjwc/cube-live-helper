@@ -1,5 +1,5 @@
 /**
- * Which CFOP stages are done, from the cube state alone (docs/TECH.md section 3.3).
+ * Which CFOP stages are done, from the cube state alone (docs/CUBE_LOGIC.md section 3).
  *
  * Colors in our model: the white center is U and yellow is D. You solve with white on the
  * bottom, so your top (yellow) is our D layer and the white cross is our U layer. The checks

@@ -1,6 +1,6 @@
 /**
  * Reading algorithms the way you hold the cube, and turning them into the face turns the cube
- * reports (docs/TECH.md sections 3.2 and 3.5, spec docs/specs/v0.3-notation-algorithms.md).
+ * reports (docs/CUBE_LOGIC.md sections 2 and 5).
  *
  * Algorithms are written from your point of view: R is whatever face is on your right. The cube
  * reports turns by center color, which in our model are fixed faces (white U, green F, red R,

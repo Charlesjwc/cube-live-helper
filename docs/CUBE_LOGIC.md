@@ -1,0 +1,195 @@
+# Cube logic
+
+The methods behind `src/core/`, one section per topic. Read only the section you need. Each says
+the idea, the rules agreed with Charles, and why. The code comments hold the details. Change a
+rule here only with Charles agreeing.
+
+| Section | Code |
+| --- | --- |
+| [1. Cube state and colors](#1-cube-state-and-colors) | `cube.ts` |
+| [2. Tracking the turns](#2-tracking-the-turns) | `moves.ts`, and `session.ts` outside core |
+| [3. Stages](#3-stages) | `stages.ts` |
+| [4. OLL and PLL cases](#4-oll-and-pll-cases) | `cases.ts`, `algorithms.ts` |
+| [5. How the cube is held](#5-how-the-cube-is-held) | `moves.ts`, `cases.ts`, `tracker.ts` |
+| [6. Following a last-layer algorithm](#6-following-a-last-layer-algorithm) | `follow.ts`, `tracker.ts` |
+| [7. Timer, times and splits](#7-timer-times-and-splits) | `timer.ts`, `timing.ts`, `stats.ts` |
+| [8. F2L](#8-f2l) | `f2l.ts`, `f2lTracker.ts`, `f2lReview.ts` |
+| [9. Shortest cross](#9-shortest-cross) | `cross.ts` |
+
+## 1. Cube state and colors
+
+The cube is stored as **pieces**, not stickers: for each of the 8 corner slots, which corner is in
+it and its twist (0, 1, 2); for each of the 12 edge slots, which edge and its flip (0, 1). A face
+turn is a table of which slot moves where and how the twist or flip changes. The tests compare
+these tables with cubing.js, which has its own cube model.
+
+**Letters in the model are center colors:** U white, R red, F green, D yellow, L orange, B blue.
+The user solves white down, so **their top layer is our D**. With green in front, their R is our L.
+"Your" in the code means the user's point of view; "our" means the model's.
+
+## 2. Tracking the turns
+
+1. On connect, ask the cube for its 54 stickers and set our state from them.
+2. Apply every reported turn to our state. The cube reports turns **relative to the centers**
+   ("the face with the red center turned"), so the state never depends on how it is held.
+3. **Sticker check:** after 1.2 s without a turn, ask for the stickers again and compare. If they
+   differ, a turn was missed: take the cube's state ("resync") and mark a running solve
+   "Resynced".
+
+**Wide, slice and rotation moves.** A wide turn also moves the centers, so `r` arrives as L, and
+from then on the cube is held rotated by `x`. A slice arrives as two turns, in either order. A
+rotation is not reported at all.
+
+**Losing the connection.** Reconnect automatically: a new attempt 3 s after the last one, 20 s
+limit per attempt, give up after 10 minutes. The remembered device is reused, so no picker opens.
+If the state differs after any reconnect during a solve (automatic or by hand), the solve is
+marked "Resynced" and **the timer keeps running** even when the cube turns out solved, because the
+missed turns have no times. A failed sticker check while connected does stop the timer if the
+cube is solved, at the time of the last recorded turn.
+
+## 3. Stages
+
+| Done | Check |
+| --- | --- |
+| Cross | The 4 white edges are home and not flipped |
+| F2L pair *n* | Cross done, and any *n* corner-and-edge pairs are home |
+| F2L | Cross and all 4 pairs |
+| OLL edges | F2L, and the 4 yellow edges have yellow up |
+| OLL | F2L, and the whole top is yellow |
+| PLL | Solved |
+
+A split is taken the **first** time a stage is reached, even if it is broken and rebuilt later.
+Showing repeated stages as a sequence is planned for v2.0.
+
+## 4. OLL and PLL cases
+
+We recognize cases the way a cuber does, by **key features**, so the app can also say why ("one
+headlights side, ...").
+
+- **OLL edges:** by the yellow top edges: none is Dot, two neighbors is L, two opposite is Line.
+- **OLL corners:** by the number of yellow top corners and where the side yellows point: H, Pi,
+  Sune, Antisune, U, T, L.
+- **PLL:** by the 12 side stickers: headlights (a side's two corners match), blocks (a corner and
+  its edge match), bars (all three match) and the color between headlights.
+
+The exact rule of every case is in `cases.ts`. The tests check the rules on all 62,208 last-layer
+positions. One algorithm per case is in `algorithms.ts`.
+
+**The U turn first (AUF)** is not written by hand: we try the 4 U turns and keep the one after
+which the algorithm reaches its goal, so it is right for any algorithm.
+
+**Bigger sets later** (one-look last layer, ZBLL): don't write rules; build a lookup table by
+running every algorithm backwards, as F2L does.
+
+## 5. How the cube is held
+
+Algorithms are written from the user's point of view, but the cube reports center colors. A
+**frame** says which center is on each of the user's sides. With yellow up there are 4 frames,
+one per front color.
+
+- **Before starting:** if we know the hold from the last algorithm, keep it and add the U turn
+  ("Front: red, then U'"). Otherwise name the front color that needs no U turn; one always exists.
+- **After starting:** the frames whose translated algorithm matches the turns so far stay in the
+  running. Usually one is left after a turn or two.
+
+## 6. Following a last-layer algorithm
+
+We compare **states**, not turn letters, because U2 may be done as U U, and U U' cancels.
+
+1. The **path** is the cube state after each step of the algorithm, in a given frame.
+2. After each turn, look for the current state on the path: that is the progress. Partway through
+   a half turn, a slice, or two neighboring steps of opposite faces is never a wrong turn.
+3. **Wrong turn:** the state is not on the path. Show the undo: the turns since the path, reversed
+   and simplified.
+4. **Another case's algorithm:** the turns match 3 or more steps of a different algorithm, and at
+   least 2 turns were made since the last full step, so one slip is never called another case.
+5. **Off:** the undo grows past **8** turns. The helper stops guiding, and starts again when F2L is
+   solved or after **5 seconds without a turn**. Then it looks at the cube fresh, going back to F2L
+   or the cross if needed.
+
+Each case met is a "look". The solve recorder runs its own tracker, so the saved looks line up
+exactly with the saved turns.
+
+## 7. Timer, times and splits
+
+**Timer.** csTimer style: hold space (300 ms), release to start. It stops on the turn that solves
+the cube, or on space. `timer.ts` is a state machine: each event moves it from one state to the
+next by a fixed rule.
+
+**Penalties** follow WCA rules and add up (+2 and +2 is +4; DNF beats all):
+
+- Inspection over 15 s is +2, over 17 s DNF.
+- Stopping with space one face turn from solved is +2, further is DNF. A half turn is one turn.
+
+**Turn times.** The cube's own clock is precise but drifts, and the computer's clock is delayed by
+Bluetooth. We fit a straight line between the two and use the line (csTimer's method). A slope
+outside 0.95 to 1.05 means a broken clock, and then computer times are used. We don't use the
+library's version because it breaks on turns with no computer time.
+
+**Counting moves.** One rule everywhere (`countMoves`): turns of the same face in a row are one
+move, a stage's last turn never joins the next stage's first move, and turns made and undone
+**do** count.
+
+**Small splits** (Pair 1 to 4, OLL Edges and Corners) add up to F2L and OLL. They are worked out
+from the saved turns, never saved. A resynced solve shows dashes, because its turns are incomplete.
+
+**Averages.** ao5 and ao12 drop the best and worst; more than one DNF makes the average DNF. The
+means of the splits leave out DNF solves, count only solves that reached the stage, and count a
+skip as 0.
+
+## 8. F2L
+
+A **pair** is a white corner and the middle-layer edge next to it. All 41 algorithms are written
+for the front-right slot, so the helper names the color to hold in front.
+
+**Recognition is a lookup table.** At start, each algorithm is run backwards on a solved cube in
+each of the 4 frames and after each U turn, which gives the positions it solves (149 per slot).
+Recognizing a pair is one lookup, which also gives the U turn to make first. When that U turn and
+the algorithm's own first U turn can be added up, they are.
+
+**Which pair.** The one with the fewest turns is suggested, counting the U turn first. A U turn
+right before a `d` counts as one with it, because both turn the same layer for the cube. The
+helper follows whichever pair the user starts.
+
+**Stuck pieces.** A piece in another pair's slot is not one of the 41 cases. The helper names the
+slot. When every unsolved pair is stuck, it tries `R U R'`, `R U' R'` and `R U2 R'` in each unsolved
+slot after each U turn (48 tries) and shows the one that leads to the next pair in the fewest
+turns. In about 1 in 10,000 of those positions no single insert works, and the text only says to
+take the piece out.
+
+**U and d turns.** The cube reports U and `d` the same way, so a U turn before starting could be
+either. U turns add up in any order, so nothing is decided until the first other turn: it picks
+the pair whose path it lands on. No algorithm is special, so this also works for custom ones.
+
+**Following** compares states as in section 6, with these differences (Charles's choice):
+
+- No progress, no undo turns, no other-case warning. The screen stays still until the pair is in.
+- **Off** after more than **5** turns. It starts again when a pair goes in, a stuck piece comes
+  out, the cross is done again after 6 or more turns broken (a new scramble), or after 5 seconds
+  without a turn.
+- "A stuck piece came out" is checked only before starting and when off, because algorithms
+  themselves lift stuck pieces out partway.
+
+**Review after the solve.** Worked out from the saved turns; nothing extra is saved. Entry *n*
+belongs to the "Pair *n*" split, so there are at most four and nothing after F2L is first done.
+Its **starting point** is the end of the split before; its case is the pair's case there. The
+user's moves and the standard algorithm are counted with the one counting rule. If another pair
+had a shorter standard algorithm at the starting point, that is shown as the shorter choice. Resynced
+solves have no review.
+
+## 9. Shortest cross
+
+Only the 4 white edges matter, which gives 190,080 positions: few enough to measure them all.
+
+- **The table** (about 330 KB, built in a fraction of a second at start) holds every position's
+  exact distance to the cross, at most 8. A half turn is one turn. It is filled outward from the
+  solved cross.
+- **The shortest crosses:** every turn that lowers the distance by 1 is a step of one. We pick the
+  one with the fewest B turns, then the fewest F turns, then a fixed order, so the same cube always
+  gives the same cross. It is written for white down, green in front.
+- **Live:** after each turn, the rest of the shown cross is kept while it is still a shortest one;
+  otherwise a new one is picked. There is no progress, undo or "off".
+- **Review:** the shortest cross from the solve's start, next to the user's own moves.
+- **Not made smaller on purpose:** using symmetry or a search (IDA*) would save memory for much
+  trickier code. They are for bigger searches, such as an X-cross. Other cross colors (v2.0) can
+  reuse this table by turning the cube first.

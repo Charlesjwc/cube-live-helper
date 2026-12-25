@@ -99,8 +99,7 @@ function lookText(look: SavedLook): string {
 
 /**
  * The F2L pairs of a solve, one for each Pair split, worked out from its saved start and
- * turns (spec docs/specs/v1.0-solve-review.md). Null when not available: no start stickers, no
- * turns, a resync, or nothing to list.
+ * turns. Null when not available: no start stickers, no turns, a resync, or nothing to list.
  */
 export function f2lReviews(solve: SavedSolve): PairReview[] | null {
   const saved = savedStartAndTurns(solve);
@@ -110,9 +109,9 @@ export function f2lReviews(solve: SavedSolve): PairReview[] | null {
 }
 
 /**
- * Your cross compared with the shortest one, worked out from the solve's saved start and turns
- * (spec docs/specs/v0.5-cross-review.md). Null when not available: no start stickers, no turns,
- * a resync, the cross done at the start or never done.
+ * Your cross compared with the shortest one, worked out from the solve's saved start and
+ * turns. Null when not available: no start stickers, no turns, a resync, the
+ * cross done at the start or never done.
  */
 export function crossReviewOf(solve: SavedSolve): CrossReview | null {
   const saved = savedStartAndTurns(solve);
@@ -121,8 +120,7 @@ export function crossReviewOf(solve: SavedSolve): CrossReview | null {
 
 /**
  * The splits of each F2L pair and OLL step, worked out from the solve's saved start, turns and
- * times (spec docs/specs/v1.0-pair-splits.md). Null when not available: no start stickers, no
- * turns or a resync.
+ * times. Null when not available: no start stickers, no turns or a resync.
  */
 export function subSplitsOf(solve: SavedSolve): SubSplits | null {
   const saved = savedStartAndTurns(solve);

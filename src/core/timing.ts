@@ -1,5 +1,5 @@
 /**
- * Turn times, move counts and splits for one solve (docs/TECH.md sections 1.1 and 3.7).
+ * Turn times, move counts and splits for one solve (docs/CUBE_LOGIC.md section 7).
  *
  * - fitTimes: puts every turn on the computer clock, corrected with the cube's own clock.
  * - countMoves: counts moves the usual way (U U is one move, U2).

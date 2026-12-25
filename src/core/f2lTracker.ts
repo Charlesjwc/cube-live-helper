@@ -1,6 +1,6 @@
 /**
  * Following your turns during F2L: which pair you are inserting, when it is in, and when you
- * have gone your own way (docs/TECH.md section 3.8, spec docs/specs/v0.4-f2l-following.md).
+ * have gone your own way (docs/CUBE_LOGIC.md section 8).
  *
  * Every unsolved pair's algorithm is followed at once, by comparing cube states along each
  * path, so doing another pair than the suggested one simply narrows the candidates to it. The
