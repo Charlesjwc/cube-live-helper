@@ -110,3 +110,21 @@ test('the cube menu fits in a narrow window', async ({ page }) => {
   await cubeButton(page).click();
   await expect(page.locator('.cube-menu')).toBeInViewport({ ratio: 1 });
 });
+
+test('after leaving the timer page during a solve, the Timer link leads back', async ({ page }) => {
+  await connectCube(page);
+  await page.evaluate(() => window.demoCube!.play('R U'));
+  await page.getByRole('link', { name: 'Debug page' }).click();
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await startSolve(page);
+  const timer = page.getByRole('link', { name: 'Timer' });
+  await expect(timer).toBeDisabled();
+  await page.goBack();
+  await expect(page.locator('.subtitle')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'History' })).toBeDisabled();
+  await timer.click();
+  await expect(page.locator('.digits')).not.toHaveText('0.00');
+  await expect(page.locator('.hint')).toHaveCount(0); // still running
+  await page.keyboard.press('Space');
+  await expect(page.locator('.solve-list > li')).toHaveCount(1);
+});

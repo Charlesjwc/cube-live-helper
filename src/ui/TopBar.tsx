@@ -22,8 +22,10 @@ const CUBE_TEXT: Record<Status, string> = {
 
 /** The bar at the top of every page: the links, the theme button and the cube button. */
 export function TopBar({ page }: { page: Page }) {
-  // During a solve only the cube button works, so nothing pulls you away from the timer.
+  // During a solve the links and the theme button are off, so nothing pulls you away from the timer.
   const idle = useTimer((s) => s.timer.type === 'idle');
+  // But the browser's Back button can still leave the timer page: then its link leads back.
+  const linkOn = (to: Page) => idle || (to === 'timer' && page !== 'timer');
   const theme = useTheme((s) => s.theme);
   const other = theme === 'dark' ? 'light' : 'dark';
   const connectFailed = useApp((s) => s.connectFailed);
@@ -38,8 +40,8 @@ export function TopBar({ page }: { page: Page }) {
             <a
               key={link.page}
               role="link"
-              href={idle ? pageLink(link.page) : undefined}
-              aria-disabled={!idle}
+              href={linkOn(link.page) ? pageLink(link.page) : undefined}
+              aria-disabled={!linkOn(link.page)}
               aria-current={link.page === page ? 'page' : undefined}
             >
               {link.name}

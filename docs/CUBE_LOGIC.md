@@ -56,6 +56,10 @@ track, so during a solve it also always stops the timer, with no penalty for sto
 | Recorded, but no turn yet | The moment of the press | "Resynced" |
 | Not recorded (cube connected after the start) | The moment of the press | Total time only, as without a cube |
 
+More than the last turn may be missing, so every stage never reached stays empty (a dash) and the
+averages leave it out. After a failed check only the solving turn is missing, so there the stages
+not yet reached end at the final time.
+
 ## 3. Stages
 
 | Done | Check |

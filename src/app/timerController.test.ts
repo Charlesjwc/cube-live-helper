@@ -30,14 +30,14 @@ vi.mock('../data/db', () => ({
   listSolves: async () => saved,
 }));
 
-async function setUp() {
+async function setUp(scramble = SCRAMBLE) {
   const { session } = await import('./session');
   const { send, startTimerController } = await import('./timerController');
   const { useTimer } = await import('./timerStore');
   startTimerController();
   const connect = async () => {
     await session.connect();
-    events.next({ type: 'facelets', facelets: toFacelets(applyAlg(SOLVED, SCRAMBLE)) });
+    events.next({ type: 'facelets', facelets: toFacelets(applyAlg(SOLVED, scramble)) });
   };
   /** Start the timer: the solve starts at 1000. */
   const start = () => {
@@ -91,7 +91,24 @@ describe('"My cube is solved" during a solve', () => {
       penalty: { plus2s: 0, dnf: false },
     });
     expect(solve.turns).toHaveLength(2);
+    expect(solve.splits).toEqual({ cross: null, f2l: null, oll: null, pll: null });
     expect(useTimer.getState().timer.type).toBe('idle');
+  });
+
+  it('keeps the stages that were reached and leaves the others empty', async () => {
+    const { connect, start, turn, press } = await setUp("L D L' F2");
+    await connect();
+    start();
+    turn('F2', 3000); // the cross
+    turn('R', 4000);
+    const solve = await press(9000);
+    expect(solve.timeMs).toBe(3000);
+    expect(solve.splits).toEqual({
+      cross: { at: 2000, moves: 1 },
+      f2l: null,
+      oll: null,
+      pll: null,
+    });
   });
 
   it('stops at the press when no turn was recorded yet', async () => {

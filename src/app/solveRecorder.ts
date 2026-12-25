@@ -156,10 +156,12 @@ export class SolveRecorder {
 
   /**
    * You said the cube is solved, at `now`. Returns the time to stop the timer at: the last recorded
-   * turn's time, as after a failed check, or `now` if no turn was recorded.
+   * turn's time, as after a failed check, or `now` if no turn was recorded. Unlike there, more than
+   * the last turn may be missing, so the stages never reached stay empty.
    */
   markSolved(now: number): number {
     const lastTurn = this.resync(SOLVED);
+    this.solvedByResync = false;
     return lastTurn === null || this.turns.length === 0 ? now : lastTurn;
   }
 
