@@ -103,6 +103,53 @@ test('Escape cancels a solve, and Delete removes one', async ({ page }) => {
   await expect(rows(page)).toHaveCount(0);
 });
 
+test('exported solves can be imported again', async ({ page }) => {
+  await page.goto('/');
+  const importButton = page.getByRole('button', { name: 'Import solves' });
+  const message = page.locator('.history .buttons + p');
+  /** Press Import solves and pick a file. */
+  const importPicked = async (file: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await importButton.click();
+    await (await chooser).setFiles(file);
+  };
+  await waitForScramble(page);
+  for (let i = 0; i < 2; i++) {
+    await holdSpace(page, 400);
+    // No import while the timer runs.
+    await expect(importButton).toBeDisabled();
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    await expect(rows(page)).toHaveCount(i + 1);
+    await waitForScramble(page);
+  }
+  const before = await rows(page).allInnerTexts();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export solves' }).click();
+  const file = await (await download).path();
+
+  await rows(page).first().locator('.solve-row').click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(rows(page)).toHaveCount(1);
+
+  await importPicked(file);
+  await expect(message).toHaveText('Added 1 solve. 1 was already here.');
+  expect(await rows(page).allInnerTexts()).toEqual(before);
+  await importPicked(file);
+  await expect(message).toHaveText('Nothing to add: all 2 solves are already here.');
+
+  await importPicked('README.md');
+  await expect(message).toHaveText("Couldn't import: this isn't a file exported by this app.");
+  await expect(message).toHaveClass('error-line');
+  expect(await rows(page).allInnerTexts()).toEqual(before);
+
+  // The next export clears the message.
+  await page.getByRole('button', { name: 'Export solves' }).click();
+  await expect(message).toHaveCount(0);
+});
+
 test('the Debug page link shows the connection page and Timer comes back', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Debug page' }).click();

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addSolve, deleteSolve, listSolves, setPenalty } from './db';
+import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from './db';
 import { makeSolve } from './testSolve.fixture';
 
 describe('solve database', () => {
@@ -64,5 +64,34 @@ describe('solve database', () => {
     expect(list.find((s) => s.id === b)!.lastLayer).toEqual(looks);
     expect(list.find((s) => s.id === b)!.format).toBe(2);
     expect(list.find((s) => s.id === c)!.lastLayer).toBeNull();
+  });
+
+  it('imports only the solves whose date is new, and leaves the others alone', async () => {
+    const id = await addSolve(makeSolve(1000, { timeMs: 1 }));
+    const file = [
+      makeSolve(1000, { timeMs: 99, penalty: { plus2s: 1, dnf: false } }),
+      makeSolve(2000),
+      makeSolve(3000),
+    ];
+    expect(await importSolves(file)).toEqual({ added: 2, alreadyHere: 1 });
+    const list = await listSolves();
+    expect(list.map((s) => s.date)).toEqual([3000, 2000, 1000]);
+    expect(list[2]).toEqual({ ...makeSolve(1000, { timeMs: 1 }), id });
+    expect(new Set(list.map((s) => s.id)).size).toBe(3);
+  });
+
+  it('adds nothing when the same solves are imported again', async () => {
+    const file = [makeSolve(1000), makeSolve(2000)];
+    expect(await importSolves(file)).toEqual({ added: 2, alreadyHere: 0 });
+    const before = await listSolves();
+    expect(await importSolves(file)).toEqual({ added: 0, alreadyHere: 2 });
+    expect(await listSolves()).toEqual(before);
+  });
+
+  it('adds nothing when it fails halfway', async () => {
+    const id = await addSolve(makeSolve(1000));
+    // The second solve's id is taken, so adding it fails after the first was added.
+    await expect(importSolves([makeSolve(2000), makeSolve(3000, { id })])).rejects.toThrow();
+    expect((await listSolves()).map((s) => s.date)).toEqual([1000]);
   });
 });

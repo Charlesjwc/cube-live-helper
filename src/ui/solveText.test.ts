@@ -26,6 +26,7 @@ import {
   crossReviewOf,
   f2lLine,
   f2lReviews,
+  importText,
   lastLayerLines,
   solveText,
   moveText,
@@ -504,6 +505,17 @@ describe('subSplitsOf', () => {
   it('is null when resynced or without a cube', () => {
     expect(subSplitsOf({ ...solve, resynced: true })).toBeNull();
     expect(subSplitsOf(noCube)).toBeNull();
+  });
+});
+
+describe('importText', () => {
+  it('says how many solves were added and how many were here', () => {
+    expect(importText(12, 3)).toBe('Added 12 solves. 3 were already here.');
+    expect(importText(1, 1)).toBe('Added 1 solve. 1 was already here.');
+    expect(importText(2, 0)).toBe('Added 2 solves.');
+    expect(importText(0, 15)).toBe('Nothing to add: all 15 solves are already here.');
+    expect(importText(0, 1)).toBe('Nothing to add: the 1 solve is already here.');
+    expect(importText(0, 0)).toBe('The file has no solves.');
   });
 });
 

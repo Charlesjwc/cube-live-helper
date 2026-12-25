@@ -28,6 +28,8 @@ export interface TimerStore {
   scrambleError: string | null;
   /** Why the last solve couldn't be saved; null after a success. */
   saveError: string | null;
+  /** What the last import did, until the next import or export. */
+  importMessage: { text: string; error: boolean } | null;
 }
 
 export const useTimer = create<TimerStore>(() => ({
@@ -43,4 +45,5 @@ export const useTimer = create<TimerStore>(() => ({
   showSubSplits: loadSubSplits(),
   scrambleError: null,
   saveError: null,
+  importMessage: null,
 }));

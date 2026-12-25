@@ -129,9 +129,10 @@ export class SolveRecorder {
   /**
    * The cube's stickers disagreed with our state and its state (`state`) was taken. If that
    * state is solved (a lost turn on the final move), returns the time to stop the timer at: the
-   * last recorded turn's time, or the start if no turn was recorded. Otherwise null.
+   * last recorded turn's time, or the start if no turn was recorded. Otherwise null, and always
+   * null with `stopIfSolved` off (more than the last turn may be missing).
    */
-  resync(state: CubeState | null): number | null {
+  resync(state: CubeState | null, stopIfSolved = true): number | null {
     if (!this.recording) return null;
     this.resynced = true;
     // A fresh tracker is never off, so a pause just after a resync has nothing to start over.
@@ -139,7 +140,7 @@ export class SolveRecorder {
     // The looks restart from the cube's state: the open one is kept as never reached.
     this.closeOpenLook();
     this.restartTracker(state, this.turns.length - 1);
-    if (state === null || !isSolved(state)) return null;
+    if (!stopIfSolved || state === null || !isSolved(state)) return null;
     this.solvedByResync = true;
     const last = this.turns.at(-1);
     if (!last) return this.startedAt;
