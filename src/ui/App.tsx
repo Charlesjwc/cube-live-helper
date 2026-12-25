@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DebugPage } from './DebugPage';
-import { session } from './session';
+import { session } from '../app/session';
 import { TimerPage } from './TimerPage';
 
 /**

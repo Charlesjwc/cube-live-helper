@@ -5,7 +5,7 @@ import { COLOR_NAMES } from '../core/moves';
 import type { SavedSolve } from '../data/solve';
 import { F2lPicture } from './F2lView';
 import { stuckWhere } from './f2lText';
-import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from './solveText';
+import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from '../app/solveText';
 
 // The F2L part of the solve details: the pair behind each Pair row of the splits table, with
 // its case, the standard algorithm, your moves, and the pair that was shorter to insert.

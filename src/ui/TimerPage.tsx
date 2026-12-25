@@ -4,13 +4,13 @@ import { display, formatResult, formatTime } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
 import { CubeView } from './CubeView';
 import { HistoryTable } from './HistoryTable';
-import { setHelper, startHelperController } from './helperController';
-import { useHelper } from './helperStore';
+import { setHelper, startHelperController } from '../app/helperController';
+import { useHelper } from '../app/helperStore';
 import { HelperPanel } from './HelperPanel';
-import { session } from './session';
+import { session } from '../app/session';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
-import { subSplitsOf } from './solveText';
-import { useApp } from './store';
+import { subSplitsOf } from '../app/solveText';
+import { useApp } from '../app/store';
 import {
   exportSolves,
   importFile,
@@ -19,8 +19,8 @@ import {
   setInspection,
   startTimerController,
   toggleOpen,
-} from './timerController';
-import { useTimer } from './timerStore';
+} from '../app/timerController';
+import { useTimer } from '../app/timerStore';
 
 /** The timer page: scramble, hold-space timer, splits, the live cube and the solve history. */
 export function TimerPage() {

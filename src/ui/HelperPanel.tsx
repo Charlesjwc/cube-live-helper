@@ -1,8 +1,8 @@
 import { CrossView } from './CrossView';
 import { F2lView } from './F2lView';
 import { LastLayerView } from './LastLayerView';
-import { useHelper } from './helperStore';
-import { useApp } from './store';
+import { useHelper } from '../app/helperStore';
+import { useApp } from '../app/store';
 
 /**
  * The Helper panel: before the cross is done the shortest cross (CrossView), during F2L the
