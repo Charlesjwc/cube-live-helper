@@ -59,7 +59,7 @@ cube is solved, at the time of the last recorded turn.
 | PLL | Solved |
 
 A split is taken the **first** time a stage is reached, even if it is broken and rebuilt later.
-Showing repeated stages as a sequence is planned for v2.0.
+Showing repeated stages as a sequence is planned for v1.2.
 
 ## 4. OLL and PLL cases
 
@@ -192,5 +192,5 @@ Only the 4 white edges matter, which gives 190,080 positions: few enough to meas
   otherwise a new one is picked. There is no progress, undo or "off".
 - **Review:** the shortest cross from the solve's start, next to the user's own moves.
 - **Not made smaller on purpose:** using symmetry or a search (IDA*) would save memory for much
-  trickier code. They are for bigger searches, such as an X-cross. Other cross colors (v2.0) can
+  trickier code. They are for bigger searches, such as an X-cross. Other cross colors (v1.6) can
   reuse this table by turning the cube first.
