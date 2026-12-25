@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { averageOf, best } from '../core/stats';
 import { display, formatResult, formatTime } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
 import { CubeView } from './CubeView';
-import { HistoryTable } from './HistoryTable';
-import { setHelper, startHelperController } from '../app/helperController';
+import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
 import { HelperPanel } from './HelperPanel';
-import { session } from '../app/session';
+import { goToPage } from '../app/page';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { subSplitsOf } from '../app/solveText';
 import { useApp } from '../app/store';
@@ -15,24 +14,17 @@ import {
   exportSolves,
   importFile,
   makeScramble,
-  setExpanded,
   setInspection,
-  startTimerController,
   toggleOpen,
 } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 
 /** The timer page: scramble, hold-space timer, splits, the live cube and the solve history. */
 export function TimerPage() {
-  useEffect(() => startTimerController(), []);
-  useEffect(() => startHelperController(), []);
-  const expanded = useTimer((s) => s.expanded);
   const helper = useHelper((s) => s.on);
   return (
     <main className="timer-page">
-      <TopBar />
-      <HistoryTable />
-      <div className="timer-layout" hidden={expanded}>
+      <div className="timer-layout">
         <section className="timer-main">
           <ScrambleBox />
           <TimerDigits />
@@ -50,51 +42,6 @@ export function TimerPage() {
         </section>
       </div>
     </main>
-  );
-}
-
-function TopBar() {
-  const { status, statusText, deviceName, battery } = useApp();
-  const idle = useTimer((s) => s.timer.type === 'idle');
-  const inspection = useTimer((s) => s.inspection);
-  const helper = useHelper((s) => s.on);
-  const busy = status === 'connecting';
-  const live = status === 'connected' || status === 'reconnecting';
-  return (
-    <header className="top-bar">
-      <h1>Cube live helper</h1>
-      <span className="connection">
-        <span className={`dot dot-${status}`} />
-        {statusText}
-      </span>
-      {!live ? (
-        <button disabled={busy} onClick={() => void session.connect()}>
-          {busy ? 'Connecting…' : 'Connect'}
-        </button>
-      ) : (
-        <button onClick={() => void session.disconnect()}>Disconnect</button>
-      )}
-      {status === 'connected' && deviceName && (
-        <span className="small">
-          {deviceName}
-          {battery !== null && ` · battery ${battery}%`}
-        </span>
-      )}
-      <label className="inline">
-        <input
-          type="checkbox"
-          checked={inspection}
-          disabled={!idle}
-          onChange={(e) => setInspection(e.target.checked)}
-        />
-        Inspection (15 s)
-      </label>
-      <label className="inline">
-        <input type="checkbox" checked={helper} onChange={(e) => setHelper(e.target.checked)} />
-        Helper
-      </label>
-      <a href="#debug">Debug page</a>
-    </header>
   );
 }
 
@@ -128,6 +75,30 @@ function TimerDigits() {
       {timer.type === 'idle' && (
         <p className="small hint">Hold space, let go to start. Space stops. Esc cancels.</p>
       )}
+      <Switches />
+    </div>
+  );
+}
+
+function Switches() {
+  const idle = useTimer((s) => s.timer.type === 'idle');
+  const inspection = useTimer((s) => s.inspection);
+  const helper = useHelper((s) => s.on);
+  return (
+    <div className="switches">
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={inspection}
+          disabled={!idle}
+          onChange={(e) => setInspection(e.target.checked)}
+        />
+        Inspection (15 s)
+      </label>
+      <label className="inline">
+        <input type="checkbox" checked={helper} onChange={(e) => setHelper(e.target.checked)} />
+        Helper
+      </label>
     </div>
   );
 }
@@ -189,7 +160,7 @@ function History() {
     <div>
       <div className="history-head">
         <h2>History</h2>
-        <button disabled={!idle} onClick={() => setExpanded(true)}>
+        <button disabled={!idle} onClick={() => goToPage('history')}>
           Expand
         </button>
       </div>

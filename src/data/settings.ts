@@ -1,27 +1,37 @@
 /**
- * The on/off settings, kept in localStorage: a simple key-value store in the browser for small
+ * The settings, kept in localStorage: a simple key-value store in the browser for small
  * things. A missing or unreadable value means the setting's default.
  */
 
-function setting(name: string, byDefault: boolean) {
+/** A choice between named values. */
+function choiceSetting<T extends string>(name: string, values: readonly T[], byDefault: T) {
   const key = `cube-live-helper.${name}`;
   return {
-    load(): boolean {
+    load(): T {
       try {
-        const value = localStorage.getItem(key);
-        return value === 'on' || value === 'off' ? value === 'on' : byDefault;
+        const saved = localStorage.getItem(key);
+        return values.find((value) => value === saved) ?? byDefault;
       } catch {
         return byDefault;
       }
     },
-    save(on: boolean): void {
+    save(value: T): void {
       try {
-        localStorage.setItem(key, on ? 'on' : 'off');
+        localStorage.setItem(key, value);
       } catch {
         // Storage blocked (for example a private window with storage off): the setting just
         // won't be remembered.
       }
     },
+  };
+}
+
+/** An on/off setting. */
+function setting(name: string, byDefault: boolean) {
+  const choice = choiceSetting(name, ['on', 'off'], byDefault ? 'on' : 'off');
+  return {
+    load: (): boolean => choice.load() === 'on',
+    save: (on: boolean): void => choice.save(on ? 'on' : 'off'),
   };
 }
 
@@ -31,5 +41,10 @@ export const inspectionSetting = setting('inspection', false);
 /** The Helper switch: show the Helper panel. */
 export const helperSetting = setting('helper', true);
 
-/** The "Show pairs and OLL steps" tick box of the expanded history table. */
+/** The "Show pairs and OLL steps" tick box of the History page. */
 export const subSplitsSetting = setting('subSplits', false);
+
+export type Theme = 'dark' | 'light';
+
+/** The app's colors. */
+export const themeSetting = choiceSetting<Theme>('theme', ['dark', 'light'], 'dark');

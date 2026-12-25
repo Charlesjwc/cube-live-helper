@@ -4,7 +4,7 @@ import type { Splits, SubSplits } from '../core/timing';
 import { inspectionSetting, subSplitsSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
-/** The timer page's store (Zustand). The timer controller writes it; the page reads it. */
+/** The timer's store (Zustand). The timer controller writes it; the pages read it. */
 export interface TimerStore {
   timer: TimerState;
   /** performance.now() at the last event or animation frame, for drawing the digits. */
@@ -20,9 +20,9 @@ export interface TimerStore {
   liveSplits: Splits | null;
   /** The pairs and OLL steps of the solve being timed; null after a resync. */
   liveSubSplits: SubSplits | null;
-  /** The expanded history table is shown instead of the timer (not saved). */
-  expanded: boolean;
-  /** The expanded table also shows the pairs and OLL steps (saved). */
+  /** The cube button's menu in the top bar is open. */
+  cubeMenu: boolean;
+  /** The History page also shows the pairs and OLL steps (saved). */
   showSubSplits: boolean;
   /** Why the last scramble couldn't be made; null after a success. */
   scrambleError: string | null;
@@ -41,7 +41,7 @@ export const useTimer = create<TimerStore>(() => ({
   openId: null,
   liveSplits: null,
   liveSubSplits: null,
-  expanded: false,
+  cubeMenu: false,
   showSubSplits: subSplitsSetting.load(),
   scrambleError: null,
   saveError: null,

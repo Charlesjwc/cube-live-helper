@@ -47,6 +47,15 @@ marked "Resynced" and **the timer keeps running** even when the cube turns out s
 missed turns have no times. A failed sticker check while connected does stop the timer if the
 cube is solved, at the time of the last recorded turn.
 
+**"My cube is solved"** (in the cube menu) sets our state and the cube's to solved. The app had lost
+track, so during a solve it also always stops the timer, with no penalty for stopping early:
+
+| The solve so far | Stops at | Saved as |
+| --- | --- | --- |
+| Turns were recorded | The last recorded turn's time | "Resynced" |
+| Recorded, but no turn yet | The moment of the press | "Resynced" |
+| Not recorded (cube connected after the start) | The moment of the press | Total time only, as without a cube |
+
 ## 3. Stages
 
 | Done | Check |

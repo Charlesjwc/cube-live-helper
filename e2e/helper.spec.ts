@@ -45,8 +45,8 @@ async function open(page: Page, setup: string) {
     window.demoCube!.pause();
     window.demoCube!.setup(s);
   }, setup);
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
   return errors;
 }
@@ -258,14 +258,15 @@ test('a solved cube says solved, and a turn that breaks the cross shows the cros
 test('a new case read on a later connect restarts the helper', async ({ page }) => {
   await open(page, setupFor(SUNE));
   await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Sune');
+  await page.getByRole('button', { name: 'Cube connected' }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   // While disconnected, the cube is turned: Sune solved, then a T perm set up.
   await page.evaluate(
     (s) => window.demoCube!.setup(s),
     `${text(reported(SUNE))} ${setupFor(T_PERM)}`,
   );
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(panel(page).locator('.ll-heading')).toHaveText('PLL: T');
   await expect(panel(page).locator('.ll-count')).toHaveText('0 / 14');
 });

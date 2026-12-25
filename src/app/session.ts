@@ -45,9 +45,10 @@ export interface TurnEvent {
 }
 /**
  * What found that the cube differs from our state: a sticker check while connected, or the first
- * report after a reconnect (automatic, or because you pressed Connect again).
+ * report after a reconnect (automatic, or because you pressed Connect again). Or you said so
+ * yourself, with "My cube is solved" ('marked').
  */
-export type ResyncCause = 'check' | 'reconnect';
+export type ResyncCause = 'check' | 'reconnect' | 'marked';
 type ResyncListener = (cause: ResyncCause) => void;
 type TurnListener = (e: TurnEvent) => void;
 
@@ -85,7 +86,7 @@ class CubeSession {
 
   /**
    * Called when a sticker check, or the check after a reconnect (automatic or yours), differs from
-   * our state and the cube's state is taken. Returns a function that stops listening.
+   * our state and the cube's state is taken, and when you mark the cube as solved. Returns a function that stops listening.
    */
   onResync(listener: ResyncListener): () => void {
     this.resyncListeners.add(listener);
@@ -101,14 +102,22 @@ class CubeSession {
     this.userDisconnected = false;
     this.reconnecting = false;
     this.afterReconnect = false;
-    this.set({ status: 'connecting', statusText: 'Opening the Bluetooth picker…' });
+    this.set({
+      status: 'connecting',
+      statusText: 'Opening the Bluetooth picker…',
+      connectFailed: false,
+    });
     const started = performance.now();
     try {
       const conn = await connectCube(library, this.connectOptions(true));
       this.updateStats({ lastConnectMs: Math.round(performance.now() - started) });
       this.attach(conn, 'Connected');
     } catch (err) {
-      this.set({ status: 'disconnected', statusText: `Could not connect: ${message(err)}` });
+      this.set({
+        status: 'disconnected',
+        statusText: `Could not connect: ${message(err)}`,
+        connectFailed: true,
+      });
       this.log(`Connect failed: ${message(err)}`);
     }
   }
@@ -119,7 +128,7 @@ class CubeSession {
     const conn = this.conn;
     this.detach();
     await conn?.disconnect().catch(() => {});
-    this.set({ status: 'disconnected', statusText: 'Disconnected' });
+    this.set({ status: 'disconnected', statusText: 'Disconnected', connectFailed: false });
     this.log('Disconnected by you');
   }
 
@@ -128,13 +137,16 @@ class CubeSession {
     void this.requestCheck();
   }
 
-  /** Tell the cube and the app that the cube is solved now. */
+  /** Tell the app and the cube that the cube is solved now. A running solve stops. */
   async markSolved(): Promise<void> {
-    await this.conn?.markSolved().catch((err) => this.log(`Reset failed: ${message(err)}`));
+    // The app first: a solve stops at the moment of the press, not when the cube has answered.
     this.needInitialState = false;
     this.pendingCheck = null;
+    window.clearTimeout(this.checkTimer);
     this.setCube(SOLVED, true);
     this.log('Marked as solved');
+    this.resyncListeners.forEach((l) => l('marked'));
+    await this.conn?.markSolved().catch((err) => this.log(`Reset failed: ${message(err)}`));
   }
 
   /** Start a fresh count for a new reliability run, keeping the connection. */
@@ -365,6 +377,7 @@ class CubeSession {
       this.set({
         status: 'disconnected',
         statusText: 'Gave up reconnecting after 10 minutes. Press Connect to try again.',
+        connectFailed: true,
       });
       this.log('Gave up reconnecting');
     }

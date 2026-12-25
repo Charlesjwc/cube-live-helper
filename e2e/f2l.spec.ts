@@ -41,8 +41,8 @@ async function open(page: Page, setup: string) {
     window.demoCube!.pause();
     window.demoCube!.setup(s);
   }, setup);
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
   return errors;
 }

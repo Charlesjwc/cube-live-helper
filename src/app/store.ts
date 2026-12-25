@@ -53,6 +53,8 @@ export interface AppState {
   library: LibraryId;
   status: Status;
   statusText: string;
+  /** The last attempt to connect failed; `statusText` says why. */
+  connectFailed: boolean;
   deviceName: string;
   mac: string;
   battery: number | null;
@@ -69,6 +71,7 @@ export const useApp = create<AppState>(() => ({
   library: 'smartcube',
   status: 'idle',
   statusText: 'Not connected',
+  connectFailed: false,
   deviceName: '',
   mac: '',
   battery: null,

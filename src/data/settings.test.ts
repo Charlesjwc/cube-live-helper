@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { helperSetting, inspectionSetting, subSplitsSetting } from './settings';
+import { helperSetting, inspectionSetting, subSplitsSetting, themeSetting } from './settings';
 
 describe('inspection setting', () => {
   beforeEach(() => {
@@ -115,5 +115,37 @@ describe('pairs and OLL steps setting', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
     expect(subSplitsSetting.load()).toBe(false);
     expect(() => subSplitsSetting.save(true)).not.toThrow();
+  });
+});
+
+describe('theme setting', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+  });
+
+  it('is dark by default, and for a junk value', () => {
+    expect(themeSetting.load()).toBe('dark');
+    localStorage.setItem('cube-live-helper.theme', 'purple');
+    expect(themeSetting.load()).toBe('dark');
+  });
+
+  it('loads the saved theme', () => {
+    themeSetting.save('light');
+    expect(themeSetting.load()).toBe('light');
+    themeSetting.save('dark');
+    expect(themeSetting.load()).toBe('dark');
+  });
+
+  it('is dark when storage cannot be read, and saving does not throw', () => {
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+    expect(themeSetting.load()).toBe('dark');
+    expect(() => themeSetting.save('light')).not.toThrow();
   });
 });

@@ -1,22 +1,36 @@
-import { useEffect, useState } from 'react';
-import { DebugPage } from './DebugPage';
+import { useEffect, useSyncExternalStore } from 'react';
+import { startHelperController } from '../app/helperController';
+import { currentPage } from '../app/page';
 import { session } from '../app/session';
+import { startTimerController } from '../app/timerController';
+import { DebugPage } from './DebugPage';
+import { HistoryPage } from './HistoryPage';
 import { TimerPage } from './TimerPage';
+import { TopBar } from './TopBar';
 
-/**
- * Picks the page from the part of the address after '#': '#debug' is the connection test page,
- * anything else the timer. Changing the '#' part doesn't reload the page, so the Bluetooth
- * connection stays up when switching.
- */
-export function App() {
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const onChange = () => setHash(location.hash);
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-  return hash === '#debug' ? <DebugPage /> : <TimerPage />;
+const PAGES = { timer: TimerPage, history: HistoryPage, debug: DebugPage };
+
+function onHashChange(listener: () => void): () => void {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
 }
 
-// With ?demo in the address, Connect uses the simulated cube.
+/**
+ * The top bar and the page the address asks for. The controllers run here, so a solve, the saved
+ * solves and the helper go on whichever page is shown.
+ */
+export function App() {
+  useEffect(() => startTimerController(), []);
+  useEffect(() => startHelperController(), []);
+  const page = useSyncExternalStore(onHashChange, currentPage);
+  const PageView = PAGES[page];
+  return (
+    <>
+      <TopBar page={page} />
+      <PageView />
+    </>
+  );
+}
+
+// With ?demo in the address, Connect cube uses the simulated cube.
 if (new URLSearchParams(location.search).has('demo')) session.setLibrary('demo');

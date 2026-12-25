@@ -178,4 +178,14 @@ describe('cube session', () => {
     expect(fake.markSolved).toHaveBeenCalledTimes(1);
     expect(isSolved(useApp.getState().cube!)).toBe(true);
   });
+
+  it('My cube is solved calls the resync listeners at once, before the cube has answered', async () => {
+    const { session } = await connected();
+    const resync = vi.fn();
+    session.onResync(resync);
+    move(R);
+    fake.markSolved.mockReturnValueOnce(new Promise(() => {}));
+    void session.markSolved();
+    expect(resync.mock.calls).toEqual([['marked']]);
+  });
 });
