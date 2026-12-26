@@ -13,11 +13,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 export function DebugPage() {
   return (
     <main>
-      <header>
-        <h1>Cube live helper</h1>
-        <span className="subtitle">Debug: connection test</span>
-        <a href="#">Timer</a>
-      </header>
+      <h2 className="subtitle">Debug: connection test</h2>
       {!webBluetoothAvailable() && !DEMO && (
         <p className="warning">
           This browser has no Web Bluetooth. Open this page in Chrome or Edge on a computer.

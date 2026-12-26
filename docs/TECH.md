@@ -18,6 +18,7 @@ Exact versions are in `package.json`.
 | Bluetooth | smartcube-web-bluetooth 4.1 | See [Bluetooth](#2-bluetooth) |
 | Event streams | RxJS 7 | The Bluetooth library reports the cube's events through it, and the simulated cube does the same |
 | 3D cube, scrambles | cubing.js | Draws the 3D cube and makes random-state scrambles. MPL-2.0: free to use |
+| Fonts | Barlow, Barlow Semi Condensed (`@fontsource/…`) | Text, and algorithms. The font files are packed into the app, so it works without internet. OFL license: free to use |
 | Storage | IndexedDB through Dexie 4 | The browser's own database, with an easier API. Settings use localStorage |
 | Unit tests | Vitest 5, fake-indexeddb | Tests without a browser or cube; fake-indexeddb stands in for the database |
 | Browser tests | Playwright | Clicks through the real page with the simulated cube (`/?demo`) |
@@ -50,13 +51,16 @@ src/
             library's events into our own types (types.ts)
   data/     Saved solves (solve.ts, db.ts), export and import files, settings
   app/      What drives the screen, without React:
+    page.ts               Which page the address asks for: '#' timer, '#history', '#debug'
+    theme.ts              The dark or light theme: a small store, and data-theme on <html>
     session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
     timerController.ts    Keys, the timer, saving and importing solves. Writes timerStore.ts
     solveRecorder.ts      Records a solve's turns, splits and last-layer cases
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
     solveText.ts          Text and reviews worked out from a saved solve
-  ui/       The React components, their styles and pictures. App.tsx picks the page (TimerPage or
-            DebugPage); HelperPanel picks CrossView, F2lView or LastLayerView
+  ui/       The React components, their styles and pictures. App.tsx starts the controllers and
+            shows TopBar and the page (TimerPage, HistoryPage or DebugPage); HelperPanel picks
+            CrossView, F2lView or LastLayerView. App colors are only at the top of styles.css
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy
 start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start

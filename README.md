@@ -55,24 +55,29 @@ read the cube's Bluetooth address by itself.
 
 1. Turn the cube once to wake it up. Close any other app that is connected to it, such as the GAN
    app on your phone.
-2. In the app, press **Connect** at the top, pick your cube in the list and press **Pair**.
-3. The dot turns green, and the 3D cube shows the same colors as your cube. Turn a side: the 3D
+2. In the app, press **Connect cube** at the top right, pick your cube in the list and press **Pair**.
+3. The button says **Cube connected**, and the 3D cube shows the same colors as your cube. Turn a side: the 3D
    cube follows.
 
 If the app asks for the cube's **MAC address**, see [Problems](#problems). When the cube goes to
 sleep, just turn it: the app connects again by itself.
 
+Press **Cube connected** for a small menu with the battery, **My cube is solved** and **Disconnect**.
+If the cube on screen doesn't match yours, solve yours and press **My cube is solved**. During a solve
+this also stops the timer, and the solve is marked "Resynced".
+
 ## Use the timer
 
-1. The app opens on the timer page, with a scramble at the top.
-2. Hold space: the digits turn red, then green once you have held long enough. Let go to start
+1. The app opens on the timer page, with a scramble at the top. The bar above it opens the other
+   pages, and **Light** or **Dark** switches the colors.
+2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
    gives another scramble.
 3. Tick **Inspection (15 s)** for a WCA-style countdown: tap space to start it, then hold and let
    go to start the solve. Starting after 15 s gives +2, after 17 s DNF.
 4. Every solve appears in the history on the right, with best, ao5 and ao12. Click a solve to see
-   its details, change its penalty, copy it as text or delete it. **Expand** opens a full table
-   of every solve's cross, F2L, OLL and PLL times with their averages; Esc goes back. Tick **Show
+   its details, change its penalty, copy it as text or delete it. The **History** page is a full table
+   of every solve's cross, F2L, OLL and PLL times with their averages; Esc goes back to the timer. Tick **Show
    pairs and OLL steps** there to add a column for each F2L pair and both OLL steps.
 
    How the average rows work (hover the **?** next to each for the same text):
@@ -106,7 +111,7 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
 ## Use the helper
 
 With the cube connected, the Helper panel under the timer shows what to do next, during a solve
-or without the timer. The **Helper** switch at the top hides or shows it.
+or without the timer. The **Helper** switch under the timer hides or shows it.
 
 1. **Cross.** Hold the cube white down, green in front. The panel shows the shortest white cross
    from the cube as it is, and updates after every turn.
@@ -153,10 +158,10 @@ Your solves stay: they are saved in the browser, not in the app's folder.
 | "This browser has no Web Bluetooth"                                     | Open http://localhost:5173 in Chrome or Edge                                                                                                                   |
 | Your cube is not in the list                                            | Turn it to wake it up, check that Bluetooth is on, and close other apps that use the cube                                                                      |
 | It asks for the cube's MAC address (six pairs like `AB:12:CD:34:EF:56`) | Look in the Windows Bluetooth settings, under the cube's properties, or in another cube app that shows it, such as csTimer. Type it once; the app remembers it |
-| The 3D cube doesn't match your cube                                     | Solve your cube, open the **Debug page** and press **My cube is solved**                                                                                       |
+| The 3D cube doesn't match your cube                                     | Solve your cube, press **Cube connected** at the top and then **My cube is solved**                                                                            |
 | A solve says "Resynced"                                                 | A turn was missed on the way to the computer, so the splits may be off                                                                                         |
 | Your history is empty                                                   | Solves are kept in one browser on one computer. Open the app in the browser you used before                                                                    |
-| You have no cube, but want to look around                               | Open http://localhost:5173/?demo and press **Connect** for a pretend cube that turns by itself                                                                 |
+| You have no cube, but want to look around                               | Open http://localhost:5173/?demo and press **Connect cube** for a pretend cube that turns by itself                                                            |
 
 **Reporting a problem with the connection:** open the **Debug page** (link at the top), connect and
 make some turns. It lists every turn and counts what goes wrong. Press **Copy report** and paste

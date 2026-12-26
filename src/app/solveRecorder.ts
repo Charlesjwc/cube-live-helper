@@ -1,4 +1,11 @@
-import { formatFaceTurn, isSolved, toFacelets, type CubeState, type FaceTurn } from '../core/cube';
+import {
+  SOLVED,
+  formatFaceTurn,
+  isSolved,
+  toFacelets,
+  type CubeState,
+  type FaceTurn,
+} from '../core/cube';
 import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import {
@@ -145,6 +152,17 @@ export class SolveRecorder {
     const last = this.turns.at(-1);
     if (!last) return this.startedAt;
     return last.hostTime ?? fitTimes(this.turns).at(-1)!;
+  }
+
+  /**
+   * You said the cube is solved, at `now`. Returns the time to stop the timer at: the last recorded
+   * turn's time, as after a failed check, or `now` if no turn was recorded. Unlike there, more than
+   * the last turn may be missing, so the stages never reached stay empty.
+   */
+  markSolved(now: number): number {
+    const lastTurn = this.resync(SOLVED);
+    this.solvedByResync = false;
+    return lastTurn === null || this.turns.length === 0 ? now : lastTurn;
   }
 
   /**

@@ -22,7 +22,7 @@ import {
 } from '../app/solveText';
 import { changePenalty, removeSolve } from '../app/timerController';
 
-// Parts shared by the history column and the expanded history table.
+// Parts shared by the history column and the History page.
 
 const STAGE_ROW_NAMES = { cross: 'Cross (white)', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 

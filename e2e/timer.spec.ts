@@ -174,7 +174,7 @@ test('a failed save shows a red line under the timer', async ({ page }) => {
   await expect(page.locator('.timer-box .error-line')).toContainText("Couldn't save this solve:");
 });
 
-test('Expand shows every solve with the average rows; space does nothing; Esc goes back', async ({
+test('History shows every solve with the average rows; space starts nothing; Esc goes back', async ({
   page,
 }) => {
   await page.goto('/');
@@ -187,7 +187,7 @@ test('Expand shows every solve with the average rows; space does nothing; Esc go
     await expect(rows(page)).toHaveCount(i + 1);
   }
   await waitForScramble(page);
-  await page.getByRole('button', { name: 'Expand' }).click();
+  await page.getByRole('link', { name: 'History' }).click();
   const table = page.locator('.history-table');
   await expect(table.locator('tbody .solve-tr')).toHaveCount(2);
   await expect(table.locator('.mean-row')).toHaveText([/Mean of last 12/, /Mean of all/]);
@@ -202,9 +202,9 @@ test('Expand shows every solve with the average rows; space does nothing; Esc go
     'title',
     'All your solves, minus any DNFs, averaged. ' + rest,
   );
-  await expect(page.locator('.digits')).toBeHidden();
+  await expect(page.locator('.digits')).toHaveCount(0);
 
-  // Space starts nothing while the table is open.
+  // Space starts nothing on this page.
   await holdSpace(page, 400);
   await page.waitForTimeout(300);
   await page.keyboard.press('Escape');
@@ -212,4 +212,10 @@ test('Expand shows every solve with the average rows; space does nothing; Esc go
   await expect(page.locator('.digits')).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
   await expect(page.locator('.hint')).toBeVisible();
+
+  // The timer page's own way there, and the button back.
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await expect(table).toBeVisible();
+  await page.getByRole('button', { name: 'Back to timer' }).click();
+  await expect(page.locator('.digits')).toBeVisible();
 });

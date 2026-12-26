@@ -34,8 +34,8 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
   await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
   // A full solve, stopped by the cube.
@@ -105,20 +105,21 @@ for (const kind of ['by hand', 'by itself']) {
   test(`reconnecting ${kind} onto a solved cube keeps the timer running`, async ({ page }) => {
     await page.goto('/?demo');
     await page.evaluate(() => window.demoCube!.pause());
-    const connect = page.getByRole('button', { name: 'Connect', exact: true });
+    const connect = page.getByRole('button', { name: 'Connect cube' });
     await connect.click();
-    await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+    await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
     await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
     await play(page, SCRAMBLE, 20);
     await startTimer(page);
     await play(page, SOLUTION_TURNS.slice(0, 4).join(' '), 50);
     if (kind === 'by hand') {
+      await page.getByRole('button', { name: 'Cube connected' }).click();
       await page.getByRole('button', { name: 'Disconnect' }).click();
       await expect(connect).toBeVisible();
     } else {
       await page.evaluate(() => window.demoCube!.sleep(2));
-      await expect(page.locator('.connection')).toContainText('Reconnecting');
+      await expect(page.getByRole('button', { name: 'Reconnecting…' })).toBeVisible();
     }
     // The rest of the solve, while the page can't see it.
     await play(page, SOLUTION_TURNS.slice(4).join(' '), 20);
@@ -143,8 +144,8 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
   await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
   await play(page, SCRAMBLE, 20);
@@ -178,7 +179,7 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   const partTimes = await parts.locator('td:nth-child(2)').allInnerTexts();
   expect(partTimes.map((t) => t === 'skip')).toEqual([true, true, true, false, true, false]);
 
-  // The expanded table: the columns are there only when ticked, and the tick is remembered.
+  // The History page: the columns are there only when ticked, and the tick is remembered.
   const table = page.locator('.history-table');
   const headers = table.locator('.wide > thead > tr:first-child > th');
   const tick = table.getByRole('checkbox', { name: 'Show pairs and OLL steps' });
@@ -189,7 +190,7 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
     ...plain.slice(5),
   ];
   const help = table.locator('.mean-row .help').first();
-  await page.getByRole('button', { name: 'Expand' }).click();
+  await page.getByRole('link', { name: 'History' }).click();
   await expect(headers).toHaveText(plain);
   await expect(tick).not.toBeChecked();
   await tick.check();
@@ -203,9 +204,8 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   await expect(table.locator('.mean-row').first().locator('td').nth(6)).toHaveText(partTimes[3]);
   await expect(table.locator('.mean-row').first().locator('td').nth(3)).toHaveText('0.00');
 
+  // Reloading stays on the History page.
   await page.reload();
-  await expect(rows(page)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Expand' }).click();
   await expect(headers).toHaveText(full);
   await tick.uncheck();
   await expect(headers).toHaveText(plain);
@@ -221,8 +221,8 @@ test("the solve details list the F2L pairs with their cases and the case's pictu
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
   await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
   // The known solve puts in one pair (green-orange, case 1) with its shown algorithm.
@@ -261,8 +261,8 @@ test('the solve details compare your cross with the shortest one', async ({ page
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
   await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('.connection')).toContainText('Connected to Demo cube');
+  await page.getByRole('button', { name: 'Connect cube' }).click();
+  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
   // The known solve starts with the shown cross (one turn).

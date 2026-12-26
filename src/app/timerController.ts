@@ -4,6 +4,7 @@ import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
 import { inspectionSetting, subSplitsSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
+import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
 import { session } from './session';
 import { SolveRecorder } from './solveRecorder';
@@ -12,9 +13,9 @@ import { useApp } from './store';
 import { useTimer } from './timerStore';
 
 /**
- * Runs the timer page: turns key presses into timer events, keeps the digits moving with an
- * animation loop, acts on what the timer says happened (save a solve, new scramble), and does
- * the history actions.
+ * Runs the timer: turns key presses into timer events, keeps the digits moving with an animation
+ * loop, acts on what the timer says happened (save a solve, new scramble), and does the history
+ * actions. It runs on every page; the keys act on the timer only on the timer page.
  */
 
 /** The scramble, date and inspection setting at the moment the solve started. */
@@ -24,16 +25,15 @@ let frame: number | undefined;
 const recorder = new SolveRecorder();
 let scrambleRequest = 0;
 
-/** Start listening to the keyboard. Returns a function that stops it. */
+/** Start listening to the keyboard and the cube. Returns a function that stops it. */
 export function startTimerController(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
+    // Esc closes an open cube menu, and then does nothing else.
+    if (e.key === 'Escape' && useTimer.getState().cubeMenu) return setCubeMenu(false);
     if (typingInTextField(e)) return;
-    if (useTimer.getState().expanded) {
-      // The expanded table is open: space does nothing, Esc goes back to the timer.
-      if (e.code === 'Space') e.preventDefault();
-      if (e.key === 'Escape') setExpanded(false);
-      return;
-    }
+    const page = currentPage();
+    if (page === 'history' && e.key === 'Escape' && !e.repeat) goToPage('timer');
+    if (page !== 'timer') return;
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return;
@@ -46,11 +46,7 @@ export function startTimerController(): () => void {
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    if (typingInTextField(e)) return;
-    if (useTimer.getState().expanded) {
-      if (e.code === 'Space') e.preventDefault();
-      return;
-    }
+    if (typingInTextField(e) || currentPage() !== 'timer') return;
     if (e.code === 'Space') {
       e.preventDefault();
       send({ type: 'spaceUp', now: performance.now() });
@@ -58,48 +54,49 @@ export function startTimerController(): () => void {
   };
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);
-  listenToCube();
+  const stopCube = listenToCube();
 
   if (useTimer.getState().scramble === null) void makeScramble();
   void reloadSolves();
-  // Coming back from the debug page during a solve: keep the digits moving.
   keepAnimating();
 
   return () => {
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('keyup', onKeyUp, true);
+    stopCube();
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
   };
 }
 
-let listeningToCube = false;
-
-/**
- * Follow the cube's turns for as long as the app is open, so a solve keeps being recorded (and
- * stops on the solving turn) even while the debug page is shown.
- */
-function listenToCube(): void {
-  if (listeningToCube) return;
-  listeningToCube = true;
-  session.onTurn((e) => {
+/** Follow the cube's turns, to record a solve and stop it on the solving turn. */
+function listenToCube(): () => void {
+  const stopTurns = session.onTurn((e) => {
     if (useTimer.getState().timer.type !== 'running') return;
     const r = recorder.turn(e);
     if (!r) return;
     useTimer.setState({ liveSplits: r.splits, liveSubSplits: r.subSplits });
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
   });
-  session.onResync((cause) => {
+  const stopResync = session.onResync((cause) => {
     // The recorded turns are incomplete from here on, so the pairs and OLL steps are unknown.
     useTimer.setState({ liveSubSplits: null });
+    const running = useTimer.getState().timer.type === 'running';
+    if (cause === 'marked') {
+      // You said the cube is solved: the app had lost track, so a running solve always ends.
+      if (running) send({ type: 'cubeSolved', at: recorder.markSolved(performance.now()) });
+      return;
+    }
     // The turns made while disconnected have no times, so a cube solved after a reconnect does
     // not stop the timer: you stop it with space.
     const stopIfSolved = cause !== 'reconnect';
     const solvedAt = recorder.resync(useApp.getState().cube, stopIfSolved);
-    if (solvedAt !== null && useTimer.getState().timer.type === 'running') {
-      send({ type: 'cubeSolved', at: solvedAt });
-    }
+    if (solvedAt !== null && running) send({ type: 'cubeSolved', at: solvedAt });
   });
+  return () => {
+    stopTurns();
+    stopResync();
+  };
 }
 
 function typingInTextField(e: KeyboardEvent): boolean {
@@ -232,16 +229,15 @@ export function setInspection(on: boolean): void {
   useTimer.setState({ inspection: on });
 }
 
-/** The tick box of the expanded table: show the pairs and OLL steps, and remember the choice. */
+/** The tick box of the History page: show the pairs and OLL steps, and remember the choice. */
 export function setShowSubSplits(on: boolean): void {
   subSplitsSetting.save(on);
   useTimer.setState({ showSubSplits: on });
 }
 
-/** Open or close the expanded history table. It opens only while the timer is idle. */
-export function setExpanded(on: boolean): void {
-  if (on && useTimer.getState().timer.type !== 'idle') return;
-  useTimer.setState({ expanded: on });
+/** Open or close the cube button's menu in the top bar. */
+export function setCubeMenu(open: boolean): void {
+  useTimer.setState({ cubeMenu: open });
 }
 
 export function toggleOpen(id: number): void {

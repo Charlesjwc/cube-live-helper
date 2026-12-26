@@ -4,9 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cube live helper</title>
+    <!-- blocking="render": nothing is painted before the theme is known, so the page never flashes.
+         Vite keeps this for npm start, but drops it from npm run build. -->
+    <script type="module" blocking="render" src="/src/main.tsx"></script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
