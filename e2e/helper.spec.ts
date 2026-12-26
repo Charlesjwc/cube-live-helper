@@ -65,7 +65,7 @@ test('Sune is named and followed step by step to solved', async ({ page }) => {
   // Real spaces between the steps, so copying the algorithm reads right.
   expect(await panel(page).locator('.ll-alg').textContent()).toBe(SUNE);
   await expect(
-    panel(page).getByRole('img', { name: 'Top layer, front at the bottom' }),
+    panel(page).getByRole('img', { name: 'The case, as you hold the cube' }),
   ).toBeVisible();
   const written = SUNE.split(' ');
   const steps = stepTexts(SUNE);
@@ -81,19 +81,24 @@ test('Sune is named and followed step by step to solved', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the top picture shows the case: one yellow corner on top for Sune', async ({ page }) => {
+test('the picture shows the case as you hold it: Sune with green in front', async ({ page }) => {
   await open(page, setupFor(SUNE));
-  const view = panel(page).locator('svg.top-view');
-  // 9 top + 12 side stickers.
-  await expect(view.locator('[data-sticker]')).toHaveCount(21);
-  // Sune: all 4 top edges and the center yellow, 1 corner yellow.
-  await expect(view.locator('[data-sticker^="t"][data-color="D"]')).toHaveCount(6);
-  // The other 3 corners show yellow on the sides.
-  await expect(view.locator('[data-sticker]:not([data-sticker^="t"])[data-color="D"]')).toHaveCount(
-    3,
-  );
-  // Yellow-up corner at the front-left of the picture (the Sune hold).
-  await expect(view.locator('[data-sticker="t6"]')).toHaveAttribute('data-color', 'D');
+  const view = panel(page).locator('.cube-picture');
+  await expect(view.locator('[data-sticker]')).toHaveCount(27);
+  // Sune: all 4 top edges and the center yellow, and the corner at the front-left.
+  const yellow = view.locator('[data-sticker^="top"][data-color="D"]');
+  await expect(yellow).toHaveCount(6);
+  await expect(view.locator('[data-sticker="top-6"]')).toHaveAttribute('data-color', 'D');
+  // The front-right yellow faces you, and the first two layers are in: green, and orange or red
+  // to the right (yellow on top, green in front: orange).
+  await expect(view.locator('[data-sticker="front-2"]')).toHaveAttribute('data-color', 'D');
+  await expect(view.locator('[data-sticker="front-4"]')).toHaveAttribute('data-color', 'F');
+  await expect(view.locator('[data-sticker="right-4"]')).toHaveAttribute('data-color', 'L');
+
+  // It is the case before you start: it stays while you follow the algorithm.
+  await play(page, stepTexts(SUNE).slice(0, 2).join(' '));
+  await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
+  await expect(yellow).toHaveCount(6);
 });
 
 test('a U turn before starting changes the advised front', async ({ page }) => {
@@ -115,9 +120,10 @@ test('a wrong turn shows the undo, and undoing it clears the warning', async ({ 
   await play(page, `${steps[0]} ${steps[1]}`);
   await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
   await play(page, 'F');
-  await expect(panel(page).locator('.ll-wrong')).toHaveText(
-    "Wrong turn: undo with F' (yellow on top, green in front)",
-  );
+  await expect(panel(page).locator('.ll-wrong p')).toHaveText([
+    'Wrong turn (yellow on top, green in front). Undo with:',
+    "F'",
+  ]);
   await play(page, "F'");
   await expect(panel(page).locator('.ll-wrong')).toHaveCount(0);
   await expect(panel(page).locator('.ll-count')).toHaveText('2 / 7');
@@ -178,10 +184,9 @@ test("doing Sune's turns on an Antisune names the other case", async ({ page }) 
   await expect(panel(page).locator('.ll-heading')).toHaveText('OLL 2 of 2: Antisune');
   const steps = stepTexts(SUNE);
   await play(page, steps.slice(0, 3).join(' '));
-  await expect(panel(page).locator('.ll-other')).toContainText(
-    'That is the OLL 2 of 2: Sune algorithm; this case is OLL 2 of 2: Antisune. Undo with',
+  await expect(panel(page).locator('.ll-wrong')).toContainText(
+    'That is the OLL 2 of 2: Sune algorithm; this case is OLL 2 of 2: Antisune (yellow on top, green in front). Undo with:',
   );
-  await expect(panel(page).locator('.ll-other')).toContainText('(yellow on top, green in front)');
 });
 
 test('T perm then the final U turn', async ({ page }) => {

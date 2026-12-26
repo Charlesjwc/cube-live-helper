@@ -243,7 +243,8 @@ test("the solve details list the F2L pairs with their cases and the case's pictu
     ...[1, 2, 3].map((n) => new RegExp(`^Pair ${n}: .*, already in when the cross was done$`)),
     'Hold green in front',
     "Standard (3): R U R'",
-    "Yours (3): R U R' · as short as the standard",
+    'Yours (3), as short as the standard:',
+    "R U R'",
   ]);
 
   const picture = review.getByRole('img', { name: 'F2L case, as you hold the cube' });
@@ -279,11 +280,10 @@ test('the solve details compare your cross with the shortest one', async ({ page
   const review = page.locator('.solve-details .cross-review');
   await expect(review.locator('h4')).toHaveText('Cross (white down, green front)');
   const text = crossText(shortest);
-  await expect(review.locator('.cross-review-turns').nth(0)).toHaveText(
+  await expect(review.locator('p')).toHaveText([
     `Shortest (${shortest.length}): ${text}`,
-  );
-  await expect(review.locator('.cross-review-turns').nth(1)).toHaveText(
-    `Yours (${shortest.length}): ${text} · as short as possible`,
-  );
+    `Yours (${shortest.length}), as short as possible:`,
+    text,
+  ]);
   expect(errors).toEqual([]);
 });

@@ -175,22 +175,21 @@ export function yourPairMoves(solve: SavedSolve, review: PairReview): string[] {
 }
 
 /**
- * "Yours (8): U' R U R' U R U' R' · as short as the standard". A joined move is not in the first
- * number, which is the one in the splits table, but it counts when comparing with the standard.
+ * The words before your moves of a pair: "Yours (8), as short as the standard:". A joined move is
+ * not in the first number, which is the one in the splits table, but it counts when comparing with
+ * the standard.
  */
-export function yourPairLine(solve: SavedSolve, review: PairReview): string {
-  const moves = yourPairMoves(solve, review);
+export function yourPairLabel(solve: SavedSolve, review: PairReview): string {
+  const moves = yourPairMoves(solve, review).length;
   const { joined, standard, standardMoves } = review;
-  const count = joined
-    ? `${moves.length - 1}, plus 1 joined to the pair before`
-    : `${moves.length}`;
+  const count = joined ? `${moves - 1}, plus 1 joined to the pair before` : `${moves}`;
   let compared = '';
-  if (standardMoves !== null && moves.length <= standardMoves) {
+  if (standardMoves !== null && moves <= standardMoves) {
     // Done as the standard can be one move lower, when a U turn and the d after it cancel out.
-    const shorter = moves.length < standardMoves && !standard;
-    compared = shorter ? ' · shorter than the standard' : ' · as short as the standard';
+    const shorter = moves < standardMoves && !standard;
+    compared = shorter ? ', shorter than the standard' : ', as short as the standard';
   }
-  return `Yours (${count}): ${moves.join(' ')}${compared}`;
+  return `Yours (${count})${compared}:`;
 }
 
 /**

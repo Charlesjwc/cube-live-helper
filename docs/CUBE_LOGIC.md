@@ -10,7 +10,7 @@ rule here only with Charles agreeing.
 | [2. Tracking the turns](#2-tracking-the-turns) | `moves.ts`, and `session.ts` outside core |
 | [3. Stages](#3-stages) | `stages.ts` |
 | [4. OLL and PLL cases](#4-oll-and-pll-cases) | `cases.ts`, `algorithms.ts` |
-| [5. How the cube is held](#5-how-the-cube-is-held) | `moves.ts`, `cases.ts`, `tracker.ts` |
+| [5. How the cube is held](#5-how-the-cube-is-held) | `moves.ts`, `cases.ts`, `tracker.ts`, `view.ts` |
 | [6. Following a last-layer algorithm](#6-following-a-last-layer-algorithm) | `follow.ts`, `tracker.ts` |
 | [7. Timer, times and splits](#7-timer-times-and-splits) | `timer.ts`, `timing.ts`, `stats.ts` |
 | [8. F2L](#8-f2l) | `f2l.ts`, `f2lTracker.ts`, `f2lReview.ts` |
@@ -104,6 +104,10 @@ one per front color.
   ("Front: red, then U'"). Otherwise name the front color that needs no U turn; one always exists.
 - **After starting:** the frames whose translated algorithm matches the turns so far stay in the
   running. Usually one is left after a turn or two.
+
+**Pictures** (`view.ts`) show the top, front and right side as you see them in a frame, before the
+first U turn. An F2L picture has color only on the centers, the cross, the pairs already in and the
+shown pair, wherever their pieces are.
 
 ## 6. Following a last-layer algorithm
 

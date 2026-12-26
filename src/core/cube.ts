@@ -165,8 +165,10 @@ const EDGE_FACELETS = [
 ];
 
 const faceOf = (position: number): Face => FACES[Math.floor(position / 9)];
-const CORNER_COLORS = CORNER_FACELETS.map((stickers) => stickers.map(faceOf));
-const EDGE_COLORS = EDGE_FACELETS.map((stickers) => stickers.map(faceOf));
+/** The faces each corner slot touches. They are also the colors of the piece that belongs there. */
+export const CORNER_COLORS = CORNER_FACELETS.map((stickers) => stickers.map(faceOf));
+/** The same for the edges. */
+export const EDGE_COLORS = EDGE_FACELETS.map((stickers) => stickers.map(faceOf));
 
 export function toFacelets(state: CubeState): string {
   const out: Face[] = FACES.flatMap((face) => Array<Face>(9).fill(face));

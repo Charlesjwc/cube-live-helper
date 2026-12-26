@@ -11,7 +11,9 @@ import {
   type SubStage,
 } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
+import { AlgLine } from './AlgLine';
 import { F2lReview } from './F2lReview';
+import { YourMoves } from './YourMoves';
 import {
   crossReviewOf,
   inspectionText,
@@ -136,13 +138,15 @@ function CrossReview({ solve }: { solve: SavedSolve }) {
   return (
     <div className="cross-review">
       <h4>Cross (white down, green front)</h4>
-      <p className="cross-review-turns">
-        Shortest ({shortest.length}): {crossText(shortest)}
-      </p>
-      <p className="cross-review-turns">
-        Yours ({yours.length}): {yours.join(' ')}
-        {yours.length === shortest.length && ' · as short as possible'}
-      </p>
+      <AlgLine
+        label={`Shortest (${shortest.length}):`}
+        moves={crossText(shortest).split(' ')}
+        size={13}
+      />
+      <YourMoves
+        label={`Yours (${yours.length})${yours.length === shortest.length ? ', as short as possible' : ''}:`}
+        moves={yours}
+      />
     </div>
   );
 }
@@ -155,7 +159,7 @@ export function SolveDetails({ solve, number }: { solve: SavedSolve; number: num
   const known = PENALTY_BUTTONS.some((b) => b.label === current);
   return (
     <div className="solve-details">
-      <p className="scramble-small">{solve.scramble}</p>
+      <AlgLine className="scramble-small" moves={solve.scramble.split(' ')} size={13} />
       <p className="small">{inspectionText(solve)}</p>
       {solve.splits ? (
         <SplitsTable splits={solve.splits} sub={sub} />
