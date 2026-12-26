@@ -125,7 +125,7 @@ for (const kind of ['by hand', 'by itself']) {
     await play(page, SOLUTION_TURNS.slice(4).join(' '), 20);
     if (kind === 'by hand') await connect.click();
     await expect(page.locator('.dot-connected')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.helper')).toContainText('Solved');
+    await expect(page.locator('.step-title')).toHaveText('Solved');
     await page.waitForTimeout(1000);
     await expect(rows(page)).toHaveCount(0);
 
@@ -151,17 +151,7 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
   const parts = page.locator('.timer-main .splits .sub-split');
-  // Live: after the cross three pairs are home, and the fourth is not in yet.
-  await play(page, SOLUTION_TURNS[0], 50);
-  await expect(parts.locator('td:nth-child(2)')).toHaveText([
-    'skip',
-    'skip',
-    'skip',
-    '—',
-    '—',
-    '—',
-  ]);
-  await play(page, SOLUTION_TURNS.slice(1).join(' '), 50);
+  await play(page, SOLUTION, 50);
   await expect(rows(page)).toHaveCount(1);
   await expect(page.locator('.timer-main .splits tbody td:first-child')).toHaveText([
     'Cross (white)',

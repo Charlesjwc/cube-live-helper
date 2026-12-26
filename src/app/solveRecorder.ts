@@ -80,15 +80,21 @@ export class SolveRecorder {
 
   /**
    * The timer started. Records only when the cube is connected, its state is known and it isn't
-   * solved; otherwise the solve is timed with the keyboard only.
+   * solved; otherwise the solve is timed with the keyboard only. Returns the splits before the
+   * first turn, or null when it doesn't record.
    */
-  start(startedAt: number, connected: boolean, state: CubeState | null): void {
+  start(
+    startedAt: number,
+    connected: boolean,
+    state: CubeState | null,
+  ): { splits: Splits; subSplits: SubSplits | null } | null {
     this.stop();
-    if (!connected || state === null || isSolved(state)) return;
+    if (!connected || state === null || isSolved(state)) return null;
     this.startedAt = startedAt;
     this.startState = state;
     this.startDone = stagesDone(state);
     this.restartTracker(state, -1);
+    return { splits: this.splits([]), subSplits: this.subSplits([]) };
   }
 
   /** Forget the solve (cancelled or finished). */

@@ -11,6 +11,8 @@
   --on-accent: #06211e; /* text on it */
   --wrong: #ff86b0; /* wrong, slow, penalty */
   --on-wrong: #33081a; /* text on it */
+  --stage: #1d4646; /* splits: Cross, F2L, OLL, PLL */
+  --part: #1e3036; /* splits: Pair 1 to 4, Edges, Corners */
   --text-font: Barlow, 'Segoe UI', system-ui, sans-serif;
   --alg-font: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif;
 }
@@ -26,6 +28,8 @@
   --on-accent: #ffffff;
   --wrong: #a81a55;
   --on-wrong: #ffffff;
+  --stage: #b4deda;
+  --part: #e0f1ef;
 }
 :root {
   font-family: var(--text-font);
@@ -324,6 +328,7 @@ label.inline input {
 }
 .switches {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 20px;
   margin-top: 12px;
@@ -394,6 +399,12 @@ label.inline input {
 .splits th:first-child,
 .splits td:first-child {
   text-align: left;
+}
+.splits tbody tr {
+  background: var(--stage);
+}
+.splits tbody .sub-split {
+  background: var(--part);
 }
 .splits .sub-split td {
   font-size: 12px;
@@ -657,62 +668,311 @@ button.selected,
   height: 132px;
 }
 
-/* ---- Helper panel ---- */
-/* The picture, with the hold and the algorithm beside it. */
-.helper-body {
+/* ---- The step to do now (StepCard.tsx) ---- */
+.step-card {
+  box-sizing: border-box;
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-top: 8px;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 36px;
+  background: var(--surface);
+  border-radius: 14px;
 }
-.helper-body > div {
+.step-card p {
+  margin: 0;
+}
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.step-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+.step-about {
+  font-size: 20px;
+  color: var(--muted);
+}
+.step-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 24px 44px;
+}
+.step-picture {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+.step-picture .cube-picture {
+  width: 230px;
+  height: 253px;
+}
+.step-do {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
-.helper h2 {
-  margin: 0 0 8px;
-  font-size: 15px;
+.step-line {
+  font-size: 24px;
 }
-.helper .grey {
-  color: var(--muted);
-  margin: 4px 0;
+.step-note {
+  font-size: 20px;
 }
-.ll-heading {
-  margin: 0;
+.step-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.step-block {
+  box-sizing: border-box;
+  min-width: 170px;
+  padding: 12px 24px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   font-size: 18px;
-}
-.ll-why {
-  font-size: 13px;
-}
-.ll-hold {
-  margin: 0 0 8px;
   font-weight: 600;
 }
-.ll-alg {
-  margin: 0 0 8px;
-  line-height: 1.6;
-}
-.ll-alg .step-done {
-  color: var(--muted);
-}
-.ll-alg .step-next {
+.step-block strong {
+  display: block;
+  font-size: 52px;
+  line-height: 1;
   font-weight: 700;
-  text-decoration: underline;
 }
-.ll-count {
-  margin: 0;
+.step-front {
+  min-width: 210px;
+}
+.step-turn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.step-turn strong {
+  font-family: var(--alg-font);
+}
+.step-no-turn {
+  background: none;
+  border-color: var(--line);
   color: var(--muted);
 }
-.ll-wrong {
-  color: var(--wrong);
+.step-no-turn strong {
+  font-family: inherit;
+  font-size: 26px;
+  line-height: 52px;
   font-weight: 600;
 }
-.ll-wrong p {
-  margin: 6px 0;
+.step-alg {
+  font-weight: 600;
+  line-height: 1.16;
 }
-.ll-done {
+.step-alg .step-done {
+  color: var(--muted);
+}
+.step-alg .step-next {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+.step-wrong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 28px;
+  padding: 14px 24px;
+  background: var(--wrong);
+  color: var(--on-wrong);
+  border-radius: 10px;
+  font-size: 24px;
+}
+.step-wrong strong {
+  font-size: 30px;
+}
+.step-wrong .alg-line {
+  flex: 1 1 200px;
+  font-weight: 700;
+  line-height: 1;
+}
+.step-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.step-bottom {
+  flex: 1 1 380px;
+  font-size: 18px;
+  color: var(--muted);
+}
+.step-foot button,
+.practice-top button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 16px;
   font-weight: 600;
 }
+
+/* ---- The screen during a solve, and Practice ---- */
+.solve-screen {
+  box-sizing: border-box;
+  max-width: none;
+  /* All of the window under the top bar. */
+  min-height: calc(100dvh - 64px);
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.solve-screen .step-card {
+  flex: 1;
+}
+.solve-top {
+  display: flex;
+  align-items: center;
+  gap: 20px 32px;
+}
+.solve-time {
+  min-width: 250px;
+  font-size: 104px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* No step to show: only the time, large in the middle, and the stages. */
+.solve-screen-time .solve-top {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+.solve-screen-time .solve-time {
+  font-size: min(230px, 24vw);
+  text-align: center;
+}
+.solve-screen-time .stages {
+  flex: none;
+  width: 100%;
+  max-width: 1000px;
+}
+.practice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.practice-top h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.stages {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  /* F2L has the most parts. */
+  grid-template-columns: 1fr 1.5fr 1.1fr 1fr;
+  gap: 8px;
+}
+.stage-box {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px 8px;
+  background: var(--stage);
+  border-top: 6px solid var(--accent);
+  border-radius: 4px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.stage-now .stage-box {
+  border-top-color: var(--text);
+}
+.stage-later .stage-box {
+  background: var(--surface);
+  border-top-color: var(--line);
+  color: var(--muted);
+}
+.split-parts {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+.split-part {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--part);
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+.split-part-name {
+  margin-right: 4px;
+  color: var(--muted);
+}
+/* A small laptop: less room around things, so every step fits without scrolling. */
+@media (max-height: 839px) {
+  .solve-screen {
+    padding: 8px 32px;
+    gap: 8px;
+  }
+  .solve-screen .step-card {
+    gap: 8px;
+    padding: 12px 28px;
+  }
+  .solve-screen .step-do {
+    gap: 10px;
+  }
+  .solve-screen .step-block {
+    padding: 6px 20px 8px;
+  }
+  .solve-screen .step-wrong {
+    padding: 6px 20px;
+    gap: 0 20px;
+    font-size: 18px;
+  }
+  .solve-screen .step-foot {
+    padding-top: 8px;
+  }
+}
+/* The times of the parts need the full width here. */
+@media (max-width: 1200px) {
+  .solve-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .stages {
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  .step-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stages {
+    grid-template-columns: 1fr 1fr;
+  }
+  .step-picture {
+    align-self: flex-start;
+  }
+}
+
 .last-layer-line {
   margin: 4px 0;
   font-size: 13px;
@@ -759,30 +1019,4 @@ button.f2l-review-case {
 }
 .f2l-review-picture {
   margin-left: 16px;
-}
-
-/* ---- F2L view of the Helper panel ---- */
-.f2l-heading {
-  margin: 0;
-  font-size: 18px;
-}
-.f2l-group {
-  font-size: 13px;
-}
-.f2l-hold {
-  margin: 0 0 8px;
-  font-weight: 600;
-}
-.f2l-alg {
-  margin: 0 0 8px;
-  line-height: 1.6;
-}
-.f2l-others {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-.f2l-stuck {
-  margin: 8px 0;
-  font-weight: 600;
 }

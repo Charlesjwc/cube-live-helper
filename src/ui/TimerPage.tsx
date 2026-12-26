@@ -6,25 +6,35 @@ import { AlgLine } from './AlgLine';
 import { CubeView } from './CubeView';
 import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
-import { HelperPanel } from './HelperPanel';
+import { CurrentStep, useCubeHere } from './CurrentStep';
 import { goToPage } from '../app/page';
 import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
+import { PracticeScreen, SolveScreen } from './SolveScreen';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { subSplitsOf } from '../app/solveText';
 import { useApp } from '../app/store';
-import { makeScramble, setInspection, toggleOpen } from '../app/timerController';
+import { makeScramble, setInspection, setPractice, toggleOpen } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 
-/** The timer page: scramble, hold-space timer, splits, the live cube and the solve history. */
+/**
+ * The timer page: scramble, hold-space timer, splits, the live cube and the solve history. During a
+ * solve and in Practice, the screen with only the step to do.
+ */
 export function TimerPage() {
-  const helper = useHelper((s) => s.on);
+  const startedAt = useTimer((s) => (s.timer.type === 'running' ? s.timer.startedAt : null));
+  const practice = useTimer((s) => s.practice);
+  if (startedAt !== null) return <SolveScreen startedAt={startedAt} />;
+  return practice ? <PracticeScreen /> : <ReadyScreen />;
+}
+
+function ReadyScreen() {
   return (
     <main className="timer-page">
       <div className="timer-layout">
         <section className="timer-main">
           <ScrambleBox />
           <TimerDigits />
-          {helper && <HelperPanel />}
+          <InspectionStep />
           <div className="panel">
             <SplitsTable {...useShownSplits()} />
           </div>
@@ -39,6 +49,14 @@ export function TimerPage() {
       </div>
     </main>
   );
+}
+
+/** During inspection, the step to plan: the cross. */
+function InspectionStep() {
+  const inspecting = useTimer(({ timer }) => 'inspectionStart' in timer && timer.inspectionStart);
+  const helper = useHelper((s) => s.on);
+  const cubeHere = useCubeHere();
+  return typeof inspecting === 'number' && helper && cubeHere ? <CurrentStep /> : null;
 }
 
 function ScrambleBox() {
@@ -84,6 +102,7 @@ function Switches() {
   const idle = useTimer((s) => s.timer.type === 'idle');
   const inspection = useTimer((s) => s.inspection);
   const helper = useHelper((s) => s.on);
+  const connected = useApp((s) => s.status === 'connected');
   return (
     <div className="switches">
       <label className="inline">
@@ -99,19 +118,18 @@ function Switches() {
         <input type="checkbox" checked={helper} onChange={(e) => setHelper(e.target.checked)} />
         Helper
       </label>
+      <button disabled={!idle || !connected} onClick={() => setPractice(true)}>
+        Practice
+      </button>
     </div>
   );
 }
 
-/** The live splits while a solve runs, otherwise the newest solve's. */
+/** The newest solve's splits. */
 function useShownSplits(): { splits: Splits | null; sub: SubSplits | null } {
-  const running = useTimer((s) => s.timer.type === 'running');
-  const live = useTimer((s) => s.liveSplits);
-  const liveSub = useTimer((s) => s.liveSubSplits);
   const newest = useTimer((s) => s.solves[0] ?? null);
-  const newestSub = useMemo(() => (newest ? subSplitsOf(newest) : null), [newest]);
-  if (running) return { splits: live, sub: liveSub };
-  return { splits: newest?.splits ?? null, sub: newestSub };
+  const sub = useMemo(() => (newest ? subSplitsOf(newest) : null), [newest]);
+  return { splits: newest?.splits ?? null, sub };
 }
 
 function WaitingForCube() {

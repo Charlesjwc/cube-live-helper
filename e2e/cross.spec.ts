@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { SOLVED, applyAlg, formatFaceTurn, type FaceTurn } from '../src/core/cube';
 import { bestCross, crossDistance, crossText } from '../src/core/cross';
 
-// The Helper panel's cross view with the simulated cube (/?demo).
+// The cross step in Practice with the simulated cube (/?demo).
 
 const SCRAMBLE = "F R U' B L2 D F' R2 U L' B2 D' R F2 L U2 B' R'";
-const panel = (page: Page) => page.locator('.helper');
-const heading = (page: Page) => panel(page).locator('.f2l-heading');
-const count = (n: number) => `Cross: ${n} ${n === 1 ? 'turn' : 'turns'}`;
+const panel = (page: Page) => page.locator('.step-card');
+const heading = (page: Page) => panel(page).locator('.step-title');
+const count = (n: number) => `Cross, ${n} ${n === 1 ? 'turn' : 'turns'}`;
 
 async function open(page: Page, setup: string) {
   const errors: string[] = [];
@@ -30,6 +30,7 @@ async function open(page: Page, setup: string) {
   await page.getByRole('button', { name: 'Connect cube' }).click();
   await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Practice' }).click();
   return errors;
 }
 
@@ -40,8 +41,9 @@ test('a scrambled cube shows the shortest cross, for white down, green front', a
   const plan = bestCross(applyAlg(SOLVED, SCRAMBLE));
   expect(plan.length).toBeGreaterThan(1);
   await expect(heading(page)).toHaveText(count(plan.length));
-  await expect(panel(page)).toContainText('Hold white down, green front');
-  await expect(panel(page).locator('.f2l-alg')).toHaveText(crossText(plan));
+  await expect(panel(page)).toContainText('White on the bottom');
+  await expect(panel(page).locator('.step-block')).toHaveText(['Hold in frontGreen']);
+  await expect(panel(page).locator('.step-alg')).toHaveText(crossText(plan));
   expect(errors).toEqual([]);
 });
 
@@ -50,11 +52,11 @@ test('following the shown cross counts down, then the F2L view appears', async (
   const plan = bestCross(applyAlg(SOLVED, SCRAMBLE));
   for (let i = 0; i < plan.length; i++) {
     await expect(heading(page)).toHaveText(count(plan.length - i));
-    await expect(panel(page).locator('.f2l-alg')).toHaveText(crossText(plan.slice(i)));
+    await expect(panel(page).locator('.step-alg')).toHaveText(crossText(plan.slice(i)));
     await play(page, formatFaceTurn(plan[i]));
   }
   await expect(heading(page)).toHaveText(/^F2L pair \d of 4/);
-  await expect(panel(page)).not.toContainText('Hold white down');
+  await expect(panel(page)).not.toContainText('White on the bottom');
   expect(errors).toEqual([]);
 });
 
@@ -66,7 +68,7 @@ test('a different turn shows a cross with the right count for the new cube', asy
   const after = applyAlg(SOLVED, `${SCRAMBLE} ${formatFaceTurn(other)}`);
   await play(page, formatFaceTurn(other));
   await expect(heading(page)).toHaveText(count(crossDistance(after)));
-  await expect(panel(page).locator('.f2l-alg')).toHaveText(crossText(bestCross(after)));
-  await expect(panel(page)).toContainText('Hold white down, green front');
+  await expect(panel(page).locator('.step-alg')).toHaveText(crossText(bestCross(after)));
+  await expect(panel(page)).toContainText('White on the bottom');
   expect(errors).toEqual([]);
 });

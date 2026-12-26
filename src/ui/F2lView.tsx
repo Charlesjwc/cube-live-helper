@@ -2,10 +2,10 @@ import { F2L_GROUP_LABELS } from '../core/algorithms';
 import type { CubeState } from '../core/cube';
 import { PAIR_NAMES, type PairStatus } from '../core/f2l';
 import type { F2lTracker } from '../core/f2lTracker';
-import { COLOR_NAMES, U_TEXT, type Frame } from '../core/moves';
+import { U_TEXT, type Frame } from '../core/moves';
 import { f2lMask, heldStickers } from '../core/view';
-import { AlgLine } from './AlgLine';
 import { CubePicture } from './CubePicture';
+import { StepCard, firstTurn } from './StepCard';
 import { stuckShort, stuckWhere } from './f2lText';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
@@ -18,10 +18,6 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const stuckSentence = (p: StuckStatus) =>
   `${capitalize(PAIR_NAMES[p.pair])}: ${stuckWhere(p, 'now')}.`;
 
-/** "Front: red, then U": the hold, and the U turn to make first if there is one. */
-const holdText = (frame: Frame, pre: number) =>
-  `Front: ${COLOR_NAMES[frame.F]}${pre !== 0 ? `, then ${U_TEXT[pre]}` : ''}`;
-
 /** One other pair on the Other pairs line. */
 function otherText(p: PairStatus): string {
   if (p.kind === 'case') return `${PAIR_NAMES[p.pair]} ${p.f2lCase.number} (${p.turns} turns)`;
@@ -29,23 +25,22 @@ function otherText(p: PairStatus): string {
   return '';
 }
 
-function OtherPairs({ pairs }: { pairs: PairStatus[] }) {
-  if (pairs.length === 0) return null;
-  return <p className="f2l-others">Other pairs: {pairs.map(otherText).join(' · ')}</p>;
-}
+/** "Other pairs: ...", or nothing when there are none. */
+const othersText = (pairs: PairStatus[]) =>
+  pairs.length === 0 ? undefined : `Other pairs: ${pairs.map(otherText).join(' · ')}`;
 
-/** The F2L view of the Helper panel: the pair to insert, its case, the hold and the algorithm. */
+/** The F2L step: the pair to insert, its case, the hold and the algorithm. */
 export function F2lView({ tracker: t }: { tracker: Shown }) {
   if (t.kind === 'off') {
     return (
-      <p className="grey off-line">
-        Off the algorithm. Finish this pair your way; the helper picks up when a pair is in, or when
-        you stop turning for 5 seconds.
-      </p>
+      <StepCard
+        title="Off the algorithm"
+        line="Finish this pair your way; the helper picks up when a pair is in, or when you stop turning for 5 seconds."
+      />
     );
   }
   const shownPair = t.kind === 'following' ? t.candidates[0].pair : t.suggested;
-  const n = t.pairs.filter((p) => p.kind === 'solved').length + 1;
+  const pairTitle = `F2L pair ${t.pairs.filter((p) => p.kind === 'solved').length + 1} of 4`;
   const unsolved = t.pairs.filter((p) => p.kind !== 'solved');
   const solvedPairs = t.pairs.filter((p) => p.kind === 'solved').map((p) => p.pair);
 
@@ -54,46 +49,45 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
     const out = t.kind === 'ready' ? t.takeOut : null;
     if (out !== null) {
       return (
-        <div className="f2l-case">
-          <h3 className="f2l-heading">F2L pair {n} of 4: take a piece out</h3>
-          <p className="f2l-stuck">{stuckSentence(t.pairs[out.next] as StuckStatus)}</p>
-          <div className="helper-body">
+        <StepCard
+          title={`${pairTitle}, take a piece out`}
+          about={`For the ${PAIR_NAMES[out.next]} pair`}
+          picture={
             <F2lPicture state={t.state} frame={out.frame} pairs={[...solvedPairs, out.next]} />
-            <div>
-              <p className="f2l-hold">{holdText(out.frame, out.pre)}</p>
-              <AlgLine className="f2l-alg" moves={out.alg.split(' ')} size={18} />
-            </div>
-          </div>
-          <OtherPairs pairs={unsolved.filter((p) => p.pair !== out.next)} />
-        </div>
+          }
+          caption="Yellow on top"
+          front={out.frame.F}
+          topTurn={firstTurn(U_TEXT[out.pre])}
+          moves={out.alg.split(' ')}
+          bottom={othersText(unsolved.filter((p) => p.pair !== out.next))}
+        >
+          <p className="step-note">{stuckSentence(t.pairs[out.next] as StuckStatus)}</p>
+        </StepCard>
       );
     }
     const first = unsolved.find((p): p is StuckStatus => p.kind === 'stuck');
     return (
-      <div className="f2l-case">
-        <h3 className="f2l-heading">F2L pair {n} of 4</h3>
-        {first && <p className="f2l-stuck">{stuckSentence(first)} Take it out first.</p>}
-        <OtherPairs pairs={unsolved.filter((p) => p !== first)} />
-      </div>
+      <StepCard
+        title={pairTitle}
+        line={first && `${stuckSentence(first)} Take it out first.`}
+        bottom={othersText(unsolved.filter((p) => p !== first))}
+      />
     );
   }
 
-  const status = t.pairs[shownPair] as CaseStatus;
+  const { f2lCase, frame, pre, alg } = t.pairs[shownPair] as CaseStatus;
+  const group = F2L_GROUP_LABELS[f2lCase.group];
   return (
-    <div className="f2l-case">
-      <h3 className="f2l-heading">
-        F2L pair {n} of 4: {PAIR_NAMES[shownPair]}, case {status.f2lCase.number}
-      </h3>
-      <p className="grey f2l-group">{F2L_GROUP_LABELS[status.f2lCase.group]}</p>
-      <div className="helper-body">
-        <F2lPicture state={t.state} frame={status.frame} pairs={[...solvedPairs, shownPair]} />
-        <div>
-          <p className="f2l-hold">{holdText(status.frame, status.pre)}</p>
-          <AlgLine className="f2l-alg" moves={status.alg.split(' ').filter(Boolean)} size={18} />
-        </div>
-      </div>
-      <OtherPairs pairs={unsolved.filter((p) => p.pair !== shownPair)} />
-    </div>
+    <StepCard
+      title={`${pairTitle}, ${PAIR_NAMES[shownPair]}`}
+      about={`Case ${f2lCase.number}, ${group.charAt(0).toLowerCase()}${group.slice(1)}`}
+      picture={<F2lPicture state={t.state} frame={frame} pairs={[...solvedPairs, shownPair]} />}
+      caption="Yellow on top"
+      front={frame.F}
+      topTurn={firstTurn(U_TEXT[pre])}
+      moves={alg.split(' ').filter(Boolean)}
+      bottom={othersText(unsolved.filter((p) => p.pair !== shownPair))}
+    />
   );
 }
 

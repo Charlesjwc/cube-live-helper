@@ -117,7 +117,7 @@ test('exported solves can be imported again', async ({ page }) => {
   for (let i = 0; i < 2; i++) {
     await holdSpace(page, 400);
     // No import while the timer runs.
-    await expect(importButton).toBeDisabled();
+    await expect(importButton).toHaveCount(0);
     await page.keyboard.down('Space');
     await page.keyboard.up('Space');
     await expect(rows(page)).toHaveCount(i + 1);
