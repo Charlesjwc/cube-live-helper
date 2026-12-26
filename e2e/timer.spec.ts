@@ -65,9 +65,9 @@ test('inspection over 15 s gives +2', async ({ page }) => {
 
   await page.keyboard.down('Space');
   await page.keyboard.up('Space');
-  await expect(page.locator('.digits')).toHaveText('15');
+  await expect(page.locator('.inspection-seconds')).toHaveText('0');
   await page.clock.fastForward(16_000);
-  await expect(page.locator('.digits')).toHaveText('+2');
+  await expect(page.locator('.inspection-call')).toHaveText('+2');
 
   await page.keyboard.down('Space');
   await page.clock.fastForward(400);

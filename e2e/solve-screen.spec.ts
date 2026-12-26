@@ -160,16 +160,6 @@ test('with the helper off or without a cube only the time shows', async ({ page 
   await expect(page.locator('.stage')).toHaveCount(0);
 });
 
-test('inspection shows the cross step', async ({ page }) => {
-  await connect(page, SCRAMBLE);
-  await page.getByRole('checkbox', { name: 'Inspection' }).check();
-  await expect(page.locator('.step-card')).toHaveCount(0);
-  await page.keyboard.press('Space');
-  await expect(title(page)).toHaveText('Cross, 1 turn');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.step-card')).toHaveCount(0);
-});
-
 /** Every kind of step: the setup, the turns after the start, and the title it then has. */
 const STEPS: { setup: string; turns?: string; title: string | RegExp }[] = [
   { setup: "F R U' B L2 D F' R2 U L' B2", title: /^Cross, / },

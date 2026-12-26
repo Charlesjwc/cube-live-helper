@@ -6,10 +6,10 @@ import { AlgLine } from './AlgLine';
 import { CubeView } from './CubeView';
 import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
-import { CurrentStep, useCubeHere } from './CurrentStep';
+import { HOLD_TEXT } from './InspectionBand';
 import { goToPage } from '../app/page';
 import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
-import { PracticeScreen, SolveScreen } from './SolveScreen';
+import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { subSplitsOf } from '../app/solveText';
 import { useApp } from '../app/store';
@@ -17,12 +17,14 @@ import { makeScramble, setInspection, setPractice, toggleOpen } from '../app/tim
 import { useTimer } from '../app/timerStore';
 
 /**
- * The timer page: scramble, hold-space timer, splits, the live cube and the solve history. During a
- * solve and in Practice, the screen with only the step to do.
+ * The timer page: scramble, hold-space timer, splits, the live cube and the solve history. During
+ * inspection, a solve and Practice, a screen with only what matters then.
  */
 export function TimerPage() {
   const startedAt = useTimer((s) => (s.timer.type === 'running' ? s.timer.startedAt : null));
+  const inspecting = useTimer(({ timer, now }) => display(timer, now).inspection !== null);
   const practice = useTimer((s) => s.practice);
+  if (inspecting) return <InspectionScreen />;
   if (startedAt !== null) return <SolveScreen startedAt={startedAt} />;
   return practice ? <PracticeScreen /> : <ReadyScreen />;
 }
@@ -34,7 +36,6 @@ function ReadyScreen() {
         <section className="timer-main">
           <ScrambleBox />
           <TimerDigits />
-          <InspectionStep />
           <div className="panel">
             <SplitsTable {...useShownSplits()} />
           </div>
@@ -49,14 +50,6 @@ function ReadyScreen() {
       </div>
     </main>
   );
-}
-
-/** During inspection, the step to plan: the cross. */
-function InspectionStep() {
-  const inspecting = useTimer(({ timer }) => 'inspectionStart' in timer && timer.inspectionStart);
-  const helper = useHelper((s) => s.on);
-  const cubeHere = useCubeHere();
-  return typeof inspecting === 'number' && helper && cubeHere ? <CurrentStep /> : null;
 }
 
 function ScrambleBox() {
@@ -84,15 +77,16 @@ function TimerDigits() {
   const timer = useTimer((s) => s.timer);
   const now = useTimer((s) => s.now);
   const saveError = useTimer((s) => s.saveError);
-  const { text, color, call } = display(timer, now);
+  const { text, hold } = display(timer, now);
   return (
     <div className="timer-box">
-      <div className={`digits digits-${color}`}>{text}</div>
-      <div className="call">{call ?? ' '}</div>
+      <div className={`digits digits-${hold}`}>{text}</div>
       {saveError && <p className="error-line">{saveError}</p>}
-      {timer.type === 'idle' && (
-        <p className="small hint">Hold space, let go to start. Space stops. Esc cancels.</p>
-      )}
+      <p className="small hint">
+        {hold === 'none'
+          ? 'Hold space, let go to start. Space stops. Esc cancels.'
+          : HOLD_TEXT[hold]}
+      </p>
       <Switches />
     </div>
   );
