@@ -4,16 +4,20 @@ import { webBluetoothAvailable } from '../device/connect';
 import { loadMac, normalizeMac, saveMac } from '../device/mac';
 import { LIBRARY_NAMES, type LibraryId } from '../device/types';
 import { CubeView } from './CubeView';
+import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp, type AppState } from '../app/store';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 
-/** The connection test page, a debug tool (open with #debug). */
+/** The connection test page, a debug tool (opened from the settings, or with #debug). */
 export function DebugPage() {
   return (
     <main>
-      <h2 className="subtitle">Debug: connection test</h2>
+      <div className="page-head">
+        <button onClick={() => goToPage('settings')}>Back to settings</button>
+        <h2 className="page-title">Debug page</h2>
+      </div>
       {!webBluetoothAvailable() && !DEMO && (
         <p className="warning">
           This browser has no Web Bluetooth. Open this page in Chrome or Edge on a computer.
@@ -218,7 +222,7 @@ function LogPanel() {
 function report(s: AppState): string {
   const st = s.stats;
   return [
-    `Cube live helper connection report (${new Date().toLocaleString()})`,
+    `Cube Live Helper connection report (${new Date().toLocaleString()})`,
     `Library: ${LIBRARY_NAMES[s.library]}`,
     `Cube: ${s.deviceName || 'unknown'}`,
     `Turns: ${st.moves}`,

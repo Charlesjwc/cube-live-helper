@@ -2,7 +2,7 @@
 rem Starts the cube live helper on Windows: double-click this file.
 rem The first time, and after an update, it also installs what the app needs.
 
-title Cube live helper
+title Cube Live Helper
 cd /d "%~dp0"
 
 where node >nul 2>&1

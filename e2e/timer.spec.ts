@@ -150,14 +150,6 @@ test('exported solves can be imported again', async ({ page }) => {
   await expect(message).toHaveCount(0);
 });
 
-test('the Debug page link shows the connection page and Timer comes back', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Debug page' }).click();
-  await expect(page.locator('.subtitle')).toHaveText('Debug: connection test');
-  await page.getByRole('link', { name: 'Timer' }).click();
-  await expect(page.locator('.digits')).toBeVisible();
-});
-
 test('a failed save shows a red line under the timer', async ({ page }) => {
   // Make the browser's database refuse to open, as some private windows do.
   await page.addInitScript(() => {

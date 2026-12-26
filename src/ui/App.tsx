@@ -5,10 +5,11 @@ import { session } from '../app/session';
 import { startTimerController } from '../app/timerController';
 import { DebugPage } from './DebugPage';
 import { HistoryPage } from './HistoryPage';
+import { SettingsPage } from './SettingsPage';
 import { TimerPage } from './TimerPage';
 import { TopBar } from './TopBar';
 
-const PAGES = { timer: TimerPage, history: HistoryPage, debug: DebugPage };
+const PAGES = { timer: TimerPage, history: HistoryPage, settings: SettingsPage, debug: DebugPage };
 
 function onHashChange(listener: () => void): () => void {
   window.addEventListener('hashchange', listener);
