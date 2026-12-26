@@ -222,7 +222,7 @@ function LogPanel() {
 function report(s: AppState): string {
   const st = s.stats;
   return [
-    `Cube live helper connection report (${new Date().toLocaleString()})`,
+    `Cube Live Helper connection report (${new Date().toLocaleString()})`,
     `Library: ${LIBRARY_NAMES[s.library]}`,
     `Cube: ${s.deviceName || 'unknown'}`,
     `Turns: ${st.moves}`,

@@ -1,4 +1,4 @@
-# Cube live helper
+# Cube Live Helper
 
 An app for your computer that follows a Bluetooth smart cube while you solve it. It shows the
 shortest white cross, then the algorithm for each F2L pair, OLL and PLL, and times every solve with

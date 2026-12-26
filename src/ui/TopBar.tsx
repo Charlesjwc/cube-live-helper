@@ -35,7 +35,7 @@ export function TopBar({ page }: { page: Page }) {
   return (
     <>
       <header className="top-bar">
-        <h1>Cube live helper</h1>
+        <h1>Cube Live Helper</h1>
         <nav aria-label="Pages">
           {LINKS.map((link) => (
             // A link without an address can't be followed.
