@@ -1,4 +1,4 @@
-# Cube live helper plan
+# Cube Live Helper plan
 
 What we build and why, agreed with Charles. The living copy is the
 [plan doc](https://claude.ai/artifact/4foZFX9CRxFMHteLasmNAP); keep this file in sync with it.
@@ -69,6 +69,10 @@ designed in detail with Charles before it is coded.
 - The cube is drawn the way the user holds it, yellow up after the cross.
 - Inspection counts up to 17 s. The 8 s and 12 s warnings are big enough to read out of the corner
   of the eye, and nothing is shown after a DNF.
+- Splits in two shades: one for the main steps, one for the pairs and OLL steps.
+- The time and the scramble fill the window, also when it is small.
+- In the review a stuck pair looks like the other pairs: how to take the piece out, then the case
+  that follows.
 - A button to start the current step over from the cube as it is.
 - The "My cube is solved" button (today only on the debug page) on every page. During a solve it
   also stops the timer, and the solve is marked "Resynced".
@@ -83,7 +87,6 @@ designed in detail with Charles before it is coded.
 - A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
   (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
   stage had to be redone.
-- F2L review: "take a piece out" looks like the other F2L steps, and shows the case that follows.
 
 **v1.3 Algorithms**
 
@@ -121,6 +124,13 @@ designed in detail with Charles before it is coded.
 
 - A setting, off by default: suggest the shortest cross over all six colors, and guide the rest of
   the solve in the matching colors.
+
+**Final check**
+
+- More design touches, chosen with Charles once every screen works.
+- Try it on a Mac, in windows of all sizes, and on phones. An Android phone can use everything in
+  Chrome. An iPhone has no Web Bluetooth, so there it is only a timer without the cube. A phone
+  opens the app from this computer over a USB cable, or online if it is online by then.
 
 *Done when:* in 10 solves in a row (4 guided, 3 case only, 3 no help) every case and review is
 right, none is marked "Resynced", and the debug page or a reload is never needed. They include a

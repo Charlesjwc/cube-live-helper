@@ -1,4 +1,4 @@
-# Cube live helper
+# Cube Live Helper
 
 A browser app that connects to a Bluetooth smart cube (GAN i Carry 4) and guides a CFOP solve
 live: it tracks the cube state, recognizes the case, and shows the next algorithm.
