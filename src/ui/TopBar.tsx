@@ -9,7 +9,7 @@ import { useTimer } from '../app/timerStore';
 const LINKS: { page: Page; name: string }[] = [
   { page: 'timer', name: 'Timer' },
   { page: 'history', name: 'History' },
-  { page: 'debug', name: 'Debug page' },
+  { page: 'settings', name: 'Settings' },
 ];
 
 const CUBE_TEXT: Record<Status, string> = {
@@ -26,6 +26,8 @@ export function TopBar({ page }: { page: Page }) {
   const idle = useTimer((s) => s.timer.type === 'idle');
   // But the browser's Back button can still leave the timer page: then its link leads back.
   const linkOn = (to: Page) => idle || (to === 'timer' && page !== 'timer');
+  // The debug page is opened from the settings.
+  const current = page === 'debug' ? 'settings' : page;
   const theme = useTheme((s) => s.theme);
   const other = theme === 'dark' ? 'light' : 'dark';
   const connectFailed = useApp((s) => s.connectFailed);
@@ -42,7 +44,7 @@ export function TopBar({ page }: { page: Page }) {
               role="link"
               href={linkOn(link.page) ? pageLink(link.page) : undefined}
               aria-disabled={!linkOn(link.page)}
-              aria-current={link.page === page ? 'page' : undefined}
+              aria-current={link.page === current ? 'page' : undefined}
             >
               {link.name}
             </a>

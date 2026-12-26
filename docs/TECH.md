@@ -51,7 +51,7 @@ src/
             library's events into our own types (types.ts)
   data/     Saved solves (solve.ts, db.ts), export and import files, settings
   app/      What drives the screen, without React:
-    page.ts               Which page the address asks for: '#' timer, '#history', '#debug'
+    page.ts               Which page the address asks for: '#' timer, '#history', '#settings', '#debug'
     theme.ts              The dark or light theme: a small store, and data-theme on <html>
     session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
     timerController.ts    Keys, the timer, saving and importing solves. Writes timerStore.ts
@@ -59,7 +59,8 @@ src/
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
     solveText.ts          Text and reviews worked out from a saved solve
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
-            shows TopBar and the page (TimerPage, HistoryPage or DebugPage); HelperPanel picks
+            shows TopBar and the page (TimerPage, HistoryPage, SettingsPage or
+            DebugPage); HelperPanel picks
             CrossView, F2lView or LastLayerView. App colors are only at the top of styles.css
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy

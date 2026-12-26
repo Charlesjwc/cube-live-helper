@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { averageOf, best } from '../core/stats';
 import { display, formatResult, formatTime } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
@@ -7,16 +7,11 @@ import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
 import { HelperPanel } from './HelperPanel';
 import { goToPage } from '../app/page';
+import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
 import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
 import { subSplitsOf } from '../app/solveText';
 import { useApp } from '../app/store';
-import {
-  exportSolves,
-  importFile,
-  makeScramble,
-  setInspection,
-  toggleOpen,
-} from '../app/timerController';
+import { makeScramble, setInspection, toggleOpen } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 
 /** The timer page: scramble, hold-space timer, splits, the live cube and the solve history. */
@@ -126,33 +121,7 @@ function statText(ms: number | null): string {
   return formatTime(ms);
 }
 
-/** Opens the browser's file picker, through a hidden file input. */
-function ImportButton() {
-  const idle = useTimer((s) => s.timer.type === 'idle');
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button disabled={!idle} onClick={() => input.current?.click()}>
-        Import solves
-      </button>
-      <input
-        ref={input}
-        type="file"
-        accept=".json"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          // Cleared, so the same file can be picked again.
-          e.target.value = '';
-          if (file) void importFile(file);
-        }}
-      />
-    </>
-  );
-}
-
 function History() {
-  const importMessage = useTimer((s) => s.importMessage);
   const solves = useTimer((s) => s.solves);
   const openId = useTimer((s) => s.openId);
   const idle = useTimer((s) => s.timer.type === 'idle');
@@ -185,14 +154,10 @@ function History() {
         })}
       </ol>
       <div className="buttons">
-        <button disabled={solves.length === 0} onClick={exportSolves}>
-          Export solves
-        </button>
-        <ImportButton />
+        <ExportButton name="Export solves" />
+        <ImportButton name="Import solves" />
       </div>
-      {importMessage && (
-        <p className={importMessage.error ? 'error-line' : 'small'}>{importMessage.text}</p>
-      )}
+      <ImportMessage />
     </div>
   );
 }

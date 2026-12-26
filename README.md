@@ -69,7 +69,7 @@ this also stops the timer, and the solve is marked "Resynced".
 ## Use the timer
 
 1. The app opens on the timer page, with a scramble at the top. The bar above it opens the other
-   pages, and **Light** or **Dark** switches the colors.
+   pages, and **Light** or **Dark** switches the colors. **Settings** has every setting in one place.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
    gives another scramble.
@@ -163,7 +163,7 @@ Your solves stay: they are saved in the browser, not in the app's folder.
 | Your history is empty                                                   | Solves are kept in one browser on one computer. Open the app in the browser you used before                                                                    |
 | You have no cube, but want to look around                               | Open http://localhost:5173/?demo and press **Connect cube** for a pretend cube that turns by itself                                                            |
 
-**Reporting a problem with the connection:** open the **Debug page** (link at the top), connect and
+**Reporting a problem with the connection:** open **Settings**, press **Open** next to **Debug page**, connect and
 make some turns. It lists every turn and counts what goes wrong. Press **Copy report** and paste
 the text in your message.
 
