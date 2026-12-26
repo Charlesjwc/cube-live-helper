@@ -76,7 +76,9 @@ test('one pair: case 17 in the green-red slot, followed to the end', async ({ pa
   await expect(
     panel(page).getByRole('img', { name: 'F2L case, as you hold the cube' }),
   ).toBeVisible();
-  await expect(panel(page).locator('.f2l-picture twisty-player')).toHaveCount(1);
+  // Grey: the 14 last-layer stickers around the top center and the 4 of the open slot, except the
+  // 3 of the pair's corner and the 2 of its edge, which are both on top at the front-right.
+  await expect(panel(page).locator('[data-sticker][data-color="grey"]')).toHaveCount(13);
   await expect(panel(page).locator('.f2l-others')).toHaveCount(0);
   const steps = stepTexts(caseAlg(17), 0);
   for (let i = 0; i < steps.length - 1; i++) {
@@ -310,7 +312,7 @@ test('when every unsolved pair is stuck, an insert that takes a piece out is sho
   expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U' R'");
   await expect(
     panel(page).getByRole('img', { name: 'F2L case, as you hold the cube' }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   // Do the insert: the green-orange pair is a case now.
   await play(page, text(reported("R U' R'", 0)));
   await expect(panel(page).locator('.f2l-heading')).toHaveText(

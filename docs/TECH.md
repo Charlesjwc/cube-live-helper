@@ -60,8 +60,9 @@ src/
     solveText.ts          Text and reviews worked out from a saved solve
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
             shows TopBar and the page (TimerPage, HistoryPage, SettingsPage or
-            DebugPage); HelperPanel picks
-            CrossView, F2lView or LastLayerView. App colors are only at the top of styles.css
+            DebugPage); HelperPanel picks CrossView, F2lView or LastLayerView. AlgLine shows
+            every algorithm and scramble on one line; CubePicture draws the cube as you hold
+            it. App colors are only at the top of styles.css, sticker colors in stickerColors.ts
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy
 start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start

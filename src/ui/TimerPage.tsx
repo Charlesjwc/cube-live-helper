@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { averageOf, best } from '../core/stats';
 import { display, formatResult, formatTime } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
+import { AlgLine } from './AlgLine';
 import { CubeView } from './CubeView';
 import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
@@ -47,7 +48,11 @@ function ScrambleBox() {
   return (
     <div className="scramble-box">
       <div className="scramble-text">
-        <p className="scramble">{scramble ?? 'Generating scramble…'}</p>
+        <AlgLine
+          className="scramble"
+          moves={scramble?.split(' ') ?? ['Generating scramble…']}
+          size={24}
+        />
         {scrambleError && <p className="error-line">{scrambleError}</p>}
       </div>
       <button disabled={!idle} onClick={() => void makeScramble()}>

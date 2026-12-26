@@ -355,12 +355,7 @@ label.inline input {
 }
 .scramble {
   margin: 0;
-  font-family: var(--alg-font);
-  font-weight: 500;
-  word-spacing: 0.2em;
-  font-size: 24px;
   line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 .timer-box {
   text-align: center;
@@ -474,7 +469,6 @@ label.inline input {
 .solve-details p {
   margin: 6px 0;
 }
-.scramble-small,
 .turns {
   font-family: var(--alg-font);
   font-weight: 500;
@@ -642,7 +636,39 @@ button.selected,
   vertical-align: middle;
 }
 
+/* ---- Algorithms and cube pictures ---- */
+/* An algorithm, a scramble or a row of turns on one line (AlgLine.tsx sets the size). */
+.alg-line {
+  /* The text can't make its box wider: it is made smaller instead. */
+  contain: inline-size;
+  white-space: nowrap;
+  font-family: var(--alg-font);
+  font-weight: 500;
+}
+.alg-line > span {
+  display: inline-block;
+  /* Here and not on the box, so the spaces get smaller with the text. */
+  word-spacing: 0.2em;
+}
+.cube-picture {
+  flex: none;
+  display: block;
+  width: 120px;
+  height: 132px;
+}
+
 /* ---- Helper panel ---- */
+/* The picture, with the hold and the algorithm beside it. */
+.helper-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+.helper-body > div {
+  flex: 1;
+  min-width: 0;
+}
 .helper h2 {
   margin: 0 0 8px;
   font-size: 15px;
@@ -658,25 +684,12 @@ button.selected,
 .ll-why {
   font-size: 13px;
 }
-.ll-body {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-top: 8px;
-}
-.top-view {
-  flex: none;
-}
 .ll-hold {
   margin: 0 0 8px;
   font-weight: 600;
 }
 .ll-alg {
   margin: 0 0 8px;
-  font-family: var(--alg-font);
-  font-weight: 500;
-  word-spacing: 0.2em;
-  font-size: 18px;
   line-height: 1.6;
 }
 .ll-alg .step-done {
@@ -694,9 +707,8 @@ button.selected,
   color: var(--wrong);
   font-weight: 600;
 }
-.ll-other {
-  color: var(--wrong);
-  font-weight: 600;
+.ll-wrong p {
+  margin: 6px 0;
 }
 .ll-done {
   font-weight: 600;
@@ -707,17 +719,15 @@ button.selected,
 }
 
 /* ---- Cross review in the solve details ---- */
+.cross-review {
+  font-size: 13px;
+}
 .cross-review h4 {
   margin: 8px 0 4px;
   font-size: 14px;
 }
-.solve-details .cross-review-turns {
+.solve-details .cross-review p {
   margin: 2px 0 2px 16px;
-  font-size: 13px;
-  font-family: var(--alg-font);
-  font-weight: 500;
-  word-spacing: 0.2em;
-  overflow-wrap: anywhere;
 }
 
 /* ---- F2L review in the solve details ---- */
@@ -744,19 +754,10 @@ button.f2l-review-case {
   cursor: pointer;
   text-decoration: underline dotted;
 }
-.f2l-review-alg,
-.f2l-review-turns {
-  font-family: var(--alg-font);
-  font-weight: 500;
-  word-spacing: 0.2em;
-  overflow-wrap: anywhere;
-}
 .solve-details .f2l-review-choice {
   color: var(--muted);
 }
 .f2l-review-picture {
-  width: 120px;
-  height: 120px;
   margin-left: 16px;
 }
 
@@ -768,27 +769,12 @@ button.f2l-review-case {
 .f2l-group {
   font-size: 13px;
 }
-.f2l-body {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-top: 8px;
-}
-.f2l-picture {
-  flex: none;
-  width: 120px;
-  height: 120px;
-}
 .f2l-hold {
   margin: 0 0 8px;
   font-weight: 600;
 }
 .f2l-alg {
   margin: 0 0 8px;
-  font-family: var(--alg-font);
-  font-weight: 500;
-  word-spacing: 0.2em;
-  font-size: 18px;
   line-height: 1.6;
 }
 .f2l-others {

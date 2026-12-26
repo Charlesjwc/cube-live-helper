@@ -9,15 +9,15 @@ import { useApp } from '../app/store';
  * pair to insert (F2lView), once F2L is done the last-layer view, in the same place.
  */
 export function HelperPanel() {
-  const known = useApp((s) => s.cube !== null);
+  const cube = useApp((s) => s.cube);
   const lastLayer = useHelper((s) => s.tracker);
   const f2l = useHelper((s) => s.f2l);
   const cross = useHelper((s) => s.cross);
   let view;
-  if (!known) view = <Waiting />;
+  if (!cube) view = <Waiting />;
   else if (lastLayer.kind !== 'idle') view = <LastLayerView />;
   else if (f2l.kind === 'idle')
-    view = cross.kind === 'cross' ? <CrossView plan={cross.plan} /> : <Waiting />;
+    view = cross.kind === 'cross' ? <CrossView cube={cube} plan={cross.plan} /> : <Waiting />;
   else if (f2l.kind === 'done') view = <LastLayerView />;
   else view = <F2lView tracker={f2l} />;
   return (

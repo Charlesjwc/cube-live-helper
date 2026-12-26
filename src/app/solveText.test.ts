@@ -32,7 +32,7 @@ import {
   moveText,
   subSplitsOf,
   yourCrossMoves,
-  yourPairLine,
+  yourPairLabel,
   yourPairMoves,
   standardText,
 } from './solveText';
@@ -364,9 +364,9 @@ describe("a pair's own line and the standard algorithm", () => {
     turns: turns.map((turn, i) => ({ turn: formatFaceTurn(turn), at: 100 * (i + 1) })),
   });
   /** The review of the pair that went in last. */
-  const lastLine = (solve: SavedSolve) => {
+  const lastLabel = (solve: SavedSolve) => {
     const review = f2lReviews(solve)!.at(-1)!;
-    return { review, line: yourPairLine(solve, review) };
+    return { review, label: yourPairLabel(solve, review) };
   };
 
   it("case 9 with U' first, done without the U' d, is as short as the standard", () => {
@@ -375,9 +375,9 @@ describe("a pair's own line and the standard algorithm", () => {
       .find((c) => c.status.pre === 3)!;
     expect(standardText(status)).toMatch(/^\(U' d\) /);
     const shown = [...D(status.pre), ...turnsOf(status.alg, status.frame)];
-    const { review, line } = lastLine(solveOf(start, shown.slice(2)));
+    const { review, label } = lastLabel(solveOf(start, shown.slice(2)));
     expect(review.standard).toBe(true);
-    expect(line).toMatch(/^Yours \(7\): .* · as short as the standard$/);
+    expect(label).toBe('Yours (7), as short as the standard:');
     expect(review.standardMoves).toBe(8);
   });
 
@@ -398,17 +398,16 @@ describe("a pair's own line and the standard algorithm", () => {
   it('says shorter only when yours is lower and not the standard, and names a joined move', () => {
     const { start, status } = caseOf(1, 0);
     const solve = solveOf(start, [...D(status.pre), ...turnsOf(status.alg, status.frame)]);
-    const { review, line } = lastLine(solve);
-    const list = line.slice(line.indexOf(':'), line.indexOf(' ·'));
+    const { review } = lastLabel(solve);
     const n = yourPairMoves(solve, review).length;
     const own = { ...review, standard: false };
-    expect(yourPairLine(solve, { ...own, standardMoves: n + 1 })).toBe(
-      `Yours (${n})${list} · shorter than the standard`,
+    expect(yourPairLabel(solve, { ...own, standardMoves: n + 1 })).toBe(
+      `Yours (${n}), shorter than the standard:`,
     );
-    expect(yourPairLine(solve, { ...own, standardMoves: n - 1 })).toBe(`Yours (${n})${list}`);
-    expect(yourPairLine(solve, { ...own, standardMoves: null })).toBe(`Yours (${n})${list}`);
-    expect(yourPairLine(solve, { ...review, joined: true })).toBe(
-      `Yours (${n - 1}, plus 1 joined to the pair before)${list} · as short as the standard`,
+    expect(yourPairLabel(solve, { ...own, standardMoves: n - 1 })).toBe(`Yours (${n}):`);
+    expect(yourPairLabel(solve, { ...own, standardMoves: null })).toBe(`Yours (${n}):`);
+    expect(yourPairLabel(solve, { ...review, joined: true })).toBe(
+      `Yours (${n - 1}, plus 1 joined to the pair before), as short as the standard:`,
     );
   });
 });
@@ -584,11 +583,11 @@ describe('whole guided solves with undone turns', () => {
         const moves = yourPairMoves(solve, r).length;
         expect(moves - (r.joined ? 1 : 0), `solve ${n}, pair ${i + 1}`).toBe(rows[i]);
         if (r.joined) joined++;
-        const line = yourPairLine(solve, r);
-        if (r.standard) expect(line).not.toContain('shorter than');
+        const label = yourPairLabel(solve, r);
+        if (r.standard) expect(label).not.toContain('shorter than');
         if (r.standard && !undone.some((at) => at >= r.fromTurn && at <= r.toTurn)) {
           exact++;
-          expect(line.endsWith(' · as short as the standard'), line).toBe(true);
+          expect(label.endsWith(', as short as the standard:'), label).toBe(true);
         }
       });
     }

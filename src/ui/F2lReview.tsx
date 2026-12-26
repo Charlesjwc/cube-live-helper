@@ -2,10 +2,20 @@ import { useMemo, useState } from 'react';
 import { PAIR_NAMES, pairFrame } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { COLOR_NAMES } from '../core/moves';
+import { caseState } from '../core/view';
 import type { SavedSolve } from '../data/solve';
+import { AlgLine } from './AlgLine';
+import { YourMoves } from './YourMoves';
 import { F2lPicture } from './F2lView';
 import { stuckWhere } from './f2lText';
-import { f2lReviews, inWithCross, standardText, tookNoTurns, yourPairLine } from '../app/solveText';
+import {
+  f2lReviews,
+  inWithCross,
+  standardText,
+  tookNoTurns,
+  yourPairLabel,
+  yourPairMoves,
+} from '../app/solveText';
 
 // The F2L part of the solve details: the pair behind each Pair row of the splits table, with
 // its case, the standard algorithm, your moves, and the pair that was shorter to insert.
@@ -15,10 +25,13 @@ function Choice({ review: { shorter, hadChoice } }: { review: PairReview }) {
   if (shorter) {
     const { status, moves } = shorter;
     return (
-      <p className="f2l-review-choice">
-        Shorter choice: {PAIR_NAMES[status.pair]}, case {status.f2lCase.number} ({moves}),{' '}
-        {COLOR_NAMES[status.frame.F]} in front: {standardText(status)}
-      </p>
+      <>
+        <p className="f2l-review-choice">
+          Shorter choice: {PAIR_NAMES[status.pair]}, case {status.f2lCase.number} ({moves}),{' '}
+          {COLOR_NAMES[status.frame.F]} in front:
+        </p>
+        <AlgLine className="f2l-review-choice" moves={standardText(status).split(' ')} size={13} />
+      </>
     );
   }
   return hadChoice ? <p className="f2l-review-choice">Shortest pair to insert here</p> : null;
@@ -69,7 +82,8 @@ function PairEntry(props: {
       </div>
     );
   }
-  const yours = <p className="f2l-review-turns">{yourPairLine(solve, r)}</p>;
+  const label = yourPairLabel(solve, r);
+  const yours = <YourMoves label={label} moves={yourPairMoves(solve, r)} />;
   if (s.kind === 'solved') {
     return (
       <div className="f2l-review-pair">
@@ -92,21 +106,18 @@ function PairEntry(props: {
       )}
       <p>Hold {COLOR_NAMES[pairFrame(r.pair).F]} in front</p>
       {s.kind === 'case' && (
-        <p className="f2l-review-alg">
-          Standard ({r.standardMoves}): {standardText(s)}
-        </p>
+        <AlgLine
+          className="f2l-review-alg"
+          label={`Standard (${r.standardMoves}):`}
+          moves={standardText(s).split(' ')}
+          size={13}
+        />
       )}
       {yours}
       <Choice review={r} />
       {open && s.kind === 'case' && (
         <div className="f2l-review-picture">
-          <F2lPicture
-            pair={r.pair}
-            frame={s.frame}
-            pre={s.pre}
-            alg={s.alg}
-            solvedPairs={r.solvedBefore}
-          />
+          <F2lPicture state={caseState(s)} frame={s.frame} pairs={[...r.solvedBefore, r.pair]} />
         </div>
       )}
     </div>

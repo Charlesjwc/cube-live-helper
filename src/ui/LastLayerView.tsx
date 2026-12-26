@@ -1,18 +1,15 @@
-import { Fragment } from 'react';
 import type { Algorithm, Step } from '../core/algorithms';
-import { lastLayerSides, lastLayerTop } from '../core/cases';
-import type { CubeState, Face, FaceTurn } from '../core/cube';
 import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../core/moves';
+import { heldStickers } from '../core/view';
 import { useHelper } from '../app/helperStore';
+import { AlgLine } from './AlgLine';
+import { CubePicture } from './CubePicture';
 
 const STEP_NAMES: Record<Step, string> = {
   'oll-edges': 'OLL 1 of 2',
   'oll-corners': 'OLL 2 of 2',
   pll: 'PLL',
 };
-
-const undoText = (undo: FaceTurn[], frame: Frame) =>
-  undo.map((t) => userTurnText(t, frame)).join(' ');
 
 /** How the undo turns are written: "(yellow on top, red in front)". */
 const holdText = (frame: Frame) =>
@@ -46,6 +43,7 @@ export function LastLayerView() {
       const frame = t.kind === 'ready' ? t.advice.frame : t.frames[0];
       const steps = parseAlg(t.algorithm.alg, frame).steps;
       const done = t.kind === 'ready' ? 0 : t.done;
+      const next = t.kind === 'following' ? done : null;
       const front = COLOR_NAMES[frame.F];
       const auf = t.kind === 'ready' && t.advice.auf !== 0 ? `, then ${U_TEXT[t.advice.auf]}` : '';
       return (
@@ -54,112 +52,42 @@ export function LastLayerView() {
             {STEP_NAMES[t.algorithm.step]}: {t.algorithm.label}
           </h3>
           {'why' in t.rec && <p className="grey ll-why">{t.rec.why}</p>}
-          <div className="ll-body">
-            <TopView state={t.look.current} front={frame.F} />
+          <div className="helper-body">
+            <CubePicture
+              stickers={heldStickers(t.look.readyState, frame)}
+              label="The case, as you hold the cube"
+            />
             <div>
               <p className="ll-hold">
                 Front: {front}
                 {auf}
               </p>
-              <p className="ll-alg">
-                {steps.map((s, i) => (
-                  <Fragment key={i}>
-                    {/* A real space between steps, so copying the algorithm reads right. */}
-                    {i > 0 && ' '}
-                    <span
-                      className={
-                        i < done
-                          ? 'step-done'
-                          : i === done && t.kind === 'following'
-                            ? 'step-next'
-                            : 'step'
-                      }
-                    >
-                      {s.text}
-                    </span>
-                  </Fragment>
-                ))}
-              </p>
+              <AlgLine
+                className="ll-alg"
+                moves={steps.map((step, i) => ({
+                  text: step.text,
+                  className: i < done ? 'step-done' : i === next ? 'step-next' : 'step',
+                }))}
+                size={18}
+              />
               <p className="ll-count">
                 {done} / {steps.length}
               </p>
             </div>
           </div>
-          {t.wrong &&
-            (t.wrong.otherCase ? (
-              <p className="ll-other">
-                That is the {caseName(t.wrong.otherCase)} algorithm; this case is{' '}
-                {caseName(t.algorithm)}. Undo with {undoText(t.wrong.undo, frame)} {holdText(frame)}
+          {t.wrong && (
+            <div className="ll-wrong">
+              <p>
+                {t.wrong.otherCase
+                  ? `That is the ${caseName(t.wrong.otherCase)} algorithm; this case is ${caseName(t.algorithm)}`
+                  : 'Wrong turn'}{' '}
+                {holdText(frame)}. Undo with:
               </p>
-            ) : (
-              <p className="ll-wrong">
-                Wrong turn: undo with {undoText(t.wrong.undo, frame)} {holdText(frame)}
-              </p>
-            ))}
+              <AlgLine moves={t.wrong.undo.map((turn) => userTurnText(turn, frame))} size={16} />
+            </div>
+          )}
         </div>
       );
     }
   }
-}
-
-const STICKER_COLORS: Record<Face, string> = {
-  U: '#ffffff',
-  D: '#ffd500',
-  F: '#009b48',
-  B: '#0045ad',
-  R: '#b71234',
-  L: '#ff5800',
-};
-
-const SIZE = 120;
-const BAR = 10; // side sticker thickness
-const GAP = 3;
-const GRID = SIZE - 2 * (BAR + GAP); // the 3x3 top
-const CELL = (GRID - 2 * GAP) / 3;
-const START = BAR + GAP;
-
-/** The flat picture of the top layer: 9 top stickers and the 12 side stickers around them. */
-export function TopView({ state, front }: { state: CubeState; front: Face }) {
-  const top = lastLayerTop(state, front);
-  const [f, r, b, l] = lastLayerSides(state, front);
-  const at = (i: number) => START + i * (CELL + GAP);
-  const rects: { x: number; y: number; w: number; h: number; color: Face; key: string }[] = [];
-  top.forEach((color, i) => {
-    rects.push({ x: at(i % 3), y: at(Math.floor(i / 3)), w: CELL, h: CELL, color, key: `t${i}` });
-  });
-  for (let i = 0; i < 3; i++) {
-    // Front, at the bottom: left to right as you face it.
-    rects.push({ x: at(i), y: SIZE - BAR, w: CELL, h: BAR, color: f[i], key: `f${i}` });
-    // Right side: facing it, left to right runs from the front (bottom) to the back (top).
-    rects.push({ x: SIZE - BAR, y: at(2 - i), w: BAR, h: CELL, color: r[i], key: `r${i}` });
-    // Back, at the top: facing it, left to right runs from right to left in the picture.
-    rects.push({ x: at(2 - i), y: 0, w: CELL, h: BAR, color: b[i], key: `b${i}` });
-    // Left side: facing it, left to right runs from the back (top) to the front (bottom).
-    rects.push({ x: 0, y: at(i), w: BAR, h: CELL, color: l[i], key: `l${i}` });
-  }
-  return (
-    <svg
-      className="top-view"
-      width={SIZE}
-      height={SIZE}
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      role="img"
-      aria-label="Top layer, front at the bottom"
-    >
-      <rect width={SIZE} height={SIZE} fill="#333" rx={4} />
-      {rects.map((s) => (
-        <rect
-          key={s.key}
-          data-sticker={s.key}
-          data-color={s.color}
-          x={s.x}
-          y={s.y}
-          width={s.w}
-          height={s.h}
-          fill={STICKER_COLORS[s.color]}
-          rx={2}
-        />
-      ))}
-    </svg>
-  );
 }

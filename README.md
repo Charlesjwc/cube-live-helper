@@ -114,15 +114,16 @@ With the cube connected, the Helper panel under the timer shows what to do next,
 or without the timer. The **Helper** switch under the timer hides or shows it.
 
 1. **Cross.** Hold the cube white down, green in front. The panel shows the shortest white cross
-   from the cube as it is, and updates after every turn.
-2. **F2L.** The panel shows the pair that takes the fewest turns, with a picture of its case.
+   from the cube as it is, with a picture of how you should see it, and updates after every turn.
+2. **F2L.** The panel shows the pair that takes the fewest turns, with a picture of its case
+   as you hold it, before any U turn. Grey stickers don't matter yet.
    - Hold the cube yellow up, with the color after **Front** facing you. If it says ", then U"
      (or U2, U'), make that turn first. Then do the algorithm.
    - **Other pairs** lists the rest. You can do one of those instead: the panel switches to it.
    - When every pair left has a piece in another pair's slot, the panel says "take a piece out"
      and shows a short insert that does it. After it, a pair has an algorithm again.
-3. **Last layer** (OLL edges, OLL corners, PLL). The panel names the case, with the color to hold
-   in front and any U turn to make first.
+3. **Last layer** (OLL edges, OLL corners, PLL). The panel names the case and shows a picture of
+   it, with the color to hold in front and any U turn to make first.
    - The algorithm shows your progress: done turns turn grey and the next one is underlined.
    - After a wrong turn, it shows the turns that undo it.
    - If you are doing another case's algorithm, it says which one, and how to undo it.
