@@ -73,6 +73,7 @@ designed in detail with Charles before it is coded.
 - The time and the scramble fill the window, also when it is small.
 - In the review a stuck pair looks like the other pairs: how to take the piece out, then the case
   that follows.
+- On/off choices are buttons that light up when on, not small checkboxes.
 - A button to start the current step over from the cube as it is.
 - The "My cube is solved" button (today only on the debug page) on every page. During a solve it
   also stops the timer, and the solve is marked "Resynced".
@@ -87,6 +88,10 @@ designed in detail with Charles before it is coded.
 - A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
   (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
   stage had to be redone.
+- A PLL skip that only needs a last U turn is a skip: PLL shows "skip, U 0.45". The turn's time still
+  counts in the total. Solves saved before are shown this way too.
+- Skipped steps are left out of the split averages, so an average says how fast you do that step.
+  The split averages may then not add up to the average time.
 
 **v1.3 Algorithms**
 
@@ -107,7 +112,7 @@ designed in detail with Charles before it is coded.
 
 **v1.5 History and statistics**
 
-- Select solves to see their average and mean. The average leaves out the fastest and slowest value
+- Select solves, with large tick boxes, to see their average and mean. The average leaves out the fastest and slowest value
   of each column separately and needs at least 3 solves; the mean uses every value. A DNF counts as
   the slowest time, and its splits are left out.
 - Delete the selected solves, or clear all times. Both ask first; clearing offers an export.
