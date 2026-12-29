@@ -8,6 +8,7 @@ import {
   recognizePairs,
   suggestPair,
   takeOut,
+  takeOutFor,
   type PairStatus,
 } from './f2l';
 import { D, applyTurns, casePosition, randomCrossDone, seededRandom, turnsOf } from './f2l.fixture';
@@ -398,4 +399,86 @@ describe('takeOut', () => {
     }
     expect(tried).toBeGreaterThan(0);
   });
+});
+
+describe('takeOutFor', () => {
+  type Stuck = Extract<PairStatus, { kind: 'stuck' }>;
+  const kinds: Record<string, (p: Stuck) => boolean> = {
+    'a stuck edge': (p) => p.corner === null,
+    'a stuck corner': (p) => p.edge === null,
+    'both stuck in one slot': (p) => p.corner !== null && p.corner === p.edge,
+    'both stuck, in two slots': inTwoWrongSlots,
+  };
+
+  it('is null for a pair that is not stuck, or without the cross', () => {
+    expect(takeOutFor(casePosition(0, 1, 0), 0)).toBeNull();
+    expect(takeOutFor(SOLVED, 2)).toBeNull();
+    expect(takeOutFor(applyAlg(SOLVED, 'F'), 0)).toBeNull();
+  });
+
+  it.each(Object.keys(kinds))('puts the pair in and keeps the solved ones in: %s', (kind) => {
+    const random = seededRandom(200);
+    let checked = 0;
+    let whileAnotherIsACase = 0;
+    while (checked < 40) {
+      const s = randomCrossDone(random);
+      const pairs = recognizePairs(s)!;
+      const stuck = pairs.find((p): p is Stuck => p.kind === 'stuck' && kinds[kind](p));
+      if (!stuck) continue;
+      checked++;
+      if (pairs.some((p) => p.kind === 'case')) whileAnotherIsACase++;
+
+      const out = takeOutFor(s, stuck.pair)!;
+      let state = s;
+      for (const { slot, pre, alg } of out.inserts) {
+        const before = recognizePairs(state)!.filter((p) => p.kind === 'solved');
+        state = doInsert(state, slot, pre, alg);
+        expect(crossDone(state)).toBe(true);
+        expect(before.every((p) => pairHome(state, p.pair))).toBe(true);
+      }
+      expect(recognizePairs(state)![stuck.pair]).toEqual(out.status);
+      state = applyTurns(
+        applyTurns(state, D(out.status.pre)),
+        turnsOf(out.status.alg, out.status.frame),
+      );
+      expect(pairHome(state, stuck.pair)).toBe(true);
+      const solved = pairs.filter((p) => p.kind === 'solved');
+      expect(solved.every((p) => pairHome(state, p.pair))).toBe(true);
+
+      const total = out.inserts.reduce((sum, i) => sum + i.moves, 0) + out.status.turns;
+      expect(out.moves).toBe(total);
+      if (out.inserts.length === 2) {
+        expect(inTwoWrongSlots(stuck)).toBe(true);
+        continue;
+      }
+      // No other single insert is shorter.
+      for (const { pair: slot } of pairs.filter((p) => p.kind !== 'solved')) {
+        for (const alg of ["R U R'", "R U' R'", "R U2 R'"]) {
+          for (const pre of [0, 1, 2, 3]) {
+            const now = recognizePairs(doInsert(s, slot, pre, alg));
+            if (!now || !solved.every((p) => now[p.pair].kind === 'solved')) continue;
+            const after = now[stuck.pair];
+            if (after.kind !== 'case') continue;
+            expect(3 + (pre ? 1 : 0) + after.turns).toBeGreaterThanOrEqual(out.moves);
+          }
+        }
+      }
+    }
+    expect(whileAnotherIsACase).toBeGreaterThan(0);
+  });
+
+  it('always has an answer, with two inserts at most', () => {
+    const random = seededRandom(300);
+    let two = 0;
+    for (let i = 0; i < 3000; i++) {
+      const s = randomCrossDone(random);
+      for (const p of recognizePairs(s)!) {
+        if (p.kind !== 'stuck') continue;
+        const out = takeOutFor(s, p.pair);
+        expect(out).not.toBeNull();
+        if (out!.inserts.length === 2) two++;
+      }
+    }
+    expect(two).toBeGreaterThan(0);
+  }, 30_000);
 });

@@ -10,7 +10,6 @@ import {
   fromFacelets,
   parseFaceTurn,
   toFacelets,
-  type CubeState,
   type FaceTurn,
 } from '../core/cube';
 import { LL_FRAMES, invertTurns } from '../core/moves';
@@ -27,12 +26,10 @@ import {
   f2lLine,
   f2lReviews,
   importText,
-  lastLayerLines,
   solveText,
   moveText,
   subSplitsOf,
   yourCrossMoves,
-  yourPairLabel,
   yourPairMoves,
   standardText,
 } from './solveText';
@@ -131,7 +128,7 @@ describe('solveText', () => {
   });
 });
 
-describe('lastLayerLines', () => {
+describe('the last layer in the copied text', () => {
   const look = (step: SavedLook['step'], name: string, extra: Partial<SavedLook> = {}) => ({
     step,
     name,
@@ -142,105 +139,42 @@ describe('lastLayerLines', () => {
     followed: true,
     ...extra,
   });
-  const withLooks = (lastLayer: SavedLook[] | null | undefined): SavedSolve => ({
-    ...noCube,
-    format: 2,
-    lastLayer,
+  const linesOf = (lastLayer: SavedLook[] | null | undefined) =>
+    solveText({ ...withCube, format: 2, resynced: false, lastLayer }, 1)
+      .split('\n')
+      .filter((line) => /^(OLL|PLL):/.test(line));
+
+  it('has no lines for format 1 solves, null or empty looks', () => {
+    for (const looks of [undefined, null, []]) expect(linesOf(looks)).toEqual([]);
   });
 
-  it('shows nothing for format 1 solves, null or empty looks', () => {
-    expect(lastLayerLines(noCube)).toEqual([]);
-    expect(lastLayerLines(withLooks(null))).toEqual([]);
-    expect(lastLayerLines(withLooks([]))).toEqual([]);
-  });
-
-  it('joins the OLL looks with an arrow and shows PLL on its own line', () => {
+  it('joins the OLL looks with an arrow and has PLL on its own line', () => {
     expect(
-      lastLayerLines(
-        withLooks([look('oll-edges', 'Line'), look('oll-corners', 'Sune'), look('pll', 'T')]),
-      ),
-    ).toEqual(['OLL: Line → Sune', 'PLL: T']);
+      linesOf([look('oll-edges', 'Line'), look('oll-corners', 'U'), look('pll', 'Zz')]),
+    ).toEqual(['OLL: Line → U (headlights)', 'PLL: Zz']);
   });
 
-  it('uses the labels and notes wrong turns and own way', () => {
-    expect(
-      lastLayerLines(
-        withLooks([
-          look('oll-edges', 'Line'),
-          look('oll-corners', 'U', { wrongTurns: 1 }),
-          look('pll', 'T', { followed: false }),
-        ]),
-      ),
-    ).toEqual(['OLL: Line → U (headlights) (1 wrong turn)', 'PLL: T (own way)']);
-    expect(
-      lastLayerLines(withLooks([look('oll-corners', 'L', { wrongTurns: 2, followed: false })])),
-    ).toEqual(['OLL: L (bowtie) (2 wrong turns) (own way)']);
-  });
-
-  it('matches the examples agreed with Charles', () => {
-    expect(
-      lastLayerLines(
-        withLooks([
-          look('oll-edges', 'Line'),
-          look('oll-corners', 'Sune', { wrongTurns: 1 }),
-          look('pll', 'T', { followed: false }),
-        ]),
-      ),
-    ).toEqual(['OLL: Line → Sune (1 wrong turn)', 'PLL: T (own way)']);
-  });
-
-  it('shows only PLL when OLL was skipped, and a case name it does not know as is', () => {
-    expect(lastLayerLines(withLooks([look('pll', 'Zz')]))).toEqual(['PLL: Zz']);
+  it.each([
+    [{ wrongTurns: 1 }, 'PLL: T (1 wrong turn)'],
+    // The turn where you left the algorithm for good is not a mistake.
+    [{ followed: false, wrongTurns: 1 }, 'PLL: T (your own way)'],
+    [{ followed: false, wrongTurns: 3 }, 'PLL: T (your own way, after 2 wrong turns)'],
+    [{ followed: false, endTurn: null }, 'PLL: T (not finished)'],
+    [{ followed: false, endTurn: null, wrongTurns: 2 }, 'PLL: T (not finished, 2 wrong turns)'],
+  ])('says how a look went: %o', (extra, line) => {
+    expect(linesOf([look('pll', 'T', extra)])).toEqual([line]);
   });
 });
 
-describe('not finished looks', () => {
-  const base = {
-    format: 2 as const,
-    date: 0,
-    scramble: '',
-    inspection: false,
-    inspectionMs: null,
-    penalty: NO_PENALTY,
-    timeMs: 1,
-    stoppedBy: 'space' as const,
-    cubeConnected: true,
-    startFacelets: null,
-    resynced: false,
-    turns: [],
-    splits: null,
-  };
-  const look = (extra: Partial<SavedLook>): SavedLook => ({
-    step: 'pll',
-    name: 'T',
-    front: 'green',
-    startTurn: 0,
-    endTurn: 5,
-    wrongTurns: 0,
-    followed: true,
-    ...extra,
-  });
-
-  it('says "(not finished)" for a look with endTurn null, instead of "(own way)"', () => {
-    expect(
-      lastLayerLines({ ...base, lastLayer: [look({ endTurn: null, followed: false })] }),
-    ).toEqual(['PLL: T (not finished)']);
-  });
-
-  it('keeps the wrong turns before "(not finished)"', () => {
-    expect(
-      lastLayerLines({
-        ...base,
-        lastLayer: [look({ endTurn: null, followed: false, wrongTurns: 2 })],
-      }),
-    ).toEqual(['PLL: T (2 wrong turns) (not finished)']);
-  });
-
-  it('still says "(own way)" for a reached look not followed', () => {
-    expect(lastLayerLines({ ...base, lastLayer: [look({ followed: false })] })).toEqual([
-      'PLL: T (own way)',
-    ]);
-  });
+it('does not call a look unfinished when its last turn was missed', () => {
+  const pll = { step: 'pll', name: 'T', front: 'green', startTurn: 0, endTurn: null } as const;
+  const look: SavedLook = { ...pll, wrongTurns: 0, followed: false };
+  const split = { at: 1000, turns: 1, moves: 1 };
+  const splits = { cross: split, f2l: split, oll: split, pll: split };
+  const solve = { ...withCube, format: 2, resynced: true, lastLayer: [look], splits } as SavedSolve;
+  expect(solveText(solve, 1)).toContain('PLL: T (not known, a turn was missed)');
+  const stopped: SavedSolve = { ...solve, stoppedBy: 'space', splits: { ...splits, pll: null } };
+  expect(solveText(stopped, 1)).toContain('PLL: T (not finished)');
 });
 
 /** The main splits of a saved solve, worked out again from its turns. */
@@ -297,6 +231,7 @@ describe('the F2L review', () => {
       standardMoves: null,
       shorter: null,
       hadChoice: true,
+      takeOut: null,
     };
     const numbered = (pair: number, number: number) => ({
       ...status,
@@ -351,36 +286,12 @@ it('the F2L line names a pair that went in together with the one before', () => 
   expect(line.endsWith(' together with the pair before')).toBe(true);
 });
 
-describe("a pair's own line and the standard algorithm", () => {
+describe('the standard algorithm', () => {
   type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
   const caseOf = (number: number, a: number) => {
     const start = casePosition(0, number, a);
     return { start, status: recognizePairs(start)![0] as CaseStatus };
   };
-  const solveOf = (start: CubeState, turns: FaceTurn[]): SavedSolve => ({
-    ...withCube,
-    resynced: false,
-    startFacelets: toFacelets(start),
-    turns: turns.map((turn, i) => ({ turn: formatFaceTurn(turn), at: 100 * (i + 1) })),
-  });
-  /** The review of the pair that went in last. */
-  const lastLabel = (solve: SavedSolve) => {
-    const review = f2lReviews(solve)!.at(-1)!;
-    return { review, label: yourPairLabel(solve, review) };
-  };
-
-  it("case 9 with U' first, done without the U' d, is as short as the standard", () => {
-    const { start, status } = [0, 1, 2, 3]
-      .map((a) => caseOf(9, a))
-      .find((c) => c.status.pre === 3)!;
-    expect(standardText(status)).toMatch(/^\(U' d\) /);
-    const shown = [...D(status.pre), ...turnsOf(status.alg, status.frame)];
-    const { review, label } = lastLabel(solveOf(start, shown.slice(2)));
-    expect(review.standard).toBe(true);
-    expect(label).toBe('Yours (7), as short as the standard:');
-    expect(review.standardMoves).toBe(8);
-  });
-
   it('writes as many moves as the standard count, for every case and U turn first', () => {
     for (let number = 1; number <= 41; number++) {
       for (let a = 0; a < 4; a++) {
@@ -393,22 +304,6 @@ describe("a pair's own line and the standard algorithm", () => {
         expect(written, `case ${number}`).toHaveLength(groupMoves(turns).length);
       }
     }
-  });
-
-  it('says shorter only when yours is lower and not the standard, and names a joined move', () => {
-    const { start, status } = caseOf(1, 0);
-    const solve = solveOf(start, [...D(status.pre), ...turnsOf(status.alg, status.frame)]);
-    const { review } = lastLabel(solve);
-    const n = yourPairMoves(solve, review).length;
-    const own = { ...review, standard: false };
-    expect(yourPairLabel(solve, { ...own, standardMoves: n + 1 })).toBe(
-      `Yours (${n}), shorter than the standard:`,
-    );
-    expect(yourPairLabel(solve, { ...own, standardMoves: n - 1 })).toBe(`Yours (${n}):`);
-    expect(yourPairLabel(solve, { ...own, standardMoves: null })).toBe(`Yours (${n}):`);
-    expect(yourPairLabel(solve, { ...review, joined: true })).toBe(
-      `Yours (${n - 1}, plus 1 joined to the pair before), as short as the standard:`,
-    );
   });
 });
 
@@ -583,11 +478,9 @@ describe('whole guided solves with undone turns', () => {
         const moves = yourPairMoves(solve, r).length;
         expect(moves - (r.joined ? 1 : 0), `solve ${n}, pair ${i + 1}`).toBe(rows[i]);
         if (r.joined) joined++;
-        const label = yourPairLabel(solve, r);
-        if (r.standard) expect(label).not.toContain('shorter than');
         if (r.standard && !undone.some((at) => at >= r.fromTurn && at <= r.toTurn)) {
           exact++;
-          expect(label.endsWith(', as short as the standard:'), label).toBe(true);
+          expect(moves).toBeLessThanOrEqual(r.standardMoves!);
         }
       });
     }

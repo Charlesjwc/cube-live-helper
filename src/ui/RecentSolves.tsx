@@ -1,14 +1,12 @@
 import { useMemo } from 'react';
-import { goToPage } from '../app/page';
-import { STAGE_NAMES, subSplitsOf } from '../app/solveText';
-import { openSolve } from '../app/timerController';
+import { goToPage, goToSolve } from '../app/page';
+import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText, rowDate, subSplitsOf } from '../app/solveText';
 import { useTimer } from '../app/timerStore';
 import { STAGES } from '../core/stages';
 import { averageOf, best } from '../core/stats';
 import { formatResult, formatTime } from '../core/timer';
 import { stageTime, type Splits, type SubSplits } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { SUB_STAGES_OF, ownTimeText, rowDate } from './SolveDetails';
 import { SplitParts } from './SplitParts';
 
 /** The right side of the timer page: how the last solve went, and the newest solves. */
@@ -41,7 +39,7 @@ export function RecentSolves() {
         <ol className="solve-list">
           {solves.slice(0, 3).map((solve, i) => (
             <li key={solve.id}>
-              <button className="solve-row" disabled={!idle} onClick={() => openSolve(solve.id!)}>
+              <button className="solve-row" disabled={!idle} onClick={() => goToSolve(solve.id!)}>
                 <span className="n">#{solves.length - i}</span>
                 <span className="time">{formatResult(solve.timeMs, solve.penalty)}</span>
                 <span className="date">{rowDate(solve.date)}</span>
@@ -72,7 +70,7 @@ function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
     <section className="card last-solve">
       <div className="card-head">
         <h2>Last solve</h2>
-        <button disabled={!idle} onClick={() => openSolve(solve.id!)}>
+        <button disabled={!idle} onClick={() => goToSolve(solve.id!)}>
           Review
         </button>
       </div>

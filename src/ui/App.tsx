@@ -1,20 +1,22 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { startHelperController } from '../app/helperController';
-import { currentPage } from '../app/page';
+import { currentPage, onPageChange } from '../app/page';
 import { session } from '../app/session';
 import { startTimerController } from '../app/timerController';
 import { DebugPage } from './DebugPage';
 import { HistoryPage } from './HistoryPage';
 import { SettingsPage } from './SettingsPage';
+import { SolvePage } from './SolvePage';
 import { TimerPage } from './TimerPage';
 import { TopBar } from './TopBar';
 
-const PAGES = { timer: TimerPage, history: HistoryPage, settings: SettingsPage, debug: DebugPage };
-
-function onHashChange(listener: () => void): () => void {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
+const PAGES = {
+  timer: TimerPage,
+  history: HistoryPage,
+  solve: SolvePage,
+  settings: SettingsPage,
+  debug: DebugPage,
+};
 
 /**
  * The top bar and the page the address asks for. The controllers run here, so a solve, the saved
@@ -23,7 +25,7 @@ function onHashChange(listener: () => void): () => void {
 export function App() {
   useEffect(() => startTimerController(), []);
   useEffect(() => startHelperController(), []);
-  const page = useSyncExternalStore(onHashChange, currentPage);
+  const page = useSyncExternalStore(onPageChange, currentPage);
   const PageView = PAGES[page];
   return (
     <>

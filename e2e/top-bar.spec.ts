@@ -97,7 +97,7 @@ test('"My cube is solved" during a solve stops it and marks it "Resynced"', asyn
   await expect(rows).toHaveCount(1);
   await expect(rows.first().locator('.time')).toHaveText(/^\d+\.\d\d$/); // no penalty
   await rows.first().locator('.solve-row').click();
-  await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
+  await expect(page.locator('.solve-about')).toContainText('Resynced: splits may be off');
 });
 
 test('a failed connection says why under the bar', async ({ page }) => {

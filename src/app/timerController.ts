@@ -32,7 +32,10 @@ export function startTimerController(): () => void {
     if (e.key === 'Escape' && useTimer.getState().cubeMenu) return setCubeMenu(false);
     if (typingInTextField(e)) return;
     const page = currentPage();
-    if (page === 'history' && e.key === 'Escape' && !e.repeat) goToPage('timer');
+    if (e.key === 'Escape' && !e.repeat) {
+      if (page === 'history') goToPage('timer');
+      if (page === 'solve') backToHistory();
+    }
     if (page !== 'timer') return;
     // In Practice there is no timer: space does nothing, and Esc goes back.
     if (useTimer.getState().practice) {
@@ -236,6 +239,7 @@ async function reloadSolves(): Promise<void> {
   } catch (err) {
     console.error('Loading the solves failed', err);
   }
+  useTimer.setState({ solvesLoaded: true });
 }
 
 export function setInspection(on: boolean): void {
@@ -243,7 +247,7 @@ export function setInspection(on: boolean): void {
   useTimer.setState({ inspection: on });
 }
 
-/** The tick box of the History page: show the pairs and OLL steps, and remember the choice. */
+/** The button of the History page: show the pairs and OLL steps, and remember the choice. */
 export function setShowSubSplits(on: boolean): void {
   subSplitsSetting.save(on);
   useTimer.setState({ showSubSplits: on });
@@ -261,24 +265,21 @@ export function setCubeMenu(open: boolean): void {
   useTimer.setState({ cubeMenu: open });
 }
 
-/** Open one solve's details on the History page. */
-export function openSolve(id: number): void {
-  useTimer.setState({ openId: id });
-  goToPage('history');
-}
-
-export function toggleOpen(id: number): void {
-  useTimer.setState((s) => ({ openId: s.openId === id ? null : id }));
-}
-
 export async function changePenalty(id: number, penalty: Penalty): Promise<void> {
   await setPenalty(id, penalty);
   await reloadSolves();
 }
 
+/** From a solve's page to History, at the place where you had scrolled to. */
+export function backToHistory(): void {
+  useTimer.setState({ returnToPlace: true });
+  goToPage('history');
+}
+
+/** Its page then goes back to History by itself, to the same place. */
 export async function removeSolve(id: number): Promise<void> {
   await deleteSolve(id);
-  useTimer.setState((s) => ({ openId: s.openId === id ? null : s.openId }));
+  useTimer.setState({ returnToPlace: true });
   await reloadSolves();
 }
 

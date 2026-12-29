@@ -44,6 +44,9 @@ export type PairStatus =
       turns: number;
     };
 
+/** A pair that one of the 41 algorithms puts in. */
+export type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
+
 interface TableEntry {
   f2lCase: F2lCase;
   /** The rest is as in PairStatus. */
@@ -130,11 +133,10 @@ export function suggestPair(pairs: PairStatus[]): number | null {
   return best?.pair ?? null;
 }
 
-export interface TakeOut {
+/** An insert that takes a stuck piece out of a slot. */
+export interface Insert {
   /** The slot the insert is done in (pair number); it is at your front-right. */
   slot: number;
-  /** The pair that is suggested afterwards. It is stuck now, with a piece in `slot`. */
-  next: number;
   frame: Frame;
   /** The U turn to make first. */
   pre: Auf;
@@ -142,13 +144,28 @@ export interface TakeOut {
   alg: string;
 }
 
+export interface TakeOut extends Insert {
+  /** The pair that is suggested afterwards. It is stuck now, with a piece in `slot`. */
+  next: number;
+}
+
 const TAKE_OUT_ALGS = ["R U R'", "R U' R'", "R U2 R'"] as const;
 
-/** The insert to show when no unsolved pair is a case; null when one is, or none works. */
-export function takeOut(state: CubeState, pairs: PairStatus[]): TakeOut | null {
-  if (pairs.some((p) => p.kind === 'case')) return null;
-  let best: { takeOut: TakeOut; insert: number; total: number } | null = null;
-  // The loops go in the tie-break order (slot, insert, U turn), so the first of equals stays.
+interface Tried {
+  insert: Insert;
+  /** Its moves, the U turn first included. */
+  moves: number;
+  /** The cube and its pairs afterwards. */
+  state: CubeState;
+  pairs: PairStatus[];
+}
+
+/**
+ * Every insert in an unsolved slot that keeps the cross and the solved pairs in. They come in the
+ * tie-break order (slot, insert, U turn), so the first of equals is the one to show.
+ */
+function tryInserts(state: CubeState, pairs: PairStatus[]): Tried[] {
+  const tried: Tried[] = [];
   for (const { pair: slot, kind } of pairs) {
     if (kind === 'solved') continue;
     const frame = pairFrame(slot);
@@ -156,20 +173,78 @@ export function takeOut(state: CubeState, pairs: PairStatus[]): TakeOut | null {
       const { steps } = parseAlg(alg, frame);
       const turns = steps.flatMap((step) => step.turns);
       for (const pre of [0, 1, 2, 3] as const) {
-        const after = recognizePairs(turns.reduce(applyTurn, turnU(state, pre)));
-        if (after === null) continue;
-        if (pairs.some((p) => p.kind === 'solved' && after[p.pair].kind !== 'solved')) continue;
-        const next = suggestPair(after);
-        if (next === null) continue;
-        const status = after[next];
-        if (status.kind !== 'case') continue;
-        const insert = (pre === 0 ? 0 : 1) + steps.length;
-        const total = insert + status.turns;
-        if (best === null || total < best.total || (total === best.total && insert < best.insert)) {
-          best = { takeOut: { slot, next, frame, pre, alg }, insert, total };
-        }
+        const after = turns.reduce(applyTurn, turnU(state, pre));
+        const pairsAfter = recognizePairs(after);
+        if (pairsAfter === null) continue;
+        if (pairs.some((p) => p.kind === 'solved' && pairsAfter[p.pair].kind !== 'solved'))
+          continue;
+        const moves = (pre === 0 ? 0 : 1) + steps.length;
+        tried.push({ insert: { slot, frame, pre, alg }, moves, state: after, pairs: pairsAfter });
       }
     }
   }
+  return tried;
+}
+
+/** The insert to show when no unsolved pair is a case; null when one is, or none works. */
+export function takeOut(state: CubeState, pairs: PairStatus[]): TakeOut | null {
+  if (pairs.some((p) => p.kind === 'case')) return null;
+  let best: { takeOut: TakeOut; insert: number; total: number } | null = null;
+  for (const { insert, moves, pairs: after } of tryInserts(state, pairs)) {
+    const next = suggestPair(after);
+    if (next === null) continue;
+    const status = after[next];
+    if (status.kind !== 'case') continue;
+    const total = moves + status.turns;
+    if (best === null || total < best.total || (total === best.total && moves < best.insert)) {
+      best = { takeOut: { ...insert, next }, insert: moves, total };
+    }
+  }
   return best?.takeOut ?? null;
+}
+
+/** The standard way to put in a pair that is stuck. */
+export interface TakeOutFor {
+  /** One insert, or two when the corner and the edge are stuck in different slots. */
+  inserts: (Insert & { moves: number })[];
+  /** The pair's case after them. */
+  status: CaseStatus;
+  /** The moves of the inserts and the case together. */
+  moves: number;
+}
+
+/**
+ * The fewest moves that take this pair's pieces out and put it in, also when another pair could be
+ * inserted. Two inserts only when no single one works. Null when the pair isn't stuck.
+ */
+export function takeOutFor(state: CubeState, pair: number): TakeOutFor | null {
+  const pairs = recognizePairs(state);
+  if (pairs?.[pair].kind !== 'stuck') return null;
+  const first = tryInserts(state, pairs);
+  return (
+    shortestFor(
+      pair,
+      first.map((one) => [one]),
+    ) ??
+    shortestFor(
+      pair,
+      first.flatMap((one) => tryInserts(one.state, one.pairs).map((two) => [one, two])),
+    )
+  );
+}
+
+/** The best of these ways that end with the pair as a case, with takeOut's tie-break. */
+function shortestFor(pair: number, ways: Tried[][]): TakeOutFor | null {
+  let best: (TakeOutFor & { insertMoves: number }) | null = null;
+  for (const way of ways) {
+    const status = way.at(-1)!.pairs[pair];
+    if (status.kind !== 'case') continue;
+    const insertMoves = way.reduce((sum, one) => sum + one.moves, 0);
+    const moves = insertMoves + status.turns;
+    if (best && (moves > best.moves || (moves === best.moves && insertMoves >= best.insertMoves)))
+      continue;
+    const inserts = way.map((one) => ({ ...one.insert, moves: one.moves }));
+    best = { inserts, status, moves, insertMoves };
+  }
+  return best && { inserts: best.inserts, status: best.status, moves: best.moves };
 }

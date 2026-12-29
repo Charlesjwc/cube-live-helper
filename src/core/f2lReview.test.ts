@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { SOLVED, parseFaceTurn, type CubeState, type FaceTurn } from './cube';
-import { pairFrame, recognizePairs, suggestPair, type PairStatus } from './f2l';
+import {
+  pairFrame,
+  recognizePairs,
+  suggestPair,
+  takeOutFor,
+  type CaseStatus,
+  type PairStatus,
+} from './f2l';
 import { reviewF2l } from './f2lReview';
 import { applyTurns, casePosition, randomCrossDone, seededRandom, turnsOf } from './f2l.fixture';
 import { groupMoves } from './timing';
 import { LL_FRAMES, invertTurns, simplifyTurns, withUFirst } from './moves';
 import { crossDone, f2lDone } from './stages';
 import { ALGORITHMS } from './algorithms';
-
-type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
 
 /** The reported turns of a case's shown U turn first and algorithm. */
 const shownTurns = (s: CaseStatus): FaceTurn[] => turnsOf(withUFirst(s.pre, s.alg), s.frame);
@@ -216,7 +221,6 @@ describe('reviewF2l', () => {
       expect(reviews[home]).toMatchObject({
         pair: stuck.pair,
         status: stuck,
-        standard: false,
         fromTurn: 0,
         toTurn: takeOut.length + insert.length - 1,
       });
@@ -509,8 +513,8 @@ describe('the shorter choice', () => {
     }
   });
 
-  it('is any case for a stuck pair, and there is none when no other pair was a case', () => {
-    const seen = { withCase: 0, without: 0 };
+  it('for a stuck pair it takes fewer moves than taking it out and putting it in', () => {
+    const seen = { shorter: 0, notShorter: 0, without: 0 };
     for (const { start, pairs } of positions(32)) {
       const stuck = pairs.find((p) => p.kind === 'stuck');
       if (!stuck || stuck.kind !== 'stuck') continue;
@@ -522,16 +526,45 @@ describe('the shorter choice', () => {
       const reviews = reviewF2l(start, [...out, ...shownTurns(now)]);
       if (reviews.length !== home + 1 || reviews[home].pair !== stuck.pair) continue;
       const best = others(pairs, stuck.pair)[0] ?? null;
+      const { moves } = takeOutFor(start, stuck.pair)!;
+      const isShorter = best !== null && best.moves < moves;
       expect(reviews[home]).toMatchObject({
         status: stuck,
-        standardMoves: null,
+        standardMoves: moves,
         hadChoice: best !== null,
       });
-      expect(reviews[home].shorter).toEqual(best);
-      seen[best === null ? 'without' : 'withCase']++;
-      if (seen.withCase >= 10 && seen.without >= 3) break;
+      expect(reviews[home].shorter).toEqual(isShorter ? best : null);
+      seen[best === null ? 'without' : isShorter ? 'shorter' : 'notShorter']++;
+      if (seen.shorter >= 10 && seen.notShorter >= 1 && seen.without >= 3) break;
     }
-    expect(seen.withCase).toBeGreaterThanOrEqual(10);
+    expect(seen.shorter).toBeGreaterThanOrEqual(10);
     expect(seen.without).toBeGreaterThanOrEqual(3);
   });
+});
+
+it('a stuck pair done exactly as its standard is standard, and with another turn it is not', () => {
+  const random = seededRandom(51);
+  const seen = { oneInsert: 0, twoInserts: 0 };
+  for (let i = 0; i < 20000 && (seen.oneInsert < 20 || seen.twoInserts < 2); i++) {
+    const start = randomCrossDone(random);
+    const stuck = recognizePairs(start)!.find((p) => p.kind === 'stuck');
+    if (!stuck) continue;
+    const out = takeOutFor(start, stuck.pair)!;
+    const turns = [...out.inserts, out.status].flatMap((a) =>
+      turnsOf(withUFirst(a.pre, a.alg), a.frame),
+    );
+    const home = solvedSet(start).length;
+    const reviews = reviewF2l(start, turns);
+    // Only when no other pair goes in on the way.
+    if (reviews.length !== home + 1 || reviews[home].pair !== stuck.pair) continue;
+    seen[out.inserts.length === 1 ? 'oneInsert' : 'twoInserts']++;
+    expect(reviews[home]).toMatchObject({ standard: true, standardMoves: out.moves, takeOut: out });
+    const [first, ...rest] = turns;
+    const longer = [first, first, ...invertTurns([first]), ...rest];
+    expect(reviewF2l(start, longer)[home].standard).toBe(true); // undone turns don't count
+    const u: FaceTurn = { face: 'U', amount: 1 };
+    expect(reviewF2l(start, [u, ...turns, ...invertTurns([u])])[home]?.standard).not.toBe(true);
+  }
+  expect(seen.oneInsert).toBeGreaterThanOrEqual(20);
+  expect(seen.twoInserts).toBeGreaterThanOrEqual(2);
 });

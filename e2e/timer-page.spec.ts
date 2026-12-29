@@ -122,8 +122,7 @@ test('the page before the cube, after a solve without it, and after one with it'
 
   // Review opens the last solve.
   await page.getByRole('button', { name: 'Review' }).click();
-  await expect(page.locator('.solve-tr.open td').first()).toHaveText('#3');
-  await expect(page.locator('.solve-details')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Solve #3' })).toBeVisible();
 });
 
 test('Last solve shows the pairs you did when F2L was not finished', async ({ page }) => {
