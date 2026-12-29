@@ -1,24 +1,20 @@
-import { useMemo } from 'react';
-import { averageOf, best } from '../core/stats';
-import { display, formatResult, formatTime } from '../core/timer';
-import type { Splits, SubSplits } from '../core/timing';
-import { AlgLine } from './AlgLine';
-import { CubeView } from './CubeView';
+import type { CSSProperties } from 'react';
 import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
-import { HOLD_TEXT } from './InspectionBand';
-import { goToPage } from '../app/page';
-import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
-import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
-import { SolveDetails, SplitsTable, rowDate } from './SolveDetails';
-import { subSplitsOf } from '../app/solveText';
 import { useApp } from '../app/store';
-import { makeScramble, setInspection, setPractice, toggleOpen } from '../app/timerController';
+import { makeScramble, setInspection, setPractice } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
+import { display } from '../core/timer';
+import { AlgLine } from './AlgLine';
+import { ConnectCard } from './ConnectCard';
+import { CubeView } from './CubeView';
+import { HOLD_TEXT } from './InspectionBand';
+import { RecentSolves } from './RecentSolves';
+import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
 
 /**
- * The timer page: scramble, hold-space timer, splits, the live cube and the solve history. During
- * inspection, a solve and Practice, a screen with only what matters then.
+ * The timer page: scramble, hold-space timer, the live cube, the last solve and the newest ones.
+ * During inspection, a solve and Practice, a screen with only what matters then.
  */
 export function TimerPage() {
   const startedAt = useTimer((s) => (s.timer.type === 'running' ? s.timer.startedAt : null));
@@ -30,47 +26,54 @@ export function TimerPage() {
 }
 
 function ReadyScreen() {
+  const cubeHere = useApp((s) => s.status === 'connected' || s.status === 'reconnecting');
+  // Without a cube the time shows only once you time a solve.
+  const timing = useTimer(({ timer }) => timer.type !== 'idle' || timer.last !== null);
   return (
     <main className="timer-page">
-      <div className="timer-layout">
-        <section className="timer-main">
-          <ScrambleBox />
-          <TimerDigits />
-          <div className="panel">
-            <SplitsTable {...useShownSplits()} />
-          </div>
-          <div className="panel small-cube">
-            <CubeView />
-            <WaitingForCube />
-          </div>
-        </section>
-        <section className="panel history">
-          <History />
-        </section>
-      </div>
+      <ScrambleCard />
+      {cubeHere || timing ? <TimerDigits /> : <ConnectCard />}
+      <RecentSolves />
     </main>
   );
 }
 
-function ScrambleBox() {
-  const scramble = useTimer((s) => s.scramble);
-  const scrambleError = useTimer((s) => s.scrambleError);
+/** The scramble, and the live cube to check it with. */
+function ScrambleCard() {
   const idle = useTimer((s) => s.timer.type === 'idle');
   return (
-    <div className="scramble-box">
-      <div className="scramble-text">
-        <AlgLine
-          className="scramble"
-          moves={scramble?.split(' ') ?? ['Generating scramble…']}
-          size={24}
-        />
-        {scrambleError && <p className="error-line">{scrambleError}</p>}
+    <section className="card scramble-card">
+      <div className="scramble-head">
+        <span>Scramble with white on top, green in front</span>
+        <button disabled={!idle} onClick={() => void makeScramble()}>
+          New scramble
+        </button>
       </div>
-      <button disabled={!idle} onClick={() => void makeScramble()}>
-        New scramble
-      </button>
-    </div>
+      <Scramble />
+      <div className="small-cube">
+        <CubeView />
+        <WaitingForCube />
+      </div>
+    </section>
   );
+}
+
+function Scramble() {
+  const scramble = useTimer((s) => s.scramble);
+  const error = useTimer((s) => s.scrambleError);
+  if (scramble === null && error) return <p className="scramble-error error-line">{error}</p>;
+  return (
+    <AlgLine
+      className={`scramble ${scramble === null ? 'scramble-wait' : ''}`}
+      moves={scramble?.split(' ') ?? ['Generating scramble…']}
+      size={60}
+    />
+  );
+}
+
+function WaitingForCube() {
+  const waiting = useApp((s) => s.status === 'connected' && s.cube === null);
+  return waiting && <p className="small">Waiting for the cube…</p>;
 }
 
 function TimerDigits() {
@@ -79,17 +82,32 @@ function TimerDigits() {
   const saveError = useTimer((s) => s.saveError);
   const { text, hold } = display(timer, now);
   return (
-    <div className="timer-box">
-      <div className={`digits digits-${hold}`}>{text}</div>
+    <section className="timer-box">
+      <div className="digits-box">
+        <div
+          className={`digits digits-${hold}`}
+          style={{ '--digits-width': digitsWidth(text) } as CSSProperties}
+        >
+          {text}
+        </div>
+      </div>
       {saveError && <p className="error-line">{saveError}</p>}
-      <p className="small hint">
-        {hold === 'none'
-          ? 'Hold space, let go to start. Space stops. Esc cancels.'
-          : HOLD_TEXT[hold]}
+      <p className="hint">
+        {hold === 'none' ? 'Hold space, then let go to start' : HOLD_TEXT[hold]}
       </p>
       <Switches />
-    </div>
+    </section>
   );
+}
+
+/** How wide a time is in our font, as a multiple of the text size. A little too wide is fine. */
+function digitsWidth(text: string): number {
+  const widthOf = (char: string) => {
+    if (char === '.') return 0.26;
+    if (char === ':') return 0.34;
+    return /[A-Z]/.test(char) ? 0.62 : 0.53;
+  };
+  return [...text].reduce((sum, char) => sum + widthOf(char), 0);
 }
 
 function Switches() {
@@ -99,82 +117,19 @@ function Switches() {
   const connected = useApp((s) => s.status === 'connected');
   return (
     <div className="switches">
-      <label className="inline">
-        <input
-          type="checkbox"
-          checked={inspection}
-          disabled={!idle}
-          onChange={(e) => setInspection(e.target.checked)}
-        />
-        Inspection (15 s)
-      </label>
-      <label className="inline">
-        <input type="checkbox" checked={helper} onChange={(e) => setHelper(e.target.checked)} />
-        Helper
-      </label>
+      <button
+        className={inspection ? 'selected' : ''}
+        disabled={!idle}
+        onClick={() => setInspection(!inspection)}
+      >
+        Inspection {inspection ? 'on' : 'off'}
+      </button>
+      <button className={helper ? 'selected' : ''} onClick={() => setHelper(!helper)}>
+        Helper {helper ? 'on' : 'off'}
+      </button>
       <button disabled={!idle || !connected} onClick={() => setPractice(true)}>
         Practice
       </button>
-    </div>
-  );
-}
-
-/** The newest solve's splits. */
-function useShownSplits(): { splits: Splits | null; sub: SubSplits | null } {
-  const newest = useTimer((s) => s.solves[0] ?? null);
-  const sub = useMemo(() => (newest ? subSplitsOf(newest) : null), [newest]);
-  return { splits: newest?.splits ?? null, sub };
-}
-
-function WaitingForCube() {
-  const known = useApp((s) => s.cube !== null);
-  return known ? null : <p className="small center">Waiting for the cube…</p>;
-}
-
-/** A time for the summary line: "—" when there is none, "DNF" for a DNF average. */
-function statText(ms: number | null): string {
-  if (ms === null) return '—';
-  if (ms === Infinity) return 'DNF';
-  return formatTime(ms);
-}
-
-function History() {
-  const solves = useTimer((s) => s.solves);
-  const openId = useTimer((s) => s.openId);
-  const idle = useTimer((s) => s.timer.type === 'idle');
-  return (
-    <div>
-      <div className="history-head">
-        <h2>History</h2>
-        <button disabled={!idle} onClick={() => goToPage('history')}>
-          Expand
-        </button>
-      </div>
-      <p className="summary">
-        Solves: {solves.length} · Best: {statText(best(solves))} · ao5:{' '}
-        {statText(averageOf(solves, 5))} · ao12: {statText(averageOf(solves, 12))}
-      </p>
-      <ol className="solve-list">
-        {solves.map((solve, i) => {
-          const number = solves.length - i;
-          const open = solve.id === openId;
-          return (
-            <li key={solve.id} className={open ? 'open' : ''}>
-              <button className="solve-row" onClick={() => toggleOpen(solve.id!)}>
-                <span className="n">#{number}</span>
-                <span className="time">{formatResult(solve.timeMs, solve.penalty)}</span>
-                <span className="small">{rowDate(solve.date)}</span>
-              </button>
-              {open && <SolveDetails solve={solve} number={number} />}
-            </li>
-          );
-        })}
-      </ol>
-      <div className="buttons">
-        <ExportButton name="Export solves" />
-        <ImportButton name="Import solves" />
-      </div>
-      <ImportMessage />
     </div>
   );
 }

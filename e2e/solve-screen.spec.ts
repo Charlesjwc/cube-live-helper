@@ -49,7 +49,7 @@ test('the stages and their parts fill in during a solve', async ({ page }) => {
   await connect(page, SCRAMBLE);
   await startSolve(page);
   await expect(page.locator('.scramble')).toHaveCount(0);
-  await expect(page.locator('.history')).toHaveCount(0);
+  await expect(page.locator('.timer-side')).toHaveCount(0);
   const stage = (state: string) => page.locator(`.stage-${state} .stage-box`);
   const parts = page.locator('.split-part');
   await expect(stage('now')).toHaveText(/^Cross \d+\.\d\d$/);
@@ -92,11 +92,9 @@ test('"Start this step over" clears a wrong turn, and the solve goes on', async 
 });
 
 test('Practice shows the steps, saves nothing, and Esc or the button ends it', async ({ page }) => {
-  await page.goto('/?demo');
   const practice = page.getByRole('button', { name: 'Practice' });
-  await expect(practice).toBeDisabled(); // it needs a cube
   await connect(page, SCRAMBLE);
-  await page.getByRole('checkbox', { name: 'Helper' }).uncheck(); // Practice helps anyway
+  await page.getByRole('button', { name: 'Helper on' }).click(); // Practice helps anyway
   await practice.click();
   await expect(page.getByRole('heading', { name: 'Practice, not timed' })).toBeVisible();
   await expect(title(page)).toHaveText('Cross, 1 turn');
@@ -146,13 +144,13 @@ test('a solve goes on with the time and the stages after a disconnect', async ({
 
 test('with the helper off or without a cube only the time shows', async ({ page }) => {
   await connect(page, SCRAMBLE);
-  await page.getByRole('checkbox', { name: 'Helper' }).uncheck();
+  await page.getByRole('button', { name: 'Helper on' }).click();
   await startSolve(page);
   await expect(page.locator('.step-card')).toHaveCount(0);
   await expect(page.locator('.stage')).toHaveCount(4);
   await expect(page.locator('.solve-time')).toHaveCSS('font-size', '230px');
   await page.keyboard.press('Escape');
-  await page.getByRole('checkbox', { name: 'Helper' }).check();
+  await page.getByRole('button', { name: 'Helper off' }).click();
   await page.getByRole('button', { name: 'Cube connected' }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await startSolve(page);

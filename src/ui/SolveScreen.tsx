@@ -1,15 +1,14 @@
+import { STAGE_NAMES } from '../app/solveText';
 import { setPractice } from '../app/timerController';
 import { useHelper } from '../app/helperStore';
 import { useTimer } from '../app/timerStore';
-import { STAGES, type Stage } from '../core/stages';
+import { STAGES } from '../core/stages';
 import { formatTime } from '../core/timer';
 import { stageTime, type Splits, type SubSplits } from '../core/timing';
 import { CurrentStep, useCubeHere } from './CurrentStep';
 import { InspectionBand } from './InspectionBand';
 import { SUB_STAGES_OF, ownTimeText } from './SolveDetails';
 import { SplitParts } from './SplitParts';
-
-const STAGE_NAMES: Record<Stage, string> = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 
 /** The screen during a solve: the time, the stages and the step to do now. */
 export function SolveScreen({ startedAt }: { startedAt: number }) {
