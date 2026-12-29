@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SOLVED, applyAlg } from '../src/core/cube';
 import { bestCross, crossText } from '../src/core/cross';
+import { expectSolves, rows } from './timerPage';
 
 // Times solves with the simulated cube: live splits, the stop on the solving turn, and the
 // space-stop penalty (+2 one turn away, DNF further).
@@ -25,8 +26,6 @@ async function stopWithSpace(page: Page) {
   await page.keyboard.up('Space');
 }
 
-const rows = (page: Page) => page.locator('.solve-list > li');
-
 test('the cube fills in the splits, stops the timer, and sets the space-stop penalty', async ({
   page,
 }) => {
@@ -42,28 +41,34 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
   await play(page, SOLUTION, 150);
-  await expect(rows(page)).toHaveCount(1);
+  await expectSolves(page, 1);
   await expect(page.locator('.hint')).toBeVisible();
 
-  const splitRows = page.locator('.timer-main .splits tbody tr:not(.sub-split)');
-  const totals: number[] = [];
-  const moves: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const cells = splitRows.nth(i).locator('td');
-    totals.push(Number(await cells.nth(2).innerText()));
-    moves.push(Number(await cells.nth(3).innerText()));
-  }
-  expect(moves).toEqual([1, 3, 7, 14]);
-  for (let i = 1; i < 4; i++) expect(totals[i]).toBeGreaterThan(totals[i - 1]);
+  const last = page.locator('.last-solve');
+  await expect(last.locator('.stage-turns')).toHaveText([
+    '1 turn',
+    '3 turns',
+    '7 turns',
+    '14 turns',
+  ]);
+  const times = await last.locator('.stage-row-time').allInnerTexts();
   const total = Number(await rows(page).first().locator('.time').innerText());
-  expect(total).toBe(totals[3]);
+  // Each time is rounded down to hundredths, so the sum can be a little less.
+  const sum = times.reduce((ms, time) => ms + Number(time), 0);
+  expect(sum).toBeGreaterThan(total - 0.05);
+  expect(sum).toBeLessThan(total + 0.01);
+  // The slowest stage has the longest bar.
+  const bars = await last
+    .locator('.stage-bar')
+    .evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().width));
+  expect(bars.indexOf(Math.max(...bars))).toBe(3);
 
   // Stopped with space one turn before solved: +2.
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
   await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
   await stopWithSpace(page);
-  await expect(rows(page)).toHaveCount(2);
+  await expectSolves(page, 2);
   await expect(rows(page).first().locator('.time')).toHaveText(/\+$/);
   await expect(page.locator('.digits')).toHaveText(/\+$/);
   await play(page, SOLUTION_TURNS.at(-1)!, 20);
@@ -73,7 +78,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await startTimer(page);
   await play(page, SOLUTION_TURNS.slice(0, -2).join(' '), 50);
   await stopWithSpace(page);
-  await expect(rows(page)).toHaveCount(3);
+  await expectSolves(page, 3);
   await expect(rows(page).first().locator('.time')).toHaveText(/^DNF/);
 
   await play(page, SOLUTION_TURNS.slice(-2).join(' '), 20);
@@ -85,13 +90,14 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
   await page.evaluate(() => window.demoCube!.skipNextTurn());
   await play(page, SOLUTION_TURNS.at(-1)!, 20);
-  await expect(rows(page)).toHaveCount(4, { timeout: 10_000 });
+  await expectSolves(page, 4);
   await expect(rows(page).first().locator('.time')).toHaveText(/^\d+\.\d\d$/);
+  const resyncedTime = await rows(page).first().locator('.time').innerText();
   await rows(page).first().locator('.solve-row').click();
   await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
   // PLL ends at the final time with 0 moves.
   const pll = page.locator('.solve-details .splits tbody tr:not(.sub-split)').nth(3).locator('td');
-  await expect(pll.nth(2)).toHaveText(await rows(page).first().locator('.time').innerText());
+  await expect(pll.nth(2)).toHaveText(resyncedTime);
   await expect(pll.nth(3)).toHaveText('0');
 
   // A resynced solve has dashes for every pair and OLL step.
@@ -130,7 +136,7 @@ for (const kind of ['by hand', 'by itself']) {
     await expect(rows(page)).toHaveCount(0);
 
     await stopWithSpace(page);
-    await expect(rows(page)).toHaveCount(1);
+    await expectSolves(page, 1);
     const time = await rows(page).first().locator('.time').innerText();
     expect(time).toMatch(/^\d+\.\d\d$/); // no penalty
     expect(Number(time)).toBeGreaterThan(1.5); // the 4 turns it saw took about 0.2 s
@@ -150,24 +156,25 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
 
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
-  const parts = page.locator('.timer-main .splits .sub-split');
   await play(page, SOLUTION, 50);
-  await expect(rows(page)).toHaveCount(1);
-  await expect(page.locator('.timer-main .splits tbody td:first-child')).toHaveText([
-    'Cross (white)',
+  await expectSolves(page, 1);
+  const last = page.locator('.last-solve');
+  await expect(last.locator('.stage-bar-box > strong:first-child')).toHaveText([
+    'Cross',
     'F2L',
-    'Pair 1',
-    'Pair 2',
-    'Pair 3',
-    'Pair 4',
     'OLL',
-    'Edges',
-    'Corners',
     'PLL',
   ]);
-  await expect(parts.locator('td:nth-child(4)')).toHaveText(['0', '0', '0', '3', '0', '7']);
-  const partTimes = await parts.locator('td:nth-child(2)').allInnerTexts();
-  expect(partTimes.map((t) => t === 'skip')).toEqual([true, true, true, false, true, false]);
+  const parts = last.locator('.split-part');
+  await expect(parts).toHaveText([
+    '1 skip',
+    '2 skip',
+    '3 skip',
+    /^4 \d+\.\d\d$/,
+    'Edges skip',
+    /^Corners \d+\.\d\d$/,
+  ]);
+  const partTimes = (await parts.allInnerTexts()).map((part) => part.split(/\s+/)[1]);
 
   // The History page: the columns are there only when ticked, and the tick is remembered.
   const table = page.locator('.history-table');
@@ -219,7 +226,7 @@ test("the solve details list the F2L pairs with their cases and the case's pictu
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
   await play(page, SOLUTION, 50);
-  await expect(rows(page)).toHaveCount(1);
+  await expectSolves(page, 1);
   await rows(page).first().locator('.solve-row').click();
 
   const review = page.locator('.solve-details .f2l-review');
@@ -264,7 +271,7 @@ test('the solve details compare your cross with the shortest one', async ({ page
   await play(page, SCRAMBLE, 20);
   await startTimer(page);
   await play(page, SOLUTION, 50);
-  await expect(rows(page)).toHaveCount(1);
+  await expectSolves(page, 1);
   await rows(page).first().locator('.solve-row').click();
 
   const review = page.locator('.solve-details .cross-review');

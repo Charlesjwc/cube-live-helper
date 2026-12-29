@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { turnInspectionOn, waitForScramble } from './timerPage';
 
 // Inspection: the band that changes color, and the cross under it, with the simulated cube (/?demo).
 
@@ -21,14 +22,18 @@ async function expectBand(
   await expect(band(page)).toHaveCSS('background-color', DARK[shown.color]);
 }
 
-/** Opens the page with Inspection on and time standing still, moved only by the test. */
-async function open(page: Page, setup?: string) {
+interface Options {
+  /** Connects the simulated cube, turned like this. */
+  setup?: string;
+  inspection?: boolean;
+}
+
+/** Opens the page with time standing still, moved only by the test. Inspection is on, unless told not to. */
+async function open(page: Page, { setup, inspection = true }: Options = {}) {
   await page.clock.install();
   await page.goto('/?demo');
-  await expect(page.locator('.scramble')).not.toHaveText('Generating scramble…', {
-    timeout: 30_000,
-  });
-  await page.getByRole('checkbox', { name: 'Inspection' }).check();
+  await waitForScramble(page);
+  if (inspection) await turnInspectionOn(page);
   if (setup !== undefined) {
     await page.evaluate((s) => {
       window.demoCube!.pause();
@@ -77,7 +82,7 @@ test('the band counts up and changes at 8, 12, 15 and 17 seconds', async ({ page
 
 test('the cross is under the band, and nothing scrolls at 1280×640', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
-  await open(page, "F R U' B L2 D F' R2 U L' B2");
+  await open(page, { setup: "F R U' B L2 D F' R2 U L' B2" });
   await page.keyboard.press('Space');
   const height = async () => (await band(page).boundingBox())!.height;
   const first = await height();
@@ -92,15 +97,14 @@ test('the cross is under the band, and nothing scrolls at 1280×640', async ({ p
   await expect(page.locator('.scramble')).toBeVisible();
 
   // With the helper off there is only the band.
-  await page.getByRole('checkbox', { name: 'Helper' }).uncheck();
+  await page.getByRole('button', { name: 'Helper on' }).click();
   await page.keyboard.press('Space');
   await expect(band(page)).toBeVisible();
   await expect(page.locator('.step-card')).toHaveCount(0);
 });
 
 test('without inspection the digits say when to let go', async ({ page }) => {
-  await open(page);
-  await page.getByRole('checkbox', { name: 'Inspection' }).uncheck();
+  await open(page, { inspection: false });
   await page.keyboard.down('Space');
   await expect(page.locator('.hint')).toHaveText('Keep holding');
   await expect(page.locator('.digits')).toHaveCSS('color', DARK.wrong);

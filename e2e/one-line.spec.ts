@@ -57,7 +57,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await open(page);
     await showScramble(page, LONG_SCRAMBLE);
-    await expectOneLine(page.locator('.scramble'), LONG_SCRAMBLE, 24, 12);
+    await expectOneLine(page.locator('.scramble'), LONG_SCRAMBLE, 60, 16);
 
     await page.getByRole('button', { name: 'Practice' }).click();
     // The helper has the cube's first state, so it won't replace the ones set below.
