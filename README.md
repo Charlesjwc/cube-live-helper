@@ -6,7 +6,7 @@ splits.
 
 ![The screen during a solve: the time, the four stages, and an F2L pair with how to hold the cube and its algorithm](docs/images/solve-screen.png)
 
-![The timer page: the scramble, the timer, the splits and the history](docs/images/timer-page.png)
+![The timer page: the scramble, the last time, how the last solve went and the newest solves](docs/images/timer-page.png)
 
 **Contents:** [What you need](#what-you-need) · [Install](#install) ·
 [Start the app](#start-the-app) · [Connect your cube](#connect-your-cube) ·
@@ -70,19 +70,22 @@ this also stops the timer, and the solve is marked "Resynced".
 
 ## Use the timer
 
-1. The app opens on the timer page, with a scramble at the top. The bar above it opens the other
-   pages, and **Light** or **Dark** switches the colors. **Settings** has every setting in one place.
+1. The app opens on the timer page. The scramble is at the top, next to a small live cube to check
+   it with; **New scramble** gives another one. The bar above opens the other pages, and **Light** or
+   **Dark** switches the colors. **Settings** has every setting in one place. Before you connect a
+   cube, the middle of the page shows how to do it.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
-   the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
-   gives another scramble.
-3. Tick **Inspection (15 s)** for WCA-style inspection: tap space to start it, then hold and let go to
-   start the solve. A band across the page counts the seconds and changes color at 8 and 12 seconds,
-   so you notice it while you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the
-   band is then empty.
-4. Every solve appears in the history on the right, with best, ao5 and ao12. Click a solve to see
-   its details, change its penalty, copy it as text or delete it. The **History** page is a full table
-   of every solve's cross, F2L, OLL and PLL times with their averages; Esc goes back to the timer. Tick **Show
-   pairs and OLL steps** there to add a column for each F2L pair and both OLL steps.
+   the timer. Press space to stop it. Esc cancels a solve (nothing is saved).
+3. Press **Inspection off** under the time to turn on WCA-style inspection (before you connect a cube,
+   it is in the settings): tap space to start it, then hold and let go to start the solve. A band
+   across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
+   you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the band is then empty.
+4. On the right, **Last solve** shows how the solve went, and **Recent solves** your best, ao5, ao12 and
+   the newest three solves. **Review**, or a click on a solve, opens it on the **History** page, with
+   its details. There you can change its penalty, copy it as text or delete it.
+5. The **History** page is a full table of every solve's cross, F2L, OLL and PLL times with their
+   averages; Esc goes back to the timer. Tick **Show pairs and OLL steps** there to add a column for
+   each F2L pair and both OLL steps.
 
    How the average rows work (hover the **?** next to each for the same text):
 
@@ -94,18 +97,19 @@ this also stops the timer, and the solve is marked "Resynced".
    - Moves counts only solves with all four splits.
    - Pairs and OLL steps leave out resynced solves.
 
-5. Solves are kept in this browser on this computer only. Press **Export solves** now and then to
-   download them as a file, as a backup. **Import solves** reads such a file back: it adds the
+6. Solves are kept in this browser on this computer only. In the settings, press **Export** now and
+   then to download them as a file, as a backup. **Import** reads such a file back: it adds the
    solves that aren't here yet and never changes the ones that are. A solve you deleted comes
    back if it is in the file.
 
 With the [cube connected](#connect-your-cube), solve with white on the bottom and green in front:
 
-- During the solve the stages fill in as you finish the cross, F2L, OLL and PLL. After it, the splits
-  table shows the time and move count of each. "skip" means a stage was already done when the one before it finished.
-- Under F2L are Pair 1 to Pair 4, in the order they go in, and under OLL its two steps, Edges and
+- During the solve the stages fill in as you finish the cross, F2L, OLL and PLL. After it, **Last
+  solve** shows the time and turns of each; the longest bar is the slowest stage. "skip" means a
+  stage was already done when the one before it finished.
+- Under F2L are the pairs, 1 to 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
-  Older solves have them too. A resynced solve shows dashes there, because a turn is missing.
+  Older solves have them too. A resynced solve doesn't show them, because a turn is missing.
 - The timer stops by itself on the turn that solves the cube.
 - If you stop with space before the cube is solved, WCA rules apply: one face turn away gives
   +2, further gives DNF. This adds to an inspection +2 (+2 and +2 make +4).
@@ -115,10 +119,10 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
 ## Use the helper
 
 With the cube connected, the screen during a solve shows only your time, the four stages and the
-step to do now. The **Helper** switch under the timer turns the steps off, so only the time and the
+step to do now. **Helper on** under the timer turns the steps off when you press it, so only the time and the
 stages show. During inspection you already see the cross.
 
-**Practice**, next to the switch, shows the same steps without the timer, also when the helper is off.
+**Practice**, next to it, shows the same steps without the timer, also when the helper is off.
 Nothing is saved. **Back to timer** or Esc ends it.
 
 Each step says which color to **hold in front**, whether to **turn the top first** (U, U2 or U'), and

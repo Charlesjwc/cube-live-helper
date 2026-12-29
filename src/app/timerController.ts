@@ -215,11 +215,11 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
 
 export async function makeScramble(): Promise<void> {
   const request = ++scrambleRequest;
-  useTimer.setState({ scramble: null });
+  useTimer.setState({ scramble: null, scrambleError: null });
   try {
     const scramble = await newScramble();
     // Only the newest request counts, if two overlap.
-    if (request === scrambleRequest) useTimer.setState({ scramble, scrambleError: null });
+    if (request === scrambleRequest) useTimer.setState({ scramble });
   } catch (err) {
     console.error('Making a scramble failed', err);
     if (request === scrambleRequest) {
@@ -259,6 +259,12 @@ export function setPractice(on: boolean): void {
 /** Open or close the cube button's menu in the top bar. */
 export function setCubeMenu(open: boolean): void {
   useTimer.setState({ cubeMenu: open });
+}
+
+/** Open one solve's details on the History page. */
+export function openSolve(id: number): void {
+  useTimer.setState({ openId: id });
+  goToPage('history');
 }
 
 export function toggleOpen(id: number): void {

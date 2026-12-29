@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { exportSolves, importFile } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 
-// Saving the solves to a file and reading them back, on the timer page and in the settings.
+// Saving the solves to a file and reading them back, in the settings.
 
 export function ExportButton({ name }: { name: string }) {
   const none = useTimer((s) => s.solves.length === 0);
