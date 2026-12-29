@@ -105,7 +105,10 @@ function StageBars({ splits, sub }: { splits: Splits; sub: SubSplits | null }) {
             {split && `${split.moves} ${split.moves === 1 ? 'turn' : 'turns'}`}
           </span>
         </div>
-        {sub && split && parts.length > 0 && <SplitParts parts={parts} splits={splits} sub={sub} />}
+        {/* Also when the stage wasn't finished, for the parts that were. */}
+        {sub && parts.some((name) => sub[name]) && (
+          <SplitParts parts={parts} splits={splits} sub={sub} />
+        )}
       </div>
     );
   });

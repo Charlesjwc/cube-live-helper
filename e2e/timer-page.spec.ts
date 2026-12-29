@@ -126,6 +126,22 @@ test('the page before the cube, after a solve without it, and after one with it'
   await expect(page.locator('.solve-details')).toBeVisible();
 });
 
+test('Last solve shows the pairs you did when F2L was not finished', async ({ page }) => {
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  await connectCard(page).getByRole('button', { name: 'Connect' }).click();
+  await expect(digits(page)).toBeVisible();
+  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  await page.evaluate((alg) => window.demoCube!.play(alg, 20), SCRAMBLE);
+  await startSolve(page);
+  // The cross, which comes with three pairs.
+  await page.evaluate((turn) => window.demoCube!.play(turn, 20), SOLUTION.split(' ')[0]);
+  await page.keyboard.press('Space');
+  await expectSolves(page, 1);
+  await expect(page.locator('.stage-row-time').nth(1)).toHaveText('—');
+  await expect(page.locator('.split-part')).toHaveText(['1 skip', '2 skip', '3 skip', '4 —']);
+});
+
 /** Shows this last result, such as "1:02.15+". */
 function setTime(page: Page, text: string) {
   const [, minutes = '0', seconds] = /(?:(\d+):)?(\d+\.\d+)/.exec(text)!;
