@@ -23,7 +23,7 @@ logic, algorithms, frameworks and APIs while planning.
 | Algorithms | One standard algorithm per case, chosen with Charles | Alternates and your own (v1.3) |
 | Cube | GAN i Carry 4 over Bluetooth | Other smart cubes (v4.0) |
 | Platform | Chrome or Edge, run locally for as long as possible | Installable or online version |
-| Scramble | Shown for green front, white top; not checked | |
+| Scramble | Shown for green front, white top; the timer page shows how the cube should look and says when yours matches | |
 | Solving hold | White down, green front | Other cross colors (v1.6) |
 | Saved solves | In the browser on this computer, with export and import | |
 
@@ -71,6 +71,8 @@ designed in detail with Charles before it is coded.
   of the eye, and nothing is shown after a DNF.
 - Splits in two shades: one for the main steps, one for the pairs and OLL steps.
 - The time and the scramble fill the window, also when it is small.
+- A picture of the cube after the scramble (can be turned off), and "Scrambled correctly" when the
+  connected cube matches it. The live cube is under the time, not in the scramble card.
 - In the review a stuck pair looks like the other pairs: how to take the piece out, then the case
   that follows.
 - On/off choices are buttons that light up when on, not small checkboxes.
