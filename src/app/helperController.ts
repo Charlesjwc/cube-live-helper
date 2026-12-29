@@ -1,6 +1,7 @@
 import { startCross, trackCrossTurn, warmCrossTable } from '../core/cross';
 import { f2lPause, startF2lTracker, trackF2lTurn } from '../core/f2lTracker';
 import { PAUSE_RESTART_MS } from '../core/follow';
+import type { CubeState } from '../core/cube';
 import { pauseTracker, startTracker, trackTurn } from '../core/tracker';
 import { helperSetting } from '../data/settings';
 import { useHelper } from './helperStore';
@@ -8,31 +9,44 @@ import { session } from './session';
 import { useApp } from './store';
 
 /**
+ * After each turn, one timer for the pause: when a helper is off, no turns for 5 seconds and it
+ * starts over from the cube as it is.
+ */
+let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearPause(): void {
+  if (pauseTimer !== null) clearTimeout(pauseTimer);
+  pauseTimer = null;
+}
+
+/** Start all three trackers from a cube state. */
+function startAll(state: CubeState | null): void {
+  clearPause();
+  useHelper.setState({
+    tracker: startTracker(state),
+    f2l: startF2lTracker(state),
+    cross: startCross(state),
+  });
+}
+
+/**
+ * "Start this step over": all three trackers start again from the cube as it is. If your turns broke
+ * F2L or the cross, the helper goes back to that step. The timer and what is saved don't change.
+ */
+export function restartHelper(): void {
+  startAll(useApp.getState().cube);
+}
+
+/**
  * Runs the cross helper (core/cross.ts), the F2L tracker (core/f2lTracker.ts) and the
  * last-layer tracker (core/tracker.ts) on the cube's turns, whether or not the timer is running
- * or the panel is shown.
+ * or their step is shown.
  * Returns a function that stops them.
  */
 export function startHelperController(): () => void {
   // Build the cross table now, so the first turn doesn't wait for it.
   warmCrossTable();
-  // After each turn, one timer for the pause: when a helper is off, no turns for 5 seconds and
-  // it starts over from the cube as it is.
-  let pauseTimer: ReturnType<typeof setTimeout> | null = null;
-  const clearPause = () => {
-    if (pauseTimer !== null) clearTimeout(pauseTimer);
-    pauseTimer = null;
-  };
-  const startBoth = (state: Parameters<typeof startTracker>[0]) => {
-    clearPause();
-    useHelper.setState({
-      tracker: startTracker(state),
-      f2l: startF2lTracker(state),
-      cross: startCross(state),
-    });
-  };
-  const restart = () => startBoth(useApp.getState().cube);
-  restart();
+  restartHelper();
   const stopTurns = session.onTurn((e) => {
     if (e.state === null) {
       // The cube state is lost: a pending pause must not act on an old state.
@@ -93,11 +107,11 @@ export function startHelperController(): () => void {
       useHelper.setState({ tracker: startTracker(e.state) });
     }
   });
-  const stopResync = session.onResync(restart);
+  const stopResync = session.onResync(restartHelper);
   // Whenever the cube state is replaced rather than turned: first known, a connect, a resync,
   // or "My cube is solved". (onView also calls this at once when the state is already known.)
   const stopReset = session.onView((e) => {
-    if (e.type === 'reset') startBoth(e.state);
+    if (e.type === 'reset') startAll(e.state);
   });
   return () => {
     clearPause();
@@ -107,7 +121,7 @@ export function startHelperController(): () => void {
   };
 }
 
-/** The Helper switch: show or hide the panel, and remember the choice. */
+/** The Helper switch: show or hide the steps during a solve, and remember the choice. */
 export function setHelper(on: boolean): void {
   helperSetting.save(on);
   useHelper.setState({ on });

@@ -47,7 +47,7 @@ test('the links and the theme button are off during a solve', async ({ page }) =
   await expect(history).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Light' })).toBeDisabled();
   await history.click({ force: true });
-  await expect(page.locator('.digits')).toBeVisible();
+  await expect(page.locator('.solve-time')).toBeVisible();
   await expect(cubeButton(page)).toBeEnabled();
 
   await page.keyboard.press('Escape');
@@ -91,7 +91,7 @@ test('"My cube is solved" during a solve stops it and marks it "Resynced"', asyn
   await startSolve(page);
   await page.evaluate(() => window.demoCube!.play('D B'));
   await cubeButton(page).click();
-  await page.getByRole('button', { name: 'My cube is solved' }).click();
+  await page.locator('.cube-menu').getByRole('button', { name: 'My cube is solved' }).click();
   await expect(page.locator('.cube-menu')).toHaveCount(0);
   const rows = page.locator('.solve-list > li');
   await expect(rows).toHaveCount(1);
@@ -127,8 +127,7 @@ test('after leaving the timer page during a solve, the Timer link leads back', a
   await expect(page.locator('.settings')).toBeVisible();
   await expect(page.getByRole('link', { name: 'History' })).toBeDisabled();
   await timer.click();
-  await expect(page.locator('.digits')).not.toHaveText('0.00');
-  await expect(page.locator('.hint')).toHaveCount(0); // still running
+  await expect(page.locator('.solve-time')).not.toHaveText('0.00'); // still running
   await page.keyboard.press('Space');
   await expect(page.locator('.solve-list > li')).toHaveCount(1);
 });

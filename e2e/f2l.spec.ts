@@ -4,7 +4,7 @@ import { SOLVED, applyTurn, formatFaceTurn, type CubeState, type FaceTurn } from
 import { PAIR_NAMES, pairFrame, recognizePairs, type PairStatus } from '../src/core/f2l';
 import { invertTurns, parseAlg } from '../src/core/moves';
 
-// The Helper panel's F2L view with the simulated cube (/?demo). Each test sets the pretend cube
+// The F2L view with the simulated cube (/?demo). Each test sets the pretend cube
 // up before connecting, built from the algorithms themselves: a case's turns in a pair's hold,
 // inverted, from solved.
 
@@ -20,7 +20,7 @@ const caseAlg = (n: number) => F2L_CASES[n - 1].alg;
 const setupFor = (n: number, pair: number, after = '') =>
   [text(invertTurns(reported(caseAlg(n), pair))), after].filter(Boolean).join(' ');
 
-const panel = (page: Page) => page.locator('.helper');
+const panel = (page: Page) => page.locator('.step-card');
 
 async function open(page: Page, setup: string) {
   const errors: string[] = [];
@@ -44,6 +44,7 @@ async function open(page: Page, setup: string) {
   await page.getByRole('button', { name: 'Connect cube' }).click();
   await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Practice' }).click();
   return errors;
 }
 
@@ -65,13 +66,15 @@ const stateOf = (setup: string): CubeState =>
 
 test('one pair: case 17 in the green-red slot, followed to the end', async ({ page }) => {
   const errors = await open(page, setupFor(17, 0));
-  await expect(panel(page).locator('h2')).toHaveText('Helper');
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    'F2L pair 4 of 4: green-red, case 17',
+  await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-red');
+  await expect(panel(page).locator('.step-about')).toHaveText(
+    'Case 17, corner on top, white facing up',
   );
-  await expect(panel(page).locator('.f2l-group')).toHaveText('Corner on top, white facing up');
-  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
-  const alg = panel(page).locator('.f2l-alg');
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontRed',
+    'Turn the top firstNot needed',
+  ]);
+  const alg = panel(page).locator('.step-alg');
   expect(await alg.textContent()).toBe("R U2 R' U' R U R'");
   await expect(
     panel(page).getByRole('img', { name: 'F2L case, as you hold the cube' }),
@@ -79,35 +82,36 @@ test('one pair: case 17 in the green-red slot, followed to the end', async ({ pa
   // Grey: the 14 last-layer stickers around the top center and the 4 of the open slot, except the
   // 3 of the pair's corner and the 2 of its edge, which are both on top at the front-right.
   await expect(panel(page).locator('[data-sticker][data-color="grey"]')).toHaveCount(13);
-  await expect(panel(page).locator('.f2l-others')).toHaveCount(0);
+  await expect(panel(page).locator('.step-bottom')).toBeEmpty();
   const steps = stepTexts(caseAlg(17), 0);
   for (let i = 0; i < steps.length - 1; i++) {
     await play(page, steps[i]);
     // The algorithm stays as it is: no progress, no highlighted turn.
     expect(await alg.textContent()).toBe("R U2 R' U' R U R'");
-    await expect(panel(page).locator('.f2l-heading')).toHaveText(
-      'F2L pair 4 of 4: green-red, case 17',
-    );
+    await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-red');
   }
   await play(page, steps[steps.length - 1]);
-  await expect(panel(page)).toContainText('Solved');
-  await expect(panel(page).locator('.f2l-heading')).toHaveCount(0);
+  await expect(panel(page).locator('.step-title')).toHaveText('Solved');
   expect(errors).toEqual([]);
 });
 
 test('a U turn first: case 1 in the green-orange slot, then the U turn', async ({ page }) => {
   // Our D is your U with yellow on top: one D after the case needs a U' first.
   const errors = await open(page, setupFor(1, 1, 'D'));
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    'F2L pair 4 of 4: green-orange, case 1',
-  );
-  await expect(panel(page).locator('.f2l-hold')).toHaveText("Front: green, then U'");
-  expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U R'");
+  await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-orange');
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontGreen',
+    "Turn the top firstU'",
+  ]);
+  expect(await panel(page).locator('.step-alg').textContent()).toBe("R U R'");
   // The U turn alone does not change the panel: the first turn that is not a U decides.
   await play(page, "D'");
   await page.waitForTimeout(300);
-  await expect(panel(page).locator('.f2l-hold')).toHaveText("Front: green, then U'");
-  expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U R'");
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontGreen',
+    "Turn the top firstU'",
+  ]);
+  expect(await panel(page).locator('.step-alg').textContent()).toBe("R U R'");
   await play(page, text(reported("R U R'", 1)));
   await expect(panel(page)).toContainText('Solved');
   expect(errors).toEqual([]);
@@ -115,11 +119,12 @@ test('a U turn first: case 1 in the green-orange slot, then the U turn', async (
 
 test("a folded U turn: case 3 needing U' shows R U' R'", async ({ page }) => {
   const errors = await open(page, setupFor(3, 0, 'D'));
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    'F2L pair 4 of 4: green-red, case 3',
-  );
-  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
-  expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U' R'");
+  await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-red');
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontRed',
+    'Turn the top firstNot needed',
+  ]);
+  expect(await panel(page).locator('.step-alg').textContent()).toBe("R U' R'");
   await play(page, text(reported("R U' R'", 0)));
   await expect(panel(page)).toContainText('Solved');
   expect(errors).toEqual([]);
@@ -128,16 +133,22 @@ test("a folded U turn: case 3 needing U' shows R U' R'", async ({ page }) => {
 test('starting with d: case 9 keeps its hold line and algorithm', async ({ page }) => {
   const errors = await open(page, setupFor(9, 0));
   const alg = caseAlg(9);
-  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
-  expect(await panel(page).locator('.f2l-alg').textContent()).toBe(alg);
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontRed',
+    'Turn the top firstNot needed',
+  ]);
+  expect(await panel(page).locator('.step-alg').textContent()).toBe(alg);
   const steps = stepTexts(alg, 0);
   // The d (reported as a turn of the yellow face), then the R'.
   for (const step of steps.slice(0, 2)) {
     await play(page, step);
     // Give the page time to handle the turn, then check nothing changed.
     await page.waitForTimeout(300);
-    await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
-    expect(await panel(page).locator('.f2l-alg').textContent()).toBe(alg);
+    await expect(panel(page).locator('.step-block')).toHaveText([
+      'Hold in frontRed',
+      'Turn the top firstNot needed',
+    ]);
+    expect(await panel(page).locator('.step-alg').textContent()).toBe(alg);
   }
   await play(page, steps.slice(2).join(' '));
   await expect(panel(page)).toContainText('Solved');
@@ -154,17 +165,18 @@ test('taking a stuck piece out another way than shown works too', async ({ page 
     { pair: 3, kind: 'solved' },
   ]);
   const errors = await open(page, setup);
-  await expect(panel(page).locator('.f2l-stuck')).toHaveText(
+  await expect(panel(page).locator('.step-note')).toHaveText(
     'Green-orange: the edge is in the green-red slot.',
   );
-  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontRed',
+    'Turn the top firstNot needed',
+  ]);
   // The panel takes a piece out of the green-red slot; do the green-orange slot instead.
   await play(page, text(reported("R U R'", 1)));
-  await expect(panel(page).locator('.f2l-stuck')).toHaveCount(0);
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    /^F2L pair 3 of 4: [a-z-]+, case \d+$/,
-  );
-  await expect(panel(page).locator('.f2l-alg')).not.toBeEmpty();
+  await expect(panel(page).locator('.step-note')).toHaveCount(0);
+  await expect(panel(page).locator('.step-title')).toHaveText(/^F2L pair 3 of 4, [a-z]+-[a-z]+$/);
+  await expect(panel(page).locator('.step-alg')).not.toBeEmpty();
   expect(errors).toEqual([]);
 });
 
@@ -172,13 +184,13 @@ test('six turns off the path go off the algorithm', async ({ page }) => {
   const errors = await open(page, setupFor(17, 0));
   const steps = stepTexts(caseAlg(17), 0);
   await play(page, steps[0]); // R with red in front is our F
-  await expect(panel(page).locator('.f2l-heading')).toBeVisible();
+  await expect(panel(page).locator('.step-title')).toBeVisible();
   // A side face that is neither the face just turned nor its opposite, with our D between.
   await play(page, 'L D L D L');
-  await expect(panel(page).locator('.f2l-heading')).toBeVisible();
+  await expect(panel(page).locator('.step-title')).toBeVisible();
   await play(page, 'D');
-  await expect(panel(page).locator('.off-line')).toHaveText(
-    'Off the algorithm. Finish this pair your way; the helper picks up when a pair is in, or when you stop turning for 5 seconds.',
+  await expect(panel(page).locator('.step-line')).toHaveText(
+    'Finish this pair your way; the helper picks up when a pair is in, or when you stop turning for 5 seconds.',
   );
   // Undo it all and finish the pair: the helper picks up again.
   await play(page, `D' L' D' L' D' L' ${steps.slice(1).join(' ')}`);
@@ -189,7 +201,7 @@ test('six turns off the path go off the algorithm', async ({ page }) => {
 test('a pause off the algorithm starts over', async ({ page }) => {
   await page.clock.install();
   const errors = await open(page, setupFor(17, 0));
-  const off = panel(page).locator('.off-line');
+  const off = panel(page).getByText('Off the algorithm');
   // Two own-way take-outs in solved slots: six turns off the path, the cross intact.
   await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
   await expect(off).toBeVisible();
@@ -207,19 +219,17 @@ test('a pause off the algorithm starts over', async ({ page }) => {
   await expect(off).toBeVisible();
   await page.clock.runFor(6000);
   await expect(off).toHaveCount(0);
-  await expect(panel(page).locator('.f2l-heading')).toHaveText('Cross: 1 turn');
+  await expect(panel(page).locator('.step-title')).toHaveText('Cross, 1 turn');
   // R' brings the cross back: the pairs are recognized at once, no pause needed.
   await playPaused(text(reported("R'", 3)));
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    /^F2L pair \d of 4: [a-z-]+, case \d+$/,
-  );
+  await expect(panel(page).locator('.step-title')).toHaveText(/^F2L pair \d of 4, [a-z]+-[a-z]+$/);
   expect(errors).toEqual([]);
 });
 
 test('a pause shorter than 5 seconds keeps it off', async ({ page }) => {
   await page.clock.install();
   const errors = await open(page, setupFor(17, 0));
-  const off = panel(page).locator('.off-line');
+  const off = panel(page).getByText('Off the algorithm');
   await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
   await expect(off).toBeVisible();
   const now = await page.evaluate(() => Date.now());
@@ -228,7 +238,7 @@ test('a pause shorter than 5 seconds keeps it off', async ({ page }) => {
   await expect(off).toBeVisible();
   await page.clock.runFor(300);
   await expect(off).toHaveCount(0);
-  await expect(panel(page).locator('.f2l-heading')).toBeVisible();
+  await expect(panel(page).locator('.step-title')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -254,10 +264,13 @@ test('two pairs: the shorter is shown; doing the other switches to it', async ({
   const { setup, pairs } = twoPairSetup();
   const [shown, other] = [...pairs].sort((x, y) => x.turns - y.turns);
   const errors = await open(page, setup);
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    `F2L pair 3 of 4: ${PAIR_NAMES[shown.pair]}, case ${shown.f2lCase.number}`,
+  await expect(panel(page).locator('.step-title')).toHaveText(
+    `F2L pair 3 of 4, ${PAIR_NAMES[shown.pair]}`,
   );
-  await expect(panel(page).locator('.f2l-others')).toHaveText(
+  await expect(panel(page).locator('.step-about')).toHaveText(
+    new RegExp(`^Case ${shown.f2lCase.number}, `),
+  );
+  await expect(panel(page).locator('.step-bottom')).toHaveText(
     `Other pairs: ${PAIR_NAMES[other.pair]} ${other.f2lCase.number} (${other.turns} turns)`,
   );
   // Do the other pair: your U turns first, then its algorithm.
@@ -269,10 +282,10 @@ test('two pairs: the shorter is shown; doing the other switches to it', async ({
     ...reported(other.alg, other.pair),
   ];
   await play(page, text(turns.slice(0, -1)));
-  await expect(panel(page).locator('.f2l-heading')).toContainText(PAIR_NAMES[other.pair]);
+  await expect(panel(page).locator('.step-title')).toContainText(PAIR_NAMES[other.pair]);
   await play(page, text(turns.slice(-1)));
-  await expect(panel(page).locator('.f2l-heading')).toContainText(
-    `F2L pair 4 of 4: ${PAIR_NAMES[shown.pair]}`,
+  await expect(panel(page).locator('.step-title')).toContainText(
+    `F2L pair 4 of 4, ${PAIR_NAMES[shown.pair]}`,
   );
   expect(errors).toEqual([]);
 });
@@ -283,7 +296,7 @@ test('a stuck edge is named on the Other pairs line', async ({ page }) => {
   const pairs = recognizePairs(stateOf(setup))!;
   expect(pairs[0]).toEqual({ pair: 0, kind: 'stuck', corner: null, edge: 3 });
   const errors = await open(page, setup);
-  await expect(panel(page).locator('.f2l-others')).toContainText(
+  await expect(panel(page).locator('.step-bottom')).toContainText(
     'green-red: edge in the blue-red slot',
   );
   expect(errors).toEqual([]);
@@ -301,29 +314,30 @@ test('when every unsolved pair is stuck, an insert that takes a piece out is sho
     { pair: 3, kind: 'solved' },
   ]);
   const errors = await open(page, setup);
-  await expect(panel(page).locator('.f2l-heading')).toHaveText('F2L pair 3 of 4: take a piece out');
-  await expect(panel(page).locator('.f2l-stuck')).toHaveText(
+  await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 3 of 4, take a piece out');
+  await expect(panel(page).locator('.step-note')).toHaveText(
     'Green-orange: the corner is in the green-red slot.',
   );
-  await expect(panel(page).locator('.f2l-others')).toHaveText(
+  await expect(panel(page).locator('.step-bottom')).toHaveText(
     'Other pairs: green-red: edge in the green-orange slot',
   );
-  await expect(panel(page).locator('.f2l-hold')).toHaveText('Front: red');
-  expect(await panel(page).locator('.f2l-alg').textContent()).toBe("R U' R'");
+  await expect(panel(page).locator('.step-block')).toHaveText([
+    'Hold in frontRed',
+    'Turn the top firstNot needed',
+  ]);
+  expect(await panel(page).locator('.step-alg').textContent()).toBe("R U' R'");
   await expect(
     panel(page).getByRole('img', { name: 'F2L case, as you hold the cube' }),
   ).toBeVisible();
   // Do the insert: the green-orange pair is a case now.
   await play(page, text(reported("R U' R'", 0)));
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(
-    'F2L pair 3 of 4: green-orange, case 3',
-  );
+  await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 3 of 4, green-orange');
   expect(errors).toEqual([]);
 });
 
 test('a scrambled cube shows the shortest cross, not an F2L pair', async ({ page }) => {
   const errors = await open(page, "F R U' B L2 D F' R2 U L' B2");
-  await expect(panel(page).locator('.f2l-heading')).toHaveText(/^Cross: \d turns?$/);
+  await expect(panel(page).locator('.step-title')).toHaveText(/^Cross, \d turns?$/);
   await expect(panel(page)).not.toContainText('F2L pair');
   expect(errors).toEqual([]);
 });

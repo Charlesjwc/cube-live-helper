@@ -19,7 +19,6 @@ test('the settings change the timer page and survive a reload', async ({ page })
   await link(page, 'Timer').click();
   await expect(page.getByLabel('Inspection (15 s)')).toBeChecked();
   await expect(page.getByLabel('Helper')).not.toBeChecked();
-  await expect(page.locator('.helper')).toHaveCount(0);
 
   await link(page, 'Settings').click();
   await page.reload();

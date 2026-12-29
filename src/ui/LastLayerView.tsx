@@ -1,9 +1,10 @@
 import type { Algorithm, Step } from '../core/algorithms';
 import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../core/moves';
+import type { Tracker, Wrong } from '../core/tracker';
 import { heldStickers } from '../core/view';
-import { useHelper } from '../app/helperStore';
 import { AlgLine } from './AlgLine';
 import { CubePicture } from './CubePicture';
+import { StepCard, firstTurn } from './StepCard';
 
 const STEP_NAMES: Record<Step, string> = {
   'oll-edges': 'OLL 1 of 2',
@@ -11,83 +12,71 @@ const STEP_NAMES: Record<Step, string> = {
   pll: 'PLL',
 };
 
-/** How the undo turns are written: "(yellow on top, red in front)". */
-const holdText = (frame: Frame) =>
-  `(${COLOR_NAMES[frame.U]} on top, ${COLOR_NAMES[frame.F]} in front)`;
-
-/** A case with its step, as in the heading: "OLL 2 of 2: L (bowtie)". */
+/** A case with its step, inside a sentence: "OLL 2 of 2: L (bowtie)". */
 const caseName = (a: Algorithm) => `${STEP_NAMES[a.step]}: ${a.label}`;
 
-/**
- * The last-layer view of the Helper panel: the case, how to hold the cube, the algorithm and
- * your progress.
- */
-export function LastLayerView() {
-  const t = useHelper((s) => s.tracker);
-  switch (t.kind) {
-    case 'idle':
-      return <p className="grey">Waiting for F2L</p>;
-    case 'off':
-      return (
-        <p className="grey off-line">
-          Off the algorithm. Finish this step your way; the helper picks up when F2L is solved
-          again, or when you stop turning for 5 seconds.
-        </p>
-      );
-    case 'aligned':
-      return <p className="ll-done">Last layer done: finish with {U_TEXT[t.auf]}</p>;
-    case 'solved':
-      return <p className="ll-done">Solved</p>;
-    case 'ready':
-    case 'following': {
-      const frame = t.kind === 'ready' ? t.advice.frame : t.frames[0];
-      const steps = parseAlg(t.algorithm.alg, frame).steps;
-      const done = t.kind === 'ready' ? 0 : t.done;
-      const next = t.kind === 'following' ? done : null;
-      const front = COLOR_NAMES[frame.F];
-      const auf = t.kind === 'ready' && t.advice.auf !== 0 ? `, then ${U_TEXT[t.advice.auf]}` : '';
-      return (
-        <div className="ll-case">
-          <h3 className="ll-heading">
-            {STEP_NAMES[t.algorithm.step]}: {t.algorithm.label}
-          </h3>
-          {'why' in t.rec && <p className="grey ll-why">{t.rec.why}</p>}
-          <div className="helper-body">
-            <CubePicture
-              stickers={heldStickers(t.look.readyState, frame)}
-              label="The case, as you hold the cube"
-            />
-            <div>
-              <p className="ll-hold">
-                Front: {front}
-                {auf}
-              </p>
-              <AlgLine
-                className="ll-alg"
-                moves={steps.map((step, i) => ({
-                  text: step.text,
-                  className: i < done ? 'step-done' : i === next ? 'step-next' : 'step',
-                }))}
-                size={18}
-              />
-              <p className="ll-count">
-                {done} / {steps.length}
-              </p>
-            </div>
-          </div>
-          {t.wrong && (
-            <div className="ll-wrong">
-              <p>
-                {t.wrong.otherCase
-                  ? `That is the ${caseName(t.wrong.otherCase)} algorithm; this case is ${caseName(t.algorithm)}`
-                  : 'Wrong turn'}{' '}
-                {holdText(frame)}. Undo with:
-              </p>
-              <AlgLine moves={t.wrong.undo.map((turn) => userTurnText(turn, frame))} size={16} />
-            </div>
-          )}
-        </div>
-      );
-    }
+type Shown = Extract<Tracker, { kind: 'ready' | 'following' | 'off' | 'aligned' }>;
+
+/** The last-layer step: the case, how to hold the cube, the algorithm and your progress. */
+export function LastLayerView({ tracker: t }: { tracker: Shown }) {
+  if (t.kind === 'off') {
+    return (
+      <StepCard
+        title="Off the algorithm"
+        line="Finish this step your way; the helper picks up when F2L is solved again, or when you stop turning for 5 seconds."
+      />
+    );
   }
+  if (t.kind === 'aligned') {
+    return <StepCard title="Last turn" topTurn={{ name: 'Turn the top', turn: U_TEXT[t.auf] }} />;
+  }
+  const ready = t.kind === 'ready';
+  const frame = ready ? t.advice.frame : t.frames[0];
+  const steps = parseAlg(t.algorithm.alg, frame).steps;
+  const done = ready ? 0 : t.done;
+  const next = ready ? null : done;
+  const progress = `${done} of ${steps.length} turns done`;
+  const undoHold = `Undo turns are for ${COLOR_NAMES[frame.F]} in front, ${COLOR_NAMES[frame.U]} on top`;
+  return (
+    <StepCard
+      title={`${STEP_NAMES[t.algorithm.step]}, ${t.algorithm.label}`}
+      about={'why' in t.rec ? t.rec.why : undefined}
+      picture={
+        <CubePicture
+          stickers={heldStickers(t.look.readyState, frame)}
+          label="The case, as you hold the cube"
+        />
+      }
+      caption="Yellow on top"
+      front={frame.F}
+      topTurn={
+        ready ? firstTurn(U_TEXT[t.advice.auf]) : { name: 'Turn the top first', none: 'Done' }
+      }
+      moves={steps.map((step, i) => ({
+        text: step.text,
+        className: i < done ? 'step-done' : i === next ? 'step-next' : undefined,
+      }))}
+      bottom={t.wrong ? `${progress}. ${undoHold}` : progress}
+    >
+      {t.wrong && <WrongTurn wrong={t.wrong} algorithm={t.algorithm} frame={frame} />}
+    </StepCard>
+  );
+}
+
+/** The bar after a wrong turn: what is wrong, and the turns that undo it. */
+function WrongTurn(props: { wrong: Wrong; algorithm: Algorithm; frame: Frame }) {
+  const { wrong, algorithm, frame } = props;
+  return (
+    <div className="step-wrong" role="alert">
+      {wrong.otherCase ? (
+        <span>
+          That is the {caseName(wrong.otherCase)} algorithm; this case is {caseName(algorithm)}
+        </span>
+      ) : (
+        <strong>Wrong turn</strong>
+      )}
+      <span className="step-undo">Undo with</span>
+      <AlgLine moves={wrong.undo.map((turn) => userTurnText(turn, frame))} size={46} />
+    </div>
+  );
 }

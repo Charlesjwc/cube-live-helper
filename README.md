@@ -4,7 +4,9 @@ An app for your computer that follows a Bluetooth smart cube while you solve it.
 shortest white cross, then the algorithm for each F2L pair, OLL and PLL, and times every solve with
 splits.
 
-![The timer page: the timer, the helper showing an F2L pair with its algorithm, the splits and the history](docs/images/timer-page.png)
+![The screen during a solve: the time, the four stages, and an F2L pair with how to hold the cube and its algorithm](docs/images/solve-screen.png)
+
+![The timer page: the scramble, the timer, the splits and the history](docs/images/timer-page.png)
 
 **Contents:** [What you need](#what-you-need) · [Install](#install) ·
 [Start the app](#start-the-app) · [Connect your cube](#connect-your-cube) ·
@@ -97,8 +99,8 @@ this also stops the timer, and the solve is marked "Resynced".
 
 With the [cube connected](#connect-your-cube), solve with white on the bottom and green in front:
 
-- The splits table fills in as you finish the cross, F2L, OLL and PLL, with the time and move
-  count of each stage. "skip" means a stage was already done when the one before it finished.
+- During the solve the stages fill in as you finish the cross, F2L, OLL and PLL. After it, the splits
+  table shows the time and move count of each. "skip" means a stage was already done when the one before it finished.
 - Under F2L are Pair 1 to Pair 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
   Older solves have them too. A resynced solve shows dashes there, because a turn is missing.
@@ -110,24 +112,33 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
 
 ## Use the helper
 
-With the cube connected, the Helper panel under the timer shows what to do next, during a solve
-or without the timer. The **Helper** switch under the timer hides or shows it.
+With the cube connected, the screen during a solve shows only your time, the four stages and the
+step to do now. The **Helper** switch under the timer turns the steps off, so only the time and the
+stages show. During inspection you already see the cross.
 
-1. **Cross.** Hold the cube white down, green in front. The panel shows the shortest white cross
-   from the cube as it is, with a picture of how you should see it, and updates after every turn.
-2. **F2L.** The panel shows the pair that takes the fewest turns, with a picture of its case
-   as you hold it, before any U turn. Grey stickers don't matter yet.
-   - Hold the cube yellow up, with the color after **Front** facing you. If it says ", then U"
-     (or U2, U'), make that turn first. Then do the algorithm.
-   - **Other pairs** lists the rest. You can do one of those instead: the panel switches to it.
-   - When every pair left has a piece in another pair's slot, the panel says "take a piece out"
-     and shows a short insert that does it. After it, a pair has an algorithm again.
-3. **Last layer** (OLL edges, OLL corners, PLL). The panel names the case and shows a picture of
-   it, with the color to hold in front and any U turn to make first.
+**Practice**, next to the switch, shows the same steps without the timer, also when the helper is off.
+Nothing is saved. **Back to timer** or Esc ends it.
+
+Each step says which color to **hold in front**, whether to **turn the top first** (U, U2 or U'), and
+then the algorithm. The picture is the cube as you hold it, before that first turn.
+
+1. **Cross.** Hold the cube white down, green in front. You see the shortest white cross from the cube
+   as it is, and it updates after every turn.
+2. **F2L.** Hold the cube yellow up from here on. You see the pair that takes the fewest turns. Grey
+   stickers don't matter yet.
+   - **Other pairs**, at the bottom, lists the rest. You can do one of those instead: the screen
+     switches to it.
+   - When every pair left has a piece in another pair's slot, the title says "take a piece out",
+     with a short insert that does it. After it, a pair has an algorithm again.
+3. **Last layer** (OLL edges, OLL corners, PLL). The title names the case.
    - The algorithm shows your progress: done turns turn grey and the next one is underlined.
-   - After a wrong turn, it shows the turns that undo it.
+   - After a wrong turn, a bar shows the turns that undo it.
    - If you are doing another case's algorithm, it says which one, and how to undo it.
    - At the end it shows the last U turn, if one is needed.
+
+Two buttons help when something is off. **Start this step over** looks at the cube as it is and shows
+a new step; the timer goes on. **My cube is solved** is for when the app lost track: solve your cube
+first. It also stops the timer.
 
 **"Off the algorithm"** means you went too far from the algorithm for the helper to follow. Go
 on your own way: it picks up again when the pair is in, or for the last layer when F2L is solved

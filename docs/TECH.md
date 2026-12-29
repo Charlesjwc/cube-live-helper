@@ -60,7 +60,9 @@ src/
     solveText.ts          Text and reviews worked out from a saved solve
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
             shows TopBar and the page (TimerPage, HistoryPage, SettingsPage or
-            DebugPage); HelperPanel picks CrossView, F2lView or LastLayerView. AlgLine shows
+            DebugPage). During a solve and in Practice TimerPage shows SolveScreen: the time,
+            the stages and CurrentStep, which picks CrossView, F2lView or LastLayerView. They
+            choose what goes in the one StepCard. AlgLine shows
             every algorithm and scramble on one line; CubePicture draws the cube as you hold
             it. App colors are only at the top of styles.css, sticker colors in stickerColors.ts
 e2e/        Browser tests, one file per area

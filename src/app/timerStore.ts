@@ -16,7 +16,9 @@ export interface TimerStore {
   solves: SavedSolve[];
   /** The solve whose details are open in the history. */
   openId: number | null;
-  /** The splits of the solve being timed. */
+  /** Practice is open: the steps without the timer. Not remembered. */
+  practice: boolean;
+  /** The splits of the solve being timed; null when the cube isn't followed. */
   liveSplits: Splits | null;
   /** The pairs and OLL steps of the solve being timed; null after a resync. */
   liveSubSplits: SubSplits | null;
@@ -39,6 +41,7 @@ export const useTimer = create<TimerStore>(() => ({
   scramble: null,
   solves: [],
   openId: null,
+  practice: false,
   liveSplits: null,
   liveSubSplits: null,
   cubeMenu: false,

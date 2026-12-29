@@ -34,6 +34,12 @@ export function startTimerController(): () => void {
     const page = currentPage();
     if (page === 'history' && e.key === 'Escape' && !e.repeat) goToPage('timer');
     if (page !== 'timer') return;
+    // In Practice there is no timer: space does nothing, and Esc goes back.
+    if (useTimer.getState().practice) {
+      if (e.code === 'Space') e.preventDefault();
+      if (e.key === 'Escape' && !e.repeat) setPractice(false);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return;
@@ -93,9 +99,14 @@ function listenToCube(): () => void {
     const solvedAt = recorder.resync(useApp.getState().cube, stopIfSolved);
     if (solvedAt !== null && running) send({ type: 'cubeSolved', at: solvedAt });
   });
+  // You disconnected, or reconnecting was given up: Practice needs a cube.
+  const stopStatus = useApp.subscribe(({ status }) => {
+    if (status === 'disconnected' && useTimer.getState().practice) setPractice(false);
+  });
   return () => {
     stopTurns();
     stopResync();
+    stopStatus();
   };
 }
 
@@ -140,9 +151,12 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
       };
       {
         const { status, cube } = useApp.getState();
-        recorder.start(effect.startedAt, status === 'connected', cube);
+        const live = recorder.start(effect.startedAt, status === 'connected', cube);
+        useTimer.setState({
+          liveSplits: live?.splits ?? null,
+          liveSubSplits: live?.subSplits ?? null,
+        });
       }
-      useTimer.setState({ liveSplits: null, liveSubSplits: null });
       return;
     case 'solveFinished': {
       const { result } = effect;
@@ -233,6 +247,13 @@ export function setInspection(on: boolean): void {
 export function setShowSubSplits(on: boolean): void {
   subSplitsSetting.save(on);
   useTimer.setState({ showSubSplits: on });
+}
+
+/** Open or close Practice: the steps without the timer. It needs a connected cube. */
+export function setPractice(on: boolean): void {
+  const ready =
+    useTimer.getState().timer.type === 'idle' && useApp.getState().status === 'connected';
+  useTimer.setState({ practice: on && ready });
 }
 
 /** Open or close the cube button's menu in the top bar. */
