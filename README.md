@@ -75,8 +75,10 @@ this also stops the timer, and the solve is marked "Resynced".
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved). **New scramble**
    gives another scramble.
-3. Tick **Inspection (15 s)** for a WCA-style countdown: tap space to start it, then hold and let
-   go to start the solve. Starting after 15 s gives +2, after 17 s DNF.
+3. Tick **Inspection (15 s)** for WCA-style inspection: tap space to start it, then hold and let go to
+   start the solve. A band across the page counts the seconds and changes color at 8 and 12 seconds,
+   so you notice it while you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the
+   band is then empty.
 4. Every solve appears in the history on the right, with best, ao5 and ao12. Click a solve to see
    its details, change its penalty, copy it as text or delete it. The **History** page is a full table
    of every solve's cross, F2L, OLL and PLL times with their averages; Esc goes back to the timer. Tick **Show

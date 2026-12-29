@@ -212,47 +212,68 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
   }
 }
 
-export interface TimerDisplay {
-  text: string;
-  color: 'normal' | 'red' | 'green';
-  call: string | null;
+/**
+ * Where the inspection is: `armed` before space is let go, `look` until the 8 s call, then the two
+ * calls, the +2 and the DNF.
+ */
+export type InspectionPhase = 'armed' | 'look' | 'eight' | 'twelve' | 'plus2' | 'dnf';
+
+export interface InspectionDisplay {
+  /** Whole seconds used. */
+  seconds: number;
+  /** Seconds left before the +2, rounded up. */
+  left: number;
+  phase: InspectionPhase;
 }
 
-/** What the timer shows at time `now`. */
+export interface TimerDisplay {
+  /** The digits; empty during inspection. */
+  text: string;
+  /** Whether space is held to start, and long enough. */
+  hold: 'none' | 'holding' | 'ready';
+  inspection: InspectionDisplay | null;
+}
+
+/** What the timer shows at time `now`. The page picks the words and colors. */
 export function display(state: TimerState, now: number): TimerDisplay {
   switch (state.type) {
     case 'idle':
     case 'stopping':
-      return { text: lastText(state.last), color: 'normal', call: null };
+      return { text: lastText(state.last), hold: 'none', inspection: null };
     case 'inspectArmed':
-      return { text: '15', color: 'normal', call: null };
+      return { text: '', hold: 'none', inspection: inspectionDisplay(0, 'armed') };
     case 'inspecting':
-      return inspectionDisplay(now - state.inspectionStart);
     case 'holding':
     case 'ready': {
-      const color = state.type === 'holding' ? 'red' : 'green';
-      if (state.inspectionStart === null) return { text: '0.00', color, call: null };
-      return { ...inspectionDisplay(now - state.inspectionStart), color };
+      const hold = state.type === 'inspecting' ? 'none' : state.type;
+      if (state.inspectionStart === null) return { text: '0.00', hold, inspection: null };
+      const used = now - state.inspectionStart;
+      return { text: '', hold, inspection: inspectionDisplay(used, inspectionPhase(used)) };
     }
     case 'running':
-      return { text: formatTime(now - state.startedAt), color: 'normal', call: null };
+      return { text: formatTime(now - state.startedAt), hold: 'none', inspection: null };
   }
+}
+
+function inspectionDisplay(used: number, phase: InspectionPhase): InspectionDisplay {
+  return {
+    seconds: Math.floor(used / 1000),
+    left: Math.max(0, Math.ceil((INSPECTION_MS - used) / 1000)),
+    phase,
+  };
+}
+
+/** Exactly 15 s is still no penalty, and exactly 17 s is still +2. */
+function inspectionPhase(used: number): InspectionPhase {
+  if (used > DNF_AFTER_MS) return 'dnf';
+  if (used > INSPECTION_MS) return 'plus2';
+  if (used >= CALL_12_MS) return 'twelve';
+  if (used >= CALL_8_MS) return 'eight';
+  return 'look';
 }
 
 function lastText(last: Result | null): string {
   return last ? formatResult(last.timeMs, last.penalty) : '0.00';
-}
-
-/** The inspection countdown after `used` ms: seconds left, then +2, then DNF. */
-function inspectionDisplay(used: number): TimerDisplay {
-  let text: string;
-  if (used > DNF_AFTER_MS) text = 'DNF';
-  else if (used > INSPECTION_MS) text = '+2';
-  else text = String(Math.max(1, Math.ceil((INSPECTION_MS - used) / 1000)));
-  let call: string | null = null;
-  if (used >= CALL_8_MS && used < CALL_12_MS) call = '8 s!';
-  else if (used >= CALL_12_MS && used < INSPECTION_MS) call = '12 s!';
-  return { text, color: 'normal', call };
 }
 
 /** A time in hundredths, rounded down as WCA does: 12.34, or 1:02.34 from one minute. */

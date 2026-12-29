@@ -128,45 +128,58 @@ describe('inspection', () => {
     expect(effects.at(-1)).toMatchObject({ result: { inspectionMs: 5200, timeMs: 10000 } });
   });
 
-  it('goes back to inspecting after a too-short hold, countdown still running', () => {
+  it('goes back to inspecting after a too-short hold, inspection still running', () => {
     const { state } = run([down(0), up(100), down(5000), tick(5100), up(5100)], ON);
     expect(state).toMatchObject({ type: 'inspecting', inspectionStart: 100 });
-    expect(display(state, 7600).text).toBe('8');
+    expect(display(state, 7600).inspection!.seconds).toBe(7);
   });
 });
 
 describe('display', () => {
-  const inspecting: TimerState = { type: 'inspecting', inspectionStart: 0, last: null };
+  const common = { inspectionStart: 0, last: null };
+  const states: TimerState[] = [
+    { type: 'inspecting', ...common },
+    { type: 'holding', since: 0, ...common },
+    { type: 'ready', since: 0, ...common },
+  ];
 
-  it('counts down the inspection', () => {
-    expect(display(inspecting, 0).text).toBe('15');
-    expect(display(inspecting, 7500).text).toBe('8');
-    expect(display(inspecting, 14100).text).toBe('1');
-    expect(display(inspecting, 15500).text).toBe('+2');
-    expect(display(inspecting, 17500).text).toBe('DNF');
+  it.each([
+    [0, 0, 15, 'look'],
+    [7990, 7, 8, 'look'],
+    [8000, 8, 7, 'eight'],
+    [11990, 11, 4, 'eight'],
+    [12000, 12, 3, 'twelve'],
+    [14990, 14, 1, 'twelve'],
+    [15000, 15, 0, 'twelve'],
+    [15010, 15, 0, 'plus2'],
+    [16990, 16, 0, 'plus2'],
+    [17000, 17, 0, 'plus2'],
+    [17010, 17, 0, 'dnf'],
+  ])('at %i ms of inspection: %i s, %i left, %s', (now, seconds, left, phase) => {
+    const inspection = { seconds, left, phase };
+    expect(states.map((state) => display(state, now))).toEqual([
+      { text: '', hold: 'none', inspection },
+      { text: '', hold: 'holding', inspection },
+      { text: '', hold: 'ready', inspection },
+    ]);
   });
 
-  it('calls 8 s and 12 s', () => {
-    expect(display(inspecting, 7999).call).toBeNull();
-    expect(display(inspecting, 8000).call).toBe('8 s!');
-    expect(display(inspecting, 12000).call).toBe('12 s!');
-    expect(display(inspecting, 15500).call).toBeNull();
+  it('is armed before space is let go', () => {
+    expect(display(run([down(0)], ON).state, 5000)).toEqual({
+      text: '',
+      hold: 'none',
+      inspection: { seconds: 0, left: 15, phase: 'armed' },
+    });
   });
 
-  it('is red while holding and green when ready', () => {
+  it('says holding and then ready without inspection', () => {
     const holding = run([down(0)]).state;
-    expect(display(holding, 100)).toEqual({ text: '0.00', color: 'red', call: null });
+    expect(display(holding, 100)).toEqual({ text: '0.00', hold: 'holding', inspection: null });
     const ready = run([down(0), tick(300)]).state;
-    expect(display(ready, 300)).toEqual({ text: '0.00', color: 'green', call: null });
+    expect(display(ready, 300)).toEqual({ text: '0.00', hold: 'ready', inspection: null });
   });
 
-  it('shows the countdown while holding during inspection', () => {
-    const { state } = run([down(0), up(0), down(7000)], ON);
-    expect(display(state, 7500)).toMatchObject({ text: '8', color: 'red' });
-  });
-
-  it('shows 15 when armed and the running time while running', () => {
-    expect(display(run([down(0)], ON).state, 50).text).toBe('15');
+  it('shows the running time', () => {
     expect(display(run(startAt(0)).state, 62645).text).toBe('1:02.34');
   });
 });

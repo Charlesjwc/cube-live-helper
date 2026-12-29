@@ -11,6 +11,7 @@
   --on-accent: #06211e; /* text on it */
   --wrong: #ff86b0; /* wrong, slow, penalty */
   --on-wrong: #33081a; /* text on it */
+  --notice: #245b58; /* inspection at 8 s */
   --stage: #1d4646; /* splits: Cross, F2L, OLL, PLL */
   --part: #1e3036; /* splits: Pair 1 to 4, Edges, Corners */
   --text-font: Barlow, 'Segoe UI', system-ui, sans-serif;
@@ -28,6 +29,7 @@
   --on-accent: #ffffff;
   --wrong: #a81a55;
   --on-wrong: #ffffff;
+  --notice: #a9d9d4;
   --stage: #b4deda;
   --part: #e0f1ef;
 }
@@ -370,17 +372,11 @@ label.inline input {
   font-weight: 600;
   line-height: 1.1;
 }
-.digits-red {
+.digits-holding {
   color: var(--wrong);
 }
-.digits-green {
+.digits-ready {
   color: var(--accent);
-}
-.call {
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 20px;
-  min-height: 1.4em;
 }
 .hint {
   margin: 4px 0 0;
@@ -924,8 +920,61 @@ button.selected,
   margin-right: 4px;
   color: var(--muted);
 }
+/* ---- Inspection ---- */
+.inspection {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 186px;
+  padding: 0 34px;
+  /* Always there, so the band doesn't jump when space is held. */
+  border: 6px solid transparent;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.inspection-held {
+  border-color: var(--text);
+}
+.inspection-eight {
+  background: var(--notice);
+}
+.inspection-twelve {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.inspection-plus2 {
+  background: var(--wrong);
+  color: var(--on-wrong);
+}
+.inspection-seconds {
+  /* Smaller in a narrow window, so the number and the call stay next to each other. */
+  font-size: min(172px, 20vw);
+  /* As high as the digits. */
+  line-height: 0.8;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.inspection-words {
+  margin-left: auto;
+  text-align: right;
+}
+.inspection-call {
+  font-size: min(92px, 10vw);
+  line-height: 1;
+  font-weight: 700;
+}
+.inspection-line {
+  font-size: 24px;
+  line-height: 1.4;
+}
 /* A small laptop: less room around things, so every step fits without scrolling. */
 @media (max-height: 839px) {
+  .inspection {
+    /* As high as with a call, so nothing moves when the call comes or goes. */
+    min-height: 150px;
+  }
   .solve-screen {
     padding: 8px 32px;
     gap: 8px;

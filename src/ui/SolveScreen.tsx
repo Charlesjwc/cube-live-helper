@@ -5,6 +5,7 @@ import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import { stageTime, type Splits, type SubSplits } from '../core/timing';
 import { CurrentStep, useCubeHere } from './CurrentStep';
+import { InspectionBand } from './InspectionBand';
 import { SUB_STAGES_OF, ownTimeText } from './SolveDetails';
 import { SplitParts } from './SplitParts';
 
@@ -18,6 +19,18 @@ export function SolveScreen({ startedAt }: { startedAt: number }) {
     <main className={`solve-screen ${step ? '' : 'solve-screen-time'}`}>
       <SolveTop startedAt={startedAt} />
       {step && <CurrentStep />}
+    </main>
+  );
+}
+
+/** The screen during inspection: the band, and the cross to plan. */
+export function InspectionScreen() {
+  const cubeHere = useCubeHere();
+  const helper = useHelper((s) => s.on);
+  return (
+    <main className="solve-screen inspection-screen">
+      <InspectionBand />
+      {helper && cubeHere && <CurrentStep />}
     </main>
   );
 }
