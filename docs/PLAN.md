@@ -75,6 +75,8 @@ designed in detail with Charles before it is coded.
   connected cube matches it. The live cube is under the time, not in the scramble card.
 - In the review a stuck pair looks like the other pairs: how to take the piece out, then the case
   that follows.
+- Less on screen by default: splits, scramble and cases. A detailed mode adds the moves you made and
+  the turn counts.
 - On/off choices are buttons that light up when on, not small checkboxes.
 - A button to start the current step over from the cube as it is.
 - The "My cube is solved" button (today only on the debug page) on every page. During a solve it
