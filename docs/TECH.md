@@ -51,16 +51,18 @@ src/
             library's events into our own types (types.ts)
   data/     Saved solves (solve.ts, db.ts), export and import files, settings
   app/      What drives the screen, without React:
-    page.ts               Which page the address asks for: '#' timer, '#history', '#settings', '#debug'
+    page.ts               Which page the address asks for: '#' timer, '#history', '#solve-12', '#settings', '#debug'
     theme.ts              The dark or light theme: a small store, and data-theme on <html>
     session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
     timerController.ts    Keys, the timer, saving and importing solves. Writes timerStore.ts
     solveRecorder.ts      Records a solve's turns, splits and last-layer cases
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
-    solveText.ts          Text and reviews worked out from a saved solve
+    solveText.ts          Text, splits and moves worked out from a saved solve
+    solveReview.ts        What the solve page shows for each step
+    f2lText.ts            Words for F2L pairs and stuck pieces
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
-            shows TopBar and the page (TimerPage, HistoryPage, SettingsPage or
-            DebugPage). TimerPage has ConnectCard until there is a cube, and RecentSolves on
+            shows TopBar and the page (TimerPage, HistoryPage, SolvePage for
+            one solve, SettingsPage or DebugPage). TimerPage has ConnectCard until there is a cube, and RecentSolves on
             the right. During a solve and in Practice TimerPage shows SolveScreen: the time,
             the stages and CurrentStep, which picks CrossView, F2lView or LastLayerView. They
             choose what goes in the one StepCard. During inspection InspectionBand is above the

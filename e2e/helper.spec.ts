@@ -263,7 +263,7 @@ test('a new case read on a later connect restarts the helper', async ({ page }) 
   await expect(panel(page).locator('.step-bottom')).toHaveText('0 of 14 turns done');
 });
 
-test('a timed solve saves its last-layer cases, shown in the details after a reload', async ({
+test('a timed solve saves its last-layer cases, shown on its page after a reload', async ({
   page,
 }) => {
   // The known solve: cross, F2L, Sune, T perm (our model's letters).
@@ -284,7 +284,14 @@ test('a timed solve saves its last-layer cases, shown in the details after a rel
   await expect(rows).toHaveCount(1);
   await page.reload();
   await rows.first().locator('.solve-row').click();
-  const lines = page.locator('.solve-details .last-layer-line');
-  await expect(lines).toHaveText(['OLL: Sune', 'PLL: T']);
+  const step = page.locator('.review-step');
+  for (const [name, title] of [
+    ['Corners', 'Sune'],
+    ['PLL', 'T'],
+  ]) {
+    await page.locator('.review-row', { hasText: name }).click();
+    await expect(step.locator('.review-about')).toHaveText(title);
+    await expect(step.locator('.review-verdict')).toHaveText('Right');
+  }
   expect(errors).toEqual([]);
 });

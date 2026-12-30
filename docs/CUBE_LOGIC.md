@@ -195,6 +195,15 @@ user's moves and the standard algorithm are counted with the one counting rule. 
 had a shorter standard algorithm at the starting point, that is shown as the shorter choice. Resynced
 solves have no review.
 
+For a pair that was stuck, the standard is the way to take it out and then its case. This is the
+same search as above, but for that pair, also when another pair could be inserted: the fewest moves
+for the inserts and the case together. When its corner and edge are stuck in two different slots it
+takes two inserts, never more. Your moves and a shorter choice are compared with all of it together.
+
+**Review of OLL and PLL.** A step you finished without following the shown algorithm is "your own
+way". The turn where you left the algorithm for good is then not a wrong turn; earlier ones, where
+you went off and came back, still are.
+
 ## 9. Shortest cross
 
 Only the 4 white edges matter, which gives 190,080 positions: few enough to measure them all.

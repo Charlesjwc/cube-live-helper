@@ -6,7 +6,7 @@ import { setTheme, useTheme } from '../app/theme';
 import { setCubeMenu } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 
-const LINKS: { page: Page; name: string }[] = [
+const LINKS: { page: 'timer' | 'history' | 'settings'; name: string }[] = [
   { page: 'timer', name: 'Timer' },
   { page: 'history', name: 'History' },
   { page: 'settings', name: 'Settings' },
@@ -26,8 +26,8 @@ export function TopBar({ page }: { page: Page }) {
   const idle = useTimer((s) => s.timer.type === 'idle');
   // But the browser's Back button can still leave the timer page: then its link leads back.
   const linkOn = (to: Page) => idle || (to === 'timer' && page !== 'timer');
-  // The debug page is opened from the settings.
-  const current = page === 'debug' ? 'settings' : page;
+  // The debug page is opened from the settings, and a solve's page from the history.
+  const current = page === 'debug' ? 'settings' : page === 'solve' ? 'history' : page;
   const theme = useTheme((s) => s.theme);
   const other = theme === 'dark' ? 'light' : 'dark';
   const connectFailed = useApp((s) => s.connectFailed);

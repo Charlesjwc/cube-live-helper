@@ -44,8 +44,8 @@ test('times a solve with space, keeps it after a reload, and ignores a short hol
   await page.reload();
   await expect(rows(page)).toHaveCount(1);
   await rows(page).first().locator('.solve-row').click();
-  await expect(page.locator('.solve-details')).toContainText(scramble);
-  await expect(page.locator('.solve-details')).toContainText('No cube: total time only');
+  await expect(page.locator('.solve-scramble')).toHaveText(scramble);
+  await expect(page.locator('.solve-about')).toContainText('No cube: total time only');
   expect(errors).toEqual([]);
 });
 
@@ -152,9 +152,7 @@ test('History shows every solve with the average rows; space starts nothing; Esc
   await expect(rows(page)).toHaveCount(2);
   await expect(page.locator('.hint')).toBeVisible();
 
-  // The timer page's own way there, and the button back.
+  // The timer page's own way there.
   await page.getByRole('button', { name: 'All 2' }).click();
   await expect(table).toBeVisible();
-  await page.getByRole('button', { name: 'Back to timer' }).click();
-  await expect(page.locator('.digits')).toBeVisible();
 });

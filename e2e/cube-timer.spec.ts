@@ -1,6 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SOLVED, applyAlg } from '../src/core/cube';
-import { bestCross, crossText } from '../src/core/cross';
 import { expectSolves, rows } from './timerPage';
 
 // Times solves with the simulated cube: live splits, the stop on the solving turn, and the
@@ -94,15 +92,13 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await expect(rows(page).first().locator('.time')).toHaveText(/^\d+\.\d\d$/);
   const resyncedTime = await rows(page).first().locator('.time').innerText();
   await rows(page).first().locator('.solve-row').click();
-  await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
-  // PLL ends at the final time with 0 moves.
-  const pll = page.locator('.solve-details .splits tbody tr:not(.sub-split)').nth(3).locator('td');
-  await expect(pll.nth(2)).toHaveText(resyncedTime);
-  await expect(pll.nth(3)).toHaveText('0');
-
-  // A resynced solve has dashes for every pair and OLL step.
-  const resyncedParts = page.locator('.solve-details .splits .sub-split td:not(:first-child)');
-  await expect(resyncedParts).toHaveText(Array(18).fill('—'));
+  await expect(page.locator('.solve-about')).toContainText('Resynced: splits may be off');
+  // The splits it has are listed, without the pairs. The PLL is not called unfinished.
+  await expect(page.locator('.review-main')).toHaveCount(4);
+  await expect(page.locator('.review-row', { hasText: /^Pair/ })).toHaveCount(0);
+  await expect(page.locator('.review-wrong')).toHaveCount(0);
+  await expect(page.locator('.review-main .review-time').last()).toHaveText(/^\d+\.\d\d$/);
+  await expect(page.locator('.solve-result')).toHaveText(resyncedTime);
 
   expect(errors).toEqual([]);
 });
@@ -141,11 +137,11 @@ for (const kind of ['by hand', 'by itself']) {
     expect(time).toMatch(/^\d+\.\d\d$/); // no penalty
     expect(Number(time)).toBeGreaterThan(1.5); // the 4 turns it saw took about 0.2 s
     await rows(page).first().locator('.solve-row').click();
-    await expect(page.locator('.solve-details')).toContainText('Resynced: splits may be off');
+    await expect(page.locator('.solve-about')).toContainText('Resynced: splits may be off');
   });
 }
 
-test('the pairs and OLL steps have splits, and columns when ticked', async ({ page }) => {
+test('the pairs and OLL steps have splits, and columns when turned on', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
@@ -176,10 +172,10 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   ]);
   const partTimes = (await parts.allInnerTexts()).map((part) => part.split(/\s+/)[1]);
 
-  // The History page: the columns are there only when ticked, and the tick is remembered.
+  // The History page: the columns are there only when the button is on, and it is remembered.
   const table = page.locator('.history-table');
-  const headers = table.locator('.wide > thead > tr:first-child > th');
-  const tick = table.getByRole('checkbox', { name: 'Show pairs and OLL steps' });
+  const headers = table.locator('thead > tr:first-child > th');
+  const button = page.getByRole('button', { name: 'Pairs and OLL steps' });
   const plain = ['#', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Moves', 'Date'];
   const full = [
     ...plain.slice(0, 4),
@@ -189,8 +185,9 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   const help = table.locator('.mean-row .help').first();
   await page.getByRole('link', { name: 'History' }).click();
   await expect(headers).toHaveText(plain);
-  await expect(tick).not.toBeChecked();
-  await tick.check();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(headers).toHaveText(full);
   await expect(help).toHaveAttribute('title', /Pairs and OLL steps leave out resynced solves\.$/);
   const cells = table.locator('.solve-tr').first().locator('td');
@@ -204,83 +201,9 @@ test('the pairs and OLL steps have splits, and columns when ticked', async ({ pa
   // Reloading stays on the History page.
   await page.reload();
   await expect(headers).toHaveText(full);
-  await tick.uncheck();
+  await button.click();
   await expect(headers).toHaveText(plain);
   await expect(help).toHaveAttribute('title', /all four splits\.$/);
 
-  expect(errors).toEqual([]);
-});
-
-test("the solve details list the F2L pairs with their cases and the case's picture", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-
-  // The known solve puts in one pair (green-orange, case 1) with its shown algorithm.
-  await play(page, SCRAMBLE, 20);
-  await startTimer(page);
-  await play(page, SOLUTION, 50);
-  await expectSolves(page, 1);
-  await rows(page).first().locator('.solve-row').click();
-
-  const review = page.locator('.solve-details .f2l-review');
-  await expect(review.locator('h4')).toHaveText('F2L');
-  // The other three pairs were home with the cross, so this is the table's Pair 4.
-  const line = review.getByRole('button', {
-    name: 'Pair 4: green-orange, case 1 · standard algorithm',
-  });
-  await expect(line).toBeVisible();
-  await expect(review.locator('.f2l-review-pair p')).toHaveText([
-    ...[1, 2, 3].map((n) => new RegExp(`^Pair ${n}: .*, already in when the cross was done$`)),
-    'Hold green in front',
-    "Standard (3): R U R'",
-    'Yours (3), as short as the standard:',
-    "R U R'",
-  ]);
-
-  const picture = review.getByRole('img', { name: 'F2L case, as you hold the cube' });
-  await expect(picture).toHaveCount(0);
-  await line.click();
-  await expect(picture).toBeVisible();
-  await line.click();
-  await expect(picture).toHaveCount(0);
-
-  expect(errors).toEqual([]);
-});
-
-test('the solve details compare your cross with the shortest one', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-
-  // The known solve starts with the shown cross (one turn).
-  const shortest = bestCross(applyAlg(SOLVED, SCRAMBLE));
-  expect(shortest.map((t) => t.face + ['', '', '2', "'"][t.amount])).toEqual(
-    SOLUTION_TURNS.slice(0, shortest.length),
-  );
-  await play(page, SCRAMBLE, 20);
-  await startTimer(page);
-  await play(page, SOLUTION, 50);
-  await expectSolves(page, 1);
-  await rows(page).first().locator('.solve-row').click();
-
-  const review = page.locator('.solve-details .cross-review');
-  await expect(review.locator('h4')).toHaveText('Cross (white down, green front)');
-  const text = crossText(shortest);
-  await expect(review.locator('p')).toHaveText([
-    `Shortest (${shortest.length}): ${text}`,
-    `Yours (${shortest.length}), as short as possible:`,
-    text,
-  ]);
   expect(errors).toEqual([]);
 });

@@ -5,12 +5,14 @@ import {
   groupMoves,
   stageTime,
   statesAfter,
+  type StageSplit,
   type SubSplits,
+  type SubStage,
 } from '../core/timing';
 import { ALGORITHMS } from '../core/algorithms';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
-import { PAIR_NAMES, pairFrame, type PairStatus } from '../core/f2l';
+import { PAIR_NAMES, pairFrame, type CaseStatus } from '../core/f2l';
 import { userTurnText, withUFirst, type Frame } from '../core/moves';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
@@ -21,6 +23,30 @@ export const STAGE_NAMES: Record<Stage, string> = {
   oll: 'OLL',
   pll: 'PLL',
 };
+
+/** The parts shown under a stage: the pairs under F2L, the two steps under OLL. */
+export const SUB_STAGES_OF: Record<Stage, readonly SubStage[]> = {
+  cross: [],
+  f2l: ['pair1', 'pair2', 'pair3', 'pair4'],
+  oll: ['ollEdges', 'ollCorners'],
+  pll: [],
+};
+
+/** A part's own time as text: "skip" when it took no time and no moves, a dash when not reached. */
+export function ownTimeText(own: number | null, split: StageSplit | null): string {
+  if (own === null || split === null) return '—';
+  return own === 0 && split.moves === 0 ? 'skip' : formatTime(own);
+}
+
+/** "Dec 17, 5:37 PM" */
+export function rowDate(ms: number): string {
+  return new Date(ms).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 /** The text the Copy button puts on the clipboard, for pasting into a chat or a note. */
 export function solveText(solve: SavedSolve, number: number): string {
@@ -40,15 +66,15 @@ export function solveText(solve: SavedSolve, number: number): string {
         lines.push(`${name}—`);
         continue;
       }
-      const own = stageTime(splits, stage)!;
-      const ownText = own === 0 && split.moves === 0 ? 'skip' : formatTime(own);
-      const moves = `${split.moves} ${split.moves === 1 ? 'move' : 'moves'}`;
+      const ownText = ownTimeText(stageTime(splits, stage), split);
+      const moves = movesText(split.moves);
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
     const cross = crossReviewOf(solve);
     if (cross) lines.push(crossLine(yourCrossMoves(solve).length, cross.shortest.length));
     const f2l = f2lReviews(solve);
     if (f2l) lines.push(f2lLine(solve, f2l));
+    lines.push(...lastLayerLines(solve));
     lines.push(`Turns: ${solve.turns.map((t) => t.turn).join(' ')}`);
   }
   if (solve.resynced) lines.push('Notes: resynced');
@@ -73,29 +99,58 @@ function dateTime(ms: number): string {
 }
 
 /**
- * The last-layer lines of the solve details: "OLL: Line → Sune (1 wrong turn)", "PLL: T (own
- * way)", and "(not finished)" for a look whose step was never reached. None for format 1 solves
- * or when there are no looks.
+ * The last-layer lines of the copied text: "OLL: Line → Sune (1 wrong turn)" and "PLL: T (your own
+ * way)". None for format 1 solves or when there are no looks.
  */
-export function lastLayerLines(solve: SavedSolve): string[] {
+function lastLayerLines(solve: SavedSolve): string[] {
   const looks = solve.lastLayer ?? [];
-  const lines: string[] = [];
-  const oll = looks.filter((l) => l.step !== 'pll');
-  const pll = looks.filter((l) => l.step === 'pll');
-  if (oll.length > 0) lines.push(`OLL: ${oll.map(lookText).join(' → ')}`);
-  if (pll.length > 0) lines.push(`PLL: ${pll.map(lookText).join(' → ')}`);
-  return lines;
+  const line = (name: string, some: SavedLook[]) =>
+    some.length > 0 ? [`${name}: ${some.map((look) => lookText(solve, look)).join(' → ')}`] : [];
+  return [
+    ...line(
+      'OLL',
+      looks.filter((look) => look.step !== 'pll'),
+    ),
+    ...line(
+      'PLL',
+      looks.filter((look) => look.step === 'pll'),
+    ),
+  ];
 }
 
-function lookText(look: SavedLook): string {
+function lookText(solve: SavedSolve, look: SavedLook): string {
   const label = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name)?.label;
-  let text = label ?? look.name;
-  if (look.wrongTurns > 0) {
-    text += ` (${look.wrongTurns} wrong ${look.wrongTurns === 1 ? 'turn' : 'turns'})`;
+  const { verdict } = lookResult(solve, look);
+  const result =
+    verdict === 'Right' ? '' : ` (${verdict.charAt(0).toLowerCase()}${verdict.slice(1)})`;
+  return (label ?? look.name) + result;
+}
+
+export const NOT_KNOWN = 'Not known, a turn was missed';
+
+/**
+ * Whether a stage was done without the app seeing its end: after a resync, when its time is there
+ * or the solve ended solved ("My cube is solved" leaves the stages after the lost turn empty).
+ */
+export const endMissed = (solve: SavedSolve, stage: Stage): boolean =>
+  solve.resynced && (solve.stoppedBy === 'cube' || solve.splits?.[stage] != null);
+
+/**
+ * How a look went, and its wrong turns. When you finished the step without following the algorithm,
+ * the turn where you left it for good doesn't count: that is your own way, not a mistake
+ * (docs/CUBE_LOGIC.md section 8). */
+export function lookResult(solve: SavedSolve, look: SavedLook) {
+  const finished = look.endTurn !== null;
+  if (!finished && endMissed(solve, look.step === 'pll' ? 'pll' : 'oll')) {
+    return { verdict: NOT_KNOWN, wrongTurns: 0, notFinished: false };
   }
-  if (look.endTurn === null) text += ' (not finished)';
-  else if (!look.followed) text += ' (own way)';
-  return text;
+  const ownWay = finished && !look.followed;
+  const wrongTurns = Math.max(0, look.wrongTurns - (ownWay ? 1 : 0));
+  const wrong = plural(wrongTurns, 'wrong turn');
+  let verdict = wrongTurns > 0 ? wrong : 'Right';
+  if (!finished) verdict = wrongTurns > 0 ? `Not finished, ${wrong}` : 'Not finished';
+  if (ownWay) verdict = wrongTurns > 0 ? `Your own way, after ${wrong}` : 'Your own way';
+  return { verdict, wrongTurns, notFinished: !finished };
 }
 
 /**
@@ -131,7 +186,9 @@ export function subSplitsOf(solve: SavedSolve): SubSplits | null {
 }
 
 /** The solve's start and turns, or null for no start stickers, no turns, a resync or a bad turn. */
-function savedStartAndTurns(solve: SavedSolve): { start: CubeState; turns: FaceTurn[] } | null {
+export function savedStartAndTurns(
+  solve: SavedSolve,
+): { start: CubeState; turns: FaceTurn[] } | null {
   if (!solve.startFacelets || solve.turns.length === 0 || solve.resynced) return null;
   const start = fromFacelets(solve.startFacelets);
   if (!start) return null;
@@ -155,7 +212,7 @@ export function moveText(move: FaceTurn[], frame: Frame): string {
 }
 
 /** Your moves in turns `from` to `to`, one text per move. */
-function yourMoves(solve: SavedSolve, from: number, to: number, frame: Frame): string[] {
+export function yourMoves(solve: SavedSolve, from: number, to: number, frame: Frame): string[] {
   const turns = savedStartAndTurns(solve)?.turns ?? [];
   return groupMoves(turns.slice(from, to + 1)).map((move) => moveText(move, frame));
 }
@@ -175,32 +232,16 @@ export function yourPairMoves(solve: SavedSolve, review: PairReview): string[] {
 }
 
 /**
- * The words before your moves of a pair: "Yours (8), as short as the standard:". A joined move is
- * not in the first number, which is the one in the splits table, but it counts when comparing with
- * the standard.
- */
-export function yourPairLabel(solve: SavedSolve, review: PairReview): string {
-  const moves = yourPairMoves(solve, review).length;
-  const { joined, standard, standardMoves } = review;
-  const count = joined ? `${moves - 1}, plus 1 joined to the pair before` : `${moves}`;
-  let compared = '';
-  if (standardMoves !== null && moves <= standardMoves) {
-    // Done as the standard can be one move lower, when a U turn and the d after it cancel out.
-    const shorter = moves < standardMoves && !standard;
-    compared = shorter ? ', shorter than the standard' : ', as short as the standard';
-  }
-  return `Yours (${count})${compared}:`;
-}
-
-/**
  * The standard algorithm, the U turn to make first included. A U turn right before a `d` is one
  * turn for the cube, so the two are in brackets: "(U d) R' U2 R".
  */
-export function standardText(status: Extract<PairStatus, { kind: 'case' }>): string {
+export function standardText(status: CaseStatus): string {
   return withUFirst(status.pre, status.alg).replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
 }
 
-const movesText = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+/** "1 move", "8 moves" */
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const movesText = (n: number) => plural(n, 'move');
 
 /** "Cross: 8 moves (shortest 6)", or "Cross: 6 moves (shortest)" when they are equal. */
 export function crossLine(yours: number, shortest: number): string {

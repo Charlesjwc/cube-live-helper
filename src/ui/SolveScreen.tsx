@@ -1,4 +1,4 @@
-import { STAGE_NAMES } from '../app/solveText';
+import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText } from '../app/solveText';
 import { setPractice } from '../app/timerController';
 import { useHelper } from '../app/helperStore';
 import { useTimer } from '../app/timerStore';
@@ -7,7 +7,6 @@ import { formatTime } from '../core/timer';
 import { stageTime, type Splits, type SubSplits } from '../core/timing';
 import { CurrentStep, useCubeHere } from './CurrentStep';
 import { InspectionBand } from './InspectionBand';
-import { SUB_STAGES_OF, ownTimeText } from './SolveDetails';
 import { SplitParts } from './SplitParts';
 
 /** The screen during a solve: the time, the stages and the step to do now. */

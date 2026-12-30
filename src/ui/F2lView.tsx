@@ -6,7 +6,7 @@ import { U_TEXT, type Frame } from '../core/moves';
 import { f2lMask, heldStickers } from '../core/view';
 import { CubePicture } from './CubePicture';
 import { StepCard, firstTurn } from './StepCard';
-import { stuckShort, stuckWhere } from './f2lText';
+import { stuckShort, stuckWhere } from '../app/f2lText';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
 type CaseStatus = Extract<PairStatus, { kind: 'case' }>;

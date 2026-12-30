@@ -81,11 +81,14 @@ this also stops the timer, and the solve is marked "Resynced".
    across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
    you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the band is then empty.
 4. On the right, **Last solve** shows how the solve went, and **Recent solves** your best, ao5, ao12 and
-   the newest three solves. **Review**, or a click on a solve, opens it on the **History** page, with
-   its details. There you can change its penalty, copy it as text or delete it.
+   the newest three solves. **Review**, or a click on a solve, opens its own
+   page, where you can look at each step ([see below](#look-back-at-a-solve)), change its penalty,
+   copy it as text or delete it.
 5. The **History** page is a full table of every solve's cross, F2L, OLL and PLL times with their
-   averages; Esc goes back to the timer. Tick **Show pairs and OLL steps** there to add a column for
-   each F2L pair and both OLL steps.
+   averages. Click a solve to open its page. **Pairs and OLL steps** adds a column for each F2L pair
+   and both OLL steps. **Export** and **Import** save your solves to a file and read them back. The newest
+   100 solves show first, and more as you scroll down; the averages always use them all. Esc
+   goes back to the timer.
 
    How the average rows work (hover the **?** next to each for the same text):
 
@@ -150,13 +153,23 @@ first. It also stops the timer.
 on your own way: it picks up again when the pair is in, or for the last layer when F2L is solved
 again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
 
-After a solve, click it in the history to look back:
+### Look back at a solve
+
+Press **Review** after a solve, or click any solve in the history.
+
+![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own moves](docs/images/solve-page.png)
+
+On the left are the steps with their times. A step with something to improve is marked, and the
+first of those is open when the page opens. Click another one to see it. On the right are the cube
+as you held it, the algorithm the app shows, your own moves, and a line that compares them:
 
 - **Cross:** your cross next to the shortest one.
-- **F2L:** each pair in the order it went in, with its case, the standard algorithm and your own
-  moves, both counted. It also says whether another pair was shorter to insert at that point.
-  Click a pair to see its picture.
-- **OLL and PLL:** each case, with your wrong turns and whether you did it your own way.
+- **F2L pairs:** in the order they went in. It also says when another pair was shorter to insert. For a
+  pair that was **stuck** in a wrong slot, the standard first takes it out.
+- **OLL and PLL:** your wrong turns. **Your own way** means that you solved the case with another
+  algorithm than the app shows, which is not a mistake.
+
+**All turns** at the bottom has every turn of the solve. Esc goes back to the history.
 
 ## Get a new version
 

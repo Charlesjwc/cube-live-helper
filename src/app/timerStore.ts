@@ -5,6 +5,12 @@ import { inspectionSetting, subSplitsSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** The timer's store (Zustand). The timer controller writes it; the pages read it. */
+/** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
+export interface HistoryPlace {
+  rows: number;
+  top: number;
+}
+
 export interface TimerStore {
   timer: TimerState;
   /** performance.now() at the last event or animation frame, for drawing the digits. */
@@ -14,8 +20,11 @@ export interface TimerStore {
   scramble: string | null;
   /** Newest first. */
   solves: SavedSolve[];
-  /** The solve whose details are open in the history. */
-  openId: number | null;
+  /** The saved solves were read, so a solve that isn't in the list doesn't exist. */
+  solvesLoaded: boolean;
+  /** Where you were on the History page when you left it, and whether to go back there. */
+  historyPlace: HistoryPlace;
+  returnToPlace: boolean;
   /** Practice is open: the steps without the timer. Not remembered. */
   practice: boolean;
   /** The splits of the solve being timed; null when the cube isn't followed. */
@@ -40,7 +49,9 @@ export const useTimer = create<TimerStore>(() => ({
   inspection: inspectionSetting.load(),
   scramble: null,
   solves: [],
-  openId: null,
+  solvesLoaded: false,
+  historyPlace: { rows: 0, top: 0 },
+  returnToPlace: false,
   practice: false,
   liveSplits: null,
   liveSubSplits: null,
