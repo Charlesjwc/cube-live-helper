@@ -66,7 +66,7 @@ Each one is designed in detail with Charles before it is coded.
   starts inspection and the second one arms the timer.
 - Turning during inspection is a DNF (WCA rule A3c1). The penalty can still be changed afterwards.
 - Settings, both off by default: hide the running time, and beep at 8 s and 12 s.
-- A setting that turns the moves of the scramble green as you make them, so you don't lose your place.
+- A setting that colors the turns of the scramble green as you make them, so you don't lose your place.
 - A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
   (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
   stage had to be redone.
@@ -102,7 +102,7 @@ Each one is designed in detail with Charles before it is coded.
   time, highlighting a stage more than 10% slower. The typical splits start from the
   [CubeSkills splits tool](https://www.cubeskills.com/blog/cfop-solve-splits-tool).
 - Often failed algorithms, worst first: how often each OLL and PLL case was failed and its average
-  time, and how many extra moves each F2L case took. A fail is a wrong turn, going off the
+  time, and how many extra turns each F2L case took. A fail is a wrong turn, going off the
   algorithm, or doing another case's algorithm; using an alternate is not. A case is ranked once it
   has come up 3 times.
 - Sorting, filtering, charts, best splits, and cross turns over the shortest.
