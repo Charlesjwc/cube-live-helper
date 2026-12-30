@@ -9,7 +9,7 @@ How it is built is in [TECH.md](TECH.md) and [CUBE_LOGIC.md](CUBE_LOGIC.md).
 A browser app that connects to a GAN i Carry 4 smart cube, follows every turn live, and guides a
 CFOP solve: the shortest white cross, then each F2L pair, then OLL and PLL, each with its case and
 algorithm. Every solve is timed with automatic splits, like csTimer. It runs on the user's own
-computer. **Version 1.0 is finished; v2.0 is being built, in steps v1.1 to v1.6.**
+computer. **Version 1.1 is finished; v2.0 is being built, in steps up to v1.6.**
 
 Charles directs the design and does almost no coding. Claude writes the code and explains the
 logic, algorithms, frameworks and APIs while planning.
@@ -19,7 +19,7 @@ logic, algorithms, frameworks and APIs while planning.
 | Topic | Now | Later |
 | --- | --- | --- |
 | Method | CFOP: cross, F2L (41 standard cases), 2-look OLL, 1-look PLL | 1-look or 2-look OLL and PLL (v1.3), other methods (v4.0) |
-| Main feature | Live solve helper, guided help only | Nicer UI (v1.1) and more help modes (v1.4), algorithm trainer (v3.0) |
+| Main feature | Live solve helper, guided help only | More help modes (v1.4), algorithm trainer (v3.0) |
 | Algorithms | One standard algorithm per case, chosen with Charles | Alternates and your own (v1.3) |
 | Cube | GAN i Carry 4 over Bluetooth | Other smart cubes (v4.0) |
 | Platform | Chrome or Edge, run locally for as long as possible | Installable or online version |
@@ -47,6 +47,7 @@ All modes record the same data. Only guided help exists today; the rest comes in
 | v0.4 | F2L helper: 41 cases in any slot, with a suggested pair |
 | v0.5 | Shortest white cross |
 | v1.0 | The whole solve guided: help with stuck pieces, splits per F2L pair and OLL step, review of the cross and F2L, import |
+| v1.1 | A new look for every screen, dark or light: the current step in large type, the cube as you hold it, inspection warnings to read out of the corner of the eye, a button to start a step over, a check that you scrambled right, a page that reviews each step of a solve, and History rows that open |
 
 ## Next versions
 
@@ -56,32 +57,8 @@ Each version ends with something Charles tries on his cube, and with a
 ### v2.0 Full CFOP helper with a nice UI
 
 The goal is a smooth experience: everything the user needs is on screen when they need it, and the
-app understands how they solve. It is built as six smaller versions and a final check. Each one is
-designed in detail with Charles before it is coded.
-
-**v1.1 New look**
-
-- Every screen redesigned, as in the
-  [mock-ups](https://claude.ai/artifact/Gp7RjTWHHJEkCVdwyZhvCP) Charles agreed to. Dark by default,
-  light one click away.
-- During a solve only the current step is shown. The hold and the first U turn are hard to miss.
-- Algorithms and scrambles always stay on one line; they get smaller instead of wrapping.
-- The cube is drawn the way the user holds it, yellow up after the cross.
-- Inspection counts up to 17 s. The 8 s and 12 s warnings are big enough to read out of the corner
-  of the eye, and nothing is shown after a DNF.
-- Splits in two shades: one for the main steps, one for the pairs and OLL steps.
-- The time and the scramble fill the window, also when it is small.
-- A picture of the cube after the scramble (can be turned off), and "Scrambled correctly" when the
-  connected cube matches it. The live cube is under the time, not in the scramble card.
-- In the review a stuck pair looks like the other pairs: how to take the piece out, then the case
-  that follows.
-- History shows only the time, the stages and the date. An arrow at the end of a row opens its pairs, OLL
-  steps, cases, turns and scramble. In the solve review, "Extra info" shows every move you made.
-- On/off choices are buttons that light up when on, not small checkboxes.
-- A button to start the current step over from the cube as it is.
-- The "My cube is solved" button (today only on the debug page) on every page. During a solve it
-  also stops the timer, and the solve is marked "Resynced".
-- The helper is shown during inspection and a solve. A Practice button shows it without the timer.
+app understands how they solve. It is built as six smaller versions (v1.1 is done) and a final check.
+Each one is designed in detail with Charles before it is coded.
 
 **v1.2 Timer and mistakes**
 

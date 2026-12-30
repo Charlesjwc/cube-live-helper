@@ -202,6 +202,8 @@ export interface SolveEnds {
   stages: (number | null)[];
   /** Where 1, 2, 3 and 4 pairs were first home at the same time, with the cross done. */
   pairs: (number | null)[];
+  /** Where the four yellow edges were first turned right with F2L done. */
+  ollEdges: number | null;
   /** What countMoves gives for the whole solve: each turn's move number. */
   moveNumbers: number[];
 }
@@ -213,7 +215,8 @@ export function solveEnds(start: CubeState, turns: FaceTurn[], states: CubeState
   const pairs = [1, 2, 3, 4].map((n) =>
     firstDone(pairsDone(start) >= n, turns.length, (i) => home[i] >= n),
   );
-  return { stages: ends, pairs, moveNumbers };
+  const ollEdges = firstDone(ollEdgesDone(start), turns.length, (i) => ollEdgesDone(states[i]));
+  return { stages: ends, pairs, ollEdges, moveNumbers };
 }
 
 /** The parts of F2L (the pairs, in the order they go in) and of OLL. */
@@ -237,9 +240,8 @@ export function computeSubSplits(input: {
   times: number[];
 }): SubSplits {
   const { start, turns, states, times } = input;
-  const { stages, pairs, moveNumbers } = solveEnds(start, turns, states);
+  const { stages, pairs, ollEdges: edgesEnd, moveNumbers } = solveEnds(start, turns, states);
   const [crossEnd, f2lEnd, ollEnd] = stages;
-  const edgesEnd = firstDone(ollEdgesDone(start), turns.length, (i) => ollEdgesDone(states[i]));
 
   /** [this part's end, the end of the one before it] */
   const parts: Record<SubStage, [number | null, number | null]> = {

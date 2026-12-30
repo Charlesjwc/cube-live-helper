@@ -59,6 +59,8 @@ src/
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
     solveText.ts          Text, splits and moves worked out from a saved solve
     solveReview.ts        What the solve page shows for each step
+    extraInfo.ts          Its "Extra info": the numbers and every move of the solve
+    historyDetails.ts     What an opened row of the History page shows
     f2lText.ts            Words for F2L pairs and stuck pieces
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
             shows TopBar and the page (TimerPage, HistoryPage, SolvePage for

@@ -770,6 +770,8 @@ button.selected {
 .history-table-scroll {
   flex: 1;
   overflow: auto;
+  /* The page keeps the place itself when details open and close. */
+  overflow-anchor: none;
 }
 .history-solves {
   width: 100%;
@@ -805,8 +807,111 @@ button.selected {
 .history-solves .stage-cell {
   background: var(--stage);
 }
-.history-solves .part-cell {
-  background: var(--part);
+/* The arrow at the end of a row, and the section it opens. */
+.history-solves .arrow-cell {
+  width: 44px;
+  padding: 2px 4px;
+}
+.row-arrow {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+.row-arrow:hover,
+.row-arrow[aria-expanded='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.mean-row .row-arrow:hover,
+.mean-row .row-arrow[aria-expanded='true'] {
+  background: var(--surface);
+}
+.row-arrow svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.row-arrow[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.history-solves .details-row > td {
+  padding: 0 22px 14px;
+  text-align: left;
+  white-space: normal;
+}
+.details {
+  /* As wide as the table, never the other way around. */
+  contain: inline-size;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 28px;
+  padding: 14px 20px;
+  border-radius: 0 0 12px 12px;
+  background: var(--raised);
+  font-size: 16px;
+}
+@media (max-width: 1100px) {
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The rows of means stay in view, so their section scrolls by itself in a small window. */
+thead .details {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.details p {
+  margin: 0;
+}
+.details-name {
+  color: var(--muted);
+}
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.details .details-head {
+  margin-bottom: 5px;
+}
+.details-line {
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  gap: 8px;
+  line-height: 1.55;
+}
+.details-end {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.details-scramble {
+  flex: 1;
+  min-width: 0;
+}
+.details button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
 }
 .solve-tr {
   cursor: pointer;
@@ -1364,15 +1469,55 @@ button.selected {
 .review-parts th {
   text-align: left;
 }
-.all-turns summary {
-  cursor: pointer;
+.extra-button {
+  margin-left: 12px;
 }
-.all-turns p {
-  margin-top: 8px;
+.extra-info {
+  padding: 18px 24px;
+}
+.extra-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 36px;
+  color: var(--muted);
+}
+.extra-facts strong {
+  color: var(--text);
+}
+.extra-info h2 {
+  margin: 12px 0 6px;
+}
+.extra-line {
+  display: grid;
+  grid-template-columns: 200px 210px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+/* The steps are not known: one list over the full width. */
+.extra-line > :first-child:empty {
+  display: none;
+}
+.extra-line:has(> :first-child:empty) {
+  grid-template-columns: 100px minmax(0, 1fr);
+}
+.extra-about {
+  color: var(--muted);
+}
+.extra-moves {
   font-family: var(--alg-font);
+  font-size: 19px;
   font-weight: 500;
-  word-spacing: 0.2em;
-  overflow-wrap: anywhere;
+  word-spacing: 0.16em;
+}
+@media (max-width: 900px) {
+  .extra-line {
+    grid-template-columns: 1fr auto;
+  }
+  .extra-moves {
+    grid-column: 1 / -1;
+  }
 }
 /* A small laptop: less room around things, so the whole solve is in view. */
 @media (max-height: 839px) {

@@ -50,26 +50,13 @@ export interface WithSplits extends Timed {
   splits: Splits | null;
 }
 
-/** Mean time, stage times and moves over some solves; null where there is nothing to average. */
+/** Mean time and stage times over some solves; null where there is nothing to average. */
 export interface SplitMeans {
   time: number | null;
   cross: number | null;
   f2l: number | null;
   oll: number | null;
   pll: number | null;
-  moves: number | null;
-}
-
-/** The four stages' moves added up, only when all four splits exist; otherwise null. */
-export function totalMoves(splits: Splits | null): number | null {
-  if (!splits) return null;
-  let total = 0;
-  for (const stage of STAGES) {
-    const split = splits[stage];
-    if (!split) return null;
-    total += split.moves;
-  }
-  return total;
 }
 
 /** The solves the means are over: the newest `n` (or all), without DNFs. */
@@ -86,7 +73,7 @@ function mean(values: (number | null)[]): number | null {
 /**
  * Plain means (nothing dropped, unlike ao12) over the solves, newest first; with `n`, only the
  * newest `n`. DNF solves are left out of every column. Each stage's mean is over the solves that
- * reached it (a skip counts as 0); moves over the solves with all four splits.
+ * reached it (a skip counts as 0).
  */
 export function splitMeans(list: readonly WithSplits[], n?: number): SplitMeans {
   const solves = counted(list, n);
@@ -98,8 +85,16 @@ export function splitMeans(list: readonly WithSplits[], n?: number): SplitMeans 
     f2l: stageMean('f2l'),
     oll: stageMean('oll'),
     pll: stageMean('pll'),
-    moves: mean(solves.map((s) => totalMoves(s.splits))),
   };
+}
+
+/** The mean number of moves of each stage, over the same solves as its time in splitMeans. */
+export function moveMeans(list: readonly WithSplits[], n?: number): Record<Stage, number | null> {
+  const solves = counted(list, n);
+  const means = {} as Record<Stage, number | null>;
+  for (const stage of STAGES)
+    means[stage] = mean(solves.map((s) => s.splits?.[stage]?.moves ?? null));
+  return means;
 }
 
 export interface WithSubSplits extends WithSplits {

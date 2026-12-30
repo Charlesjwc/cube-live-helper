@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  helperSetting,
-  inspectionSetting,
-  scramblePictureSetting,
-  subSplitsSetting,
-  themeSetting,
-} from './settings';
+import { helperSetting, inspectionSetting, scramblePictureSetting, themeSetting } from './settings';
 
 describe('inspection setting', () => {
   beforeEach(() => {
@@ -89,38 +83,6 @@ describe('helper setting', () => {
     });
     expect(helperSetting.load()).toBe(true);
     expect(() => helperSetting.save(false)).not.toThrow();
-  });
-});
-
-describe('pairs and OLL steps setting', () => {
-  beforeEach(() => {
-    const store = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-    });
-  });
-
-  it('is off by default, and for a junk value', () => {
-    expect(subSplitsSetting.load()).toBe(false);
-    localStorage.setItem('cube-live-helper.subSplits', 'maybe');
-    expect(subSplitsSetting.load()).toBe(false);
-  });
-
-  it('loads on after saving on, and off after saving off', () => {
-    subSplitsSetting.save(true);
-    expect(subSplitsSetting.load()).toBe(true);
-    subSplitsSetting.save(false);
-    expect(subSplitsSetting.load()).toBe(false);
-  });
-
-  it('is off when storage cannot be read, and saving does not throw', () => {
-    const blocked = () => {
-      throw new Error('blocked');
-    };
-    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
-    expect(subSplitsSetting.load()).toBe(false);
-    expect(() => subSplitsSetting.save(true)).not.toThrow();
   });
 });
 

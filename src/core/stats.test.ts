@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, best, effectiveMs, splitMeans, subSplitMeans } from './stats';
+import { averageOf, best, effectiveMs, moveMeans, splitMeans, subSplitMeans } from './stats';
 import { NO_PENALTY } from './timer';
 
 const ok = (s: number) => ({ timeMs: s * 1000, penalty: NO_PENALTY });
@@ -61,7 +61,7 @@ describe('splitMeans', () => {
     ...extra,
   });
 
-  it('averages time, stage times and moves', () => {
+  it('averages time and stage times', () => {
     const solves = [
       withSplits(15, full),
       // Stage times 4, 10, 0 (skip), 6 s; 44 moves.
@@ -78,7 +78,6 @@ describe('splitMeans', () => {
       f2l: 9000,
       oll: 1500,
       pll: 4000,
-      moves: 42,
     });
   });
 
@@ -94,7 +93,6 @@ describe('splitMeans', () => {
       f2l: 8000,
       oll: 3000,
       pll: 2000,
-      moves: 40,
     });
   });
 
@@ -104,12 +102,11 @@ describe('splitMeans', () => {
     );
   });
 
-  it('leaves a stage never reached out of that column only, and moves out', () => {
+  it('leaves a stage never reached out of that column only', () => {
     const partial = { ...full, oll: null, pll: null };
     const m = splitMeans([withSplits(15, full), withSplits(20, partial as never)]);
     expect(m.cross).toBe(2000);
     expect(m.oll).toBe(3000);
-    expect(m.moves).toBe(40);
   });
 
   it('uses only the newest n', () => {
@@ -124,8 +121,31 @@ describe('splitMeans', () => {
       f2l: null,
       oll: null,
       pll: null,
-      moves: null,
     });
+  });
+});
+
+describe('moveMeans', () => {
+  const split = (moves: number) => ({ at: 1000, moves });
+  const solve = {
+    ...ok(15),
+    splits: { cross: split(8), f2l: split(20), oll: split(7), pll: split(5) },
+  };
+
+  it("averages each stage's moves over the solves that reached it, a skip as 0", () => {
+    const stopped = {
+      ...ok(9),
+      splits: { ...solve.splits, cross: split(4), oll: split(0), pll: null },
+    };
+    const dnf = {
+      ...solve,
+      splits: { ...solve.splits, cross: split(50) },
+      penalty: { plus2s: 0, dnf: true },
+    };
+    const list = [solve, stopped, dnf, { ...ok(9), splits: null }];
+    expect(moveMeans(list)).toEqual({ cross: 6, f2l: 20, oll: 3.5, pll: 5 });
+    expect(moveMeans(list, 1)).toEqual({ cross: 8, f2l: 20, oll: 7, pll: 5 });
+    expect(moveMeans([])).toEqual({ cross: null, f2l: null, oll: null, pll: null });
   });
 });
 

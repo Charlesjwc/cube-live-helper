@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { algorithmFor } from '../core/algorithms';
 import { bestCross } from '../core/cross';
-import { SOLVED, applyTurn, parseFaceTurn, type FaceTurn } from '../core/cube';
+import { SOLVED, parseFaceTurn, type FaceTurn } from '../core/cube';
 import { recognizePairs, takeOutFor } from '../core/f2l';
 import {
   D,
@@ -13,12 +13,10 @@ import {
 } from '../core/f2l.fixture';
 import { CROSS, F2L, OLL, PLL } from '../core/knownSolve.fixture';
 import { LL_FRAMES, invertTurns, withUFirst } from '../core/moves';
-import { NO_PENALTY } from '../core/timer';
 import { groupMoves } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { makeSolve } from '../data/testSolve.fixture';
 import { firstOpen, missingText, reviewSteps, yourLookMoves, type ReviewStep } from './solveReview';
-import { SolveRecorder } from './solveRecorder';
+import { record } from './recordSolve.fixture';
 
 /** Green in front, yellow up. */
 const GREEN = LL_FRAMES[0];
@@ -27,33 +25,6 @@ const model = (alg: string) => alg.split(' ').map((turn) => parseFaceTurn(turn)!
 const yours = (alg: string) => turnsOf(alg, GREEN);
 const lastLayer = (step: Parameters<typeof algorithmFor>[0], name: string) =>
   yours(algorithmFor(step, name).alg);
-
-/**
- * The saved solve of these turns, one every 100 ms, recorded as the app does it. `from` is the
- * cube at the start; without it, the turns solve the cube.
- */
-function record(turns: FaceTurn[], from = applyTurns(SOLVED, invertTurns(turns))): SavedSolve {
-  const recorder = new SolveRecorder();
-  recorder.start(0, true, from);
-  let state = from;
-  turns.forEach((turn, i) => {
-    state = applyTurn(state, turn);
-    recorder.turn({ turn, hostTime: (i + 1) * 100, cubeTime: null, state });
-  });
-  const timeMs = turns.length * 100;
-  const fields = recorder.finish(
-    {
-      startedAt: 0,
-      endedAt: timeMs,
-      timeMs,
-      inspectionMs: null,
-      penalty: NO_PENALTY,
-      stoppedBy: 'space',
-    },
-    state,
-  )!;
-  return makeSolve(0, fields);
-}
 
 /** The last layer with one try at each step: the turns before it are the known cross and pair. */
 const START = [...model(CROSS), ...model(F2L)];
@@ -228,7 +199,7 @@ describe('the last layer', () => {
   it('writes a followed look as the algorithm, after your own first U turn', () => {
     const solve = record([...D(3), ...lastLayer('pll', 'Ua')]);
     expect(solve.lastLayer).toMatchObject([{ name: 'Ua', followed: true, wrongTurns: 0 }]);
-    expect(look(solve)).toEqual({
+    expect(look(solve)).toMatchObject({
       moves: ["U'", 'M2', 'U', 'M', 'U2', "M'", 'U', 'M2'],
       asStandard: true,
     });
@@ -270,7 +241,7 @@ describe('the last layer', () => {
     const [first, ...rest] = lastLayer('oll-corners', 'Sune');
     const wrong = yours("F F'");
     const solve = record([first, ...wrong, ...rest, ...T_PERM]);
-    expect(look(solve)).toEqual({
+    expect(look(solve)).toMatchObject({
       moves: ['R', "(F F')", 'U', "R'", 'U', 'R', 'U2', "R'"],
       asStandard: false,
     });

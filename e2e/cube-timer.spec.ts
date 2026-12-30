@@ -141,7 +141,7 @@ for (const kind of ['by hand', 'by itself']) {
   });
 }
 
-test('the pairs and OLL steps have splits, and columns when turned on', async ({ page }) => {
+test('the pairs and OLL steps have splits, also in History', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?demo');
@@ -172,38 +172,30 @@ test('the pairs and OLL steps have splits, and columns when turned on', async ({
   ]);
   const partTimes = (await parts.allInnerTexts()).map((part) => part.split(/\s+/)[1]);
 
-  // The History page: the columns are there only when the button is on, and it is remembered.
-  const table = page.locator('.history-table');
-  const headers = table.locator('thead > tr:first-child > th');
-  const button = page.getByRole('button', { name: 'Pairs and OLL steps' });
-  const plain = ['#', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Moves', 'Date'];
-  const full = [
-    ...plain.slice(0, 4),
-    ...['P1', 'P2', 'P3', 'P4', 'OLL', 'Edges', 'Corners'],
-    ...plain.slice(5),
-  ];
-  const help = table.locator('.mean-row .help').first();
+  // In the History page they are in the section that a row opens.
   await page.getByRole('link', { name: 'History' }).click();
-  await expect(headers).toHaveText(plain);
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(headers).toHaveText(full);
-  await expect(help).toHaveAttribute('title', /Pairs and OLL steps leave out resynced solves\.$/);
-  const cells = table.locator('.solve-tr').first().locator('td');
-  await expect(cells).toHaveCount(14);
-  const cellTexts = await cells.allInnerTexts();
-  expect([...cellTexts.slice(4, 8), ...cellTexts.slice(9, 11)]).toEqual(partTimes);
+  const table = page.locator('.history-table');
+  await expect(table.locator('thead > tr:first-child > th')).toHaveText([
+    ...['Solve', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Date'],
+  ]);
+  const lines = table.locator('.details-line');
+  await page.getByRole('button', { name: 'Details of solve 1' }).click();
+  await expect(lines).toHaveText([
+    /^Shortest\d turns?$/,
+    ...Array(3).fill(/^Pair \dSkipped$/),
+    `Pair 4Case 1${partTimes[3]}`,
+    'EdgesSkipped',
+    `CornersSune${partTimes[5]}`,
+    'CaseT',
+  ]);
   // One solve, so its mean is its own time (a skip is 0).
-  await expect(table.locator('.mean-row').first().locator('td').nth(6)).toHaveText(partTimes[3]);
-  await expect(table.locator('.mean-row').first().locator('td').nth(3)).toHaveText('0.00');
-
-  // Reloading stays on the History page.
-  await page.reload();
-  await expect(headers).toHaveText(full);
-  await button.click();
-  await expect(headers).toHaveText(plain);
-  await expect(help).toHaveAttribute('title', /all four splits\.$/);
+  await page.getByRole('button', { name: 'Details of mean of all' }).click();
+  await expect(lines).toHaveText([
+    ...[1, 2, 3].map((n) => `Pair ${n}0.00`),
+    `Pair 4${partTimes[3]}`,
+    'Edges0.00',
+    `Corners${partTimes[5]}`,
+  ]);
 
   expect(errors).toEqual([]);
 });

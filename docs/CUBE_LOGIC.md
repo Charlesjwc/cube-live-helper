@@ -149,7 +149,7 @@ move, and turns made and undone **do** count. A move never joins across two of t
 can join across two F2L pairs or the two OLL steps, and then counts for the earlier one.
 
 **Small splits** (Pair 1 to 4, OLL Edges and Corners) add up to F2L and OLL. They are worked out
-from the saved turns, never saved. A resynced solve shows dashes, because its turns are incomplete.
+from the saved turns, never saved. A resynced solve has none, because its turns are incomplete.
 
 **Averages.** ao5 and ao12 drop the best and worst; more than one DNF makes the average DNF. The
 means of the splits leave out DNF solves, count only solves that reached the stage, and count a
