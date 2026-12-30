@@ -89,6 +89,7 @@ designed in detail with Charles before it is coded.
   starts inspection and the second one arms the timer.
 - Turning during inspection is a DNF (WCA rule A3c1). The penalty can still be changed afterwards.
 - Settings, both off by default: hide the running time, and beep at 8 s and 12 s.
+- A setting that turns the moves of the scramble green as you make them, so you don't lose your place.
 - A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
   (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
   stage had to be redone.
@@ -137,6 +138,7 @@ designed in detail with Charles before it is coded.
 **Final check**
 
 - More design touches, chosen with Charles once every screen works.
+- Organize the Settings page, once most settings exist.
 - Try it on a Mac, in windows of all sizes, and on phones. An Android phone can use everything in
   Chrome. An iPhone has no Web Bluetooth, so there it is only a timer without the cube. A phone
   opens the app from this computer over a USB cable, or online if it is online by then.
