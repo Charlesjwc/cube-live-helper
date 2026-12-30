@@ -158,7 +158,7 @@ function StatsPanel() {
   const rows: [string, string | number][] = [
     ['Turns', stats.moves],
     ['Recovered turns', stats.recoveredMoves],
-    ['Move counter gaps', stats.counterGaps],
+    ['Turn counter gaps', stats.counterGaps],
     ['Checks passed', stats.checksPassed],
     ['Checks failed', stats.checksFailed],
     ['Disconnects', stats.disconnects],
@@ -227,7 +227,7 @@ function report(s: AppState): string {
     `Cube: ${s.deviceName || 'unknown'}`,
     `Turns: ${st.moves}`,
     `Recovered turns: ${st.recoveredMoves}`,
-    `Move counter gaps: ${st.counterGaps}`,
+    `Turn counter gaps: ${st.counterGaps}`,
     `Checks passed / failed: ${st.checksPassed} / ${st.checksFailed}`,
     `Disconnects: ${st.disconnects}, auto reconnects: ${st.autoReconnects}`,
     `After reconnect, matched / differed: ${st.reconnectMatched} / ${st.reconnectDiffered}`,

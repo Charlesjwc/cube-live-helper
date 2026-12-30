@@ -68,17 +68,17 @@ describe('the steps of a whole solve', () => {
       'Right',
       'Right',
     ]);
-    expect(lineTexts(steps[0])).toEqual(['Shortest, 1 move: F2', 'Yours, 1 move: F2']);
+    expect(lineTexts(steps[0])).toEqual(['Shortest, 1 turn: F2', 'Yours, 1 turn: F2']);
     expect(steps[5].about).toBe('Case 1, basic insert');
-    expect(lineTexts(steps[5])).toEqual(["Standard, 3 moves: R U R'", "Yours, 3 moves: R U R'"]);
+    expect(lineTexts(steps[5])).toEqual(["Standard, 3 turns: R U R'", "Yours, 3 turns: R U R'"]);
     expect(steps[7].picture).toBeUndefined();
     expect(steps[8].about).toBe('Sune');
     expect(steps[1].parts).toHaveLength(4);
     expect(steps[6]).toMatchObject({
-      about: '0.70, 7 moves',
+      about: '0.70, 7 turns',
       parts: [
-        { name: 'Edges', time: 'skip', moves: '0 moves' },
-        { name: 'Corners', time: '0.70', moves: '7 moves' },
+        { name: 'Edges', time: 'skip', moves: '0 turns' },
+        { name: 'Corners', time: '0.70', moves: '7 turns' },
       ],
     });
   });
@@ -90,7 +90,7 @@ describe('the cross', () => {
       record([...model('R B'), ...model("B' R'"), ...START, ...SUNE, ...T_PERM]),
     );
     const cross = steps[0];
-    expect(cross.marks).toEqual([{ text: expect.stringMatching(/^\d extra moves$/), wrong: true }]);
+    expect(cross.marks).toEqual([{ text: expect.stringMatching(/^\d extra turns$/), wrong: true }]);
     expect(cross.verdict).toBe(cross.marks[0].text);
     expect(firstOpen(steps)).toBe(0);
   });
@@ -125,8 +125,8 @@ describe('the pairs', () => {
     // One turn made and undone is one move more: your first turn and it are the same face.
     const u: FaceTurn = { face: 'U', amount: 1 };
     const step = pairOf(start, [u, ...invertTurns([u]), ...standard]);
-    expect(step.marks).toEqual([{ text: '1 extra move', wrong: true }]);
-    expect(step.verdict).toBe('Your way takes 1 extra move');
+    expect(step.marks).toEqual([{ text: '1 extra turn', wrong: true }]);
+    expect(step.verdict).toBe('Your way takes 1 extra turn');
     expect(pairOf(start, longer).verdict).toBe('Same as the standard');
   });
 
@@ -140,7 +140,7 @@ describe('the pairs', () => {
     const p = recognizePairs(nine)![0];
     if (p.kind !== 'case') throw new Error('not a case');
     const step = pairOf(nine, [...D(p.pre), ...turnsOf(p.alg, p.frame)].slice(2));
-    expect(step.lines.map((l) => l.label)).toEqual(['Standard, 8 moves', 'Yours, 7 moves']);
+    expect(step.lines.map((l) => l.label)).toEqual(['Standard, 8 turns', 'Yours, 7 turns']);
     expect(step.verdict).toBe('Same as the standard');
     expect(step.marks).toEqual([]);
   });
@@ -166,10 +166,10 @@ describe('the pairs', () => {
       const labels = step.lines.map((l) => l.label);
       pieces.forEach((piece, n) => {
         expect(labels[n]).toMatch(
-          new RegExp(`^Standard: take ${piece} out, [34] moves, (red|green|blue|orange) in front$`),
+          new RegExp(`^Standard: take ${piece} out, [34] turns, (red|green|blue|orange) in front$`),
         );
       });
-      expect(labels.at(-2)).toMatch(/^Standard: then case \d+, \d+ moves, \w+ in front$/);
+      expect(labels.at(-2)).toMatch(/^Standard: then case \d+, \d+ turns, \w+ in front$/);
       expect(labels.at(-1)).toMatch(/^Yours, .* in front$/);
       expect(step.picture!.frame).toBe(out.inserts[0].frame);
       expect(step.picture!.state).toEqual(from);
@@ -205,8 +205,8 @@ describe('the last layer', () => {
     });
     const [pll] = reviewSteps(solve).slice(-1);
     expect(lineTexts(pll)).toEqual([
-      "Standard, 8 moves: U' M2 U M U2 M' U M2",
-      "Yours, 8 moves: U' M2 U M U2 M' U M2",
+      "Standard, 8 turns: U' M2 U M U2 M' U M2",
+      "Yours, 8 turns: U' M2 U M U2 M' U M2",
     ]);
     expect(pll).toMatchObject({ verdict: 'Right', about: 'Ua' });
     expect(pll.note).toBeUndefined();
@@ -270,7 +270,7 @@ describe('the last layer', () => {
     expect(first.endTurn).toBe(6);
     const steps = reviewSteps(solve);
     expect(byName(steps, 'Corners')).toMatchObject({ verdict: 'Your own way', marks: [] });
-    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 7 moves');
+    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 7 turns');
   });
 
   it('counts the wrong turns before you went your own way, and marks them', () => {
@@ -306,7 +306,7 @@ describe('the last layer', () => {
     const start = applyTurns(SOLVED, invertTurns([...SUNE, ...T_PERM]));
     const steps = reviewSteps(record(SUNE.slice(0, 3), start));
     expect(wrongMarks(steps)).toEqual(['Corners: Not finished']);
-    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 3 moves');
+    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 3 turns');
     expect(byName(steps, 'PLL')).toMatchObject({ time: '—', verdict: 'Not reached' });
   });
 

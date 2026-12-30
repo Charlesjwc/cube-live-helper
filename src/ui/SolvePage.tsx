@@ -106,7 +106,7 @@ function ExtraInfo({ solve }: { solve: SavedSolve }) {
           ))}
         </p>
       )}
-      {lines.length > 0 && <h2>All moves</h2>}
+      {lines.length > 0 && <h2>All turns</h2>}
       {note && <p>{note}</p>}
       {lines.map(({ name, about, moves }, i) => (
         <div key={i} className="extra-line">

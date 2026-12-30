@@ -48,7 +48,7 @@ describe('the details of a solve', () => {
     const wrong = [SUNE[0], ...turnsOf("F F'", LL_FRAMES[0]), ...SUNE.slice(1)];
     const slip = [...model('U'), ...model("U'")];
     const marked = record([...CROSS_TURNS, ...slip, ...PAIR, ...wrong, ...T_PERM]);
-    expect(stage(marked, 1).at(-1)).toBe('Pair 4 | *Case 1*, *1 extra move* | 0.50');
+    expect(stage(marked, 1).at(-1)).toBe('Pair 4 | *Case 1*, *1 extra turn* | 0.50');
     expect(stage(marked, 2).at(-1)).toBe('Corners | *Sune*, *1 wrong turn* | 0.90');
   });
 
@@ -97,7 +97,7 @@ describe('the details of a solve', () => {
       const pairs = stage(record(turns, from), 1);
       if (!pairs.some((row) => row.includes('Stuck'))) continue;
       expect(pairs.find((row) => row.includes('Stuck'))).toMatch(
-        /^Pair \d \| Stuck(, \*\d extra moves?\*)? \| \d\.\d\d$/,
+        /^Pair \d \| Stuck(, \*\d extra turns?\*)? \| \d\.\d\d$/,
       );
       return;
     }

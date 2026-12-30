@@ -3,7 +3,7 @@ import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
 import { NOT_FINISHED, PART_NAMES, reviewSteps, type ReviewStep } from './solveReview';
-import { STAGE_NAMES, SUB_STAGES_OF, crossReviewOf, plural, subSplitsOf } from './solveText';
+import { STAGE_NAMES, SUB_STAGES_OF, crossReviewOf, subSplitsOf, turnsText } from './solveText';
 
 /** What a row of the History page shows when you open it: a block for each main step. */
 
@@ -20,8 +20,6 @@ export interface DetailRow {
   words: { text: string; wrong: boolean }[];
   time: string;
 }
-
-const turnsText = (n: number) => plural(n, 'turn');
 
 /** The blocks of a solve; none when it was timed without a cube. */
 export function solveDetails(solve: SavedSolve): DetailBlock[] {

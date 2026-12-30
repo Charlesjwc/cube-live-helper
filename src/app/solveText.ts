@@ -67,7 +67,7 @@ export function solveText(solve: SavedSolve, number: number): string {
         continue;
       }
       const ownText = ownTimeText(stageTime(splits, stage), split);
-      const moves = movesText(split.moves);
+      const moves = turnsText(split.moves);
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
     const cross = crossReviewOf(solve);
@@ -239,13 +239,13 @@ export function standardText(status: CaseStatus): string {
   return withUFirst(status.pre, status.alg).replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
 }
 
-/** "1 move", "8 moves" */
+/** "1 turn", "8 turns": counted in moves (docs/CUBE_LOGIC.md section 7), but the app calls them turns */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const movesText = (n: number) => plural(n, 'move');
+export const turnsText = (n: number) => plural(n, 'turn');
 
-/** "Cross: 8 moves (shortest 6)", or "Cross: 6 moves (shortest)" when they are equal. */
+/** "Cross: 8 turns (shortest 6)", or "Cross: 6 turns (shortest)" when they are equal. */
 export function crossLine(yours: number, shortest: number): string {
-  return `Cross: ${movesText(yours)} (${yours === shortest ? 'shortest' : `shortest ${shortest}`})`;
+  return `Cross: ${turnsText(yours)} (${yours === shortest ? 'shortest' : `shortest ${shortest}`})`;
 }
 
 /** True when the pair took no turns of its own: a "skip" in the splits table. */
@@ -256,15 +256,15 @@ export const inWithCross = (reviews: PairReview[], index: number): boolean =>
   reviews.slice(0, index + 1).every(tookNoTurns);
 
 /**
- * "F2L: green-red 17 (standard), green-orange 5 (own way, 14 moves, standard 7), blue-red stuck
- * (9 moves)"
+ * "F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns, standard 7), blue-red stuck
+ * (9 turns)"
  */
 export function f2lLine(solve: SavedSolve, reviews: PairReview[]): string {
   const parts = reviews.map((r, i) => {
     const name = PAIR_NAMES[r.pair];
     if (inWithCross(reviews, i)) return `${name} already in`;
     if (tookNoTurns(r)) return `${name} together with the pair before`;
-    const yours = movesText(yourPairMoves(solve, r).length);
+    const yours = turnsText(yourPairMoves(solve, r).length);
     if (r.status.kind === 'solved') return `${name} went in earlier (${yours})`;
     if (r.status.kind === 'stuck') return `${name} stuck (${yours})`;
     const how = r.standard ? 'standard' : `own way, ${yours}, standard ${r.standardMoves}`;

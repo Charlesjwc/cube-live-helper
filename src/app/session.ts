@@ -233,7 +233,7 @@ class CubeSession {
         ? Math.round(e.hostTime - this.lastHostTime)
         : null;
     if (e.hostTime !== null) this.lastHostTime = e.hostTime;
-    if (gap > 0) this.log(`Move counter skipped ${gap} before turn ${stats.moves + 1}`);
+    if (gap > 0) this.log(`Turn counter skipped ${gap} before turn ${stats.moves + 1}`);
 
     const record = {
       n: stats.moves + 1,

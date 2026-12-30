@@ -40,10 +40,10 @@ function expectWhole(solve: SavedSolve, start: CubeState, turns: FaceTurn[]) {
       .replace(/\([^)]*\)/g, 'one')
       .split(' ')
       .filter((move) => !/^[xyz]/.test(move)).length;
-    expect(about).toMatch(new RegExp(`^${count} moves?, `));
+    expect(about).toMatch(new RegExp(`^${count} turns?, `));
     total += count;
   }
-  expect(fact(solve, 'Moves')).toBe(String(total));
+  expect(fact(solve, 'Turns')).toBe(String(total));
   expect(applyTurns(start, turnsOfLines(solve))).toEqual(applyTurns(start, turns));
 }
 
@@ -53,10 +53,10 @@ describe('all moves of a solve', () => {
 
   it('has a line for each step with moves, in the hold of the step', () => {
     expect(lineTexts(solve)).toEqual([
-      'Cross | 1 move, green in front | F2',
-      "Pair 4, green-orange | 3 moves, green in front | R U R'",
-      expect.stringMatching(/^OLL corners \| 7 moves, \w+ in front \| R U R' U R U2 R'$/),
-      expect.stringMatching(/^PLL \| 14 moves, \w+ in front \| R U R' U' R' F R2 /),
+      'Cross | 1 turn, green in front | F2',
+      "Pair 4, green-orange | 3 turns, green in front | R U R'",
+      expect.stringMatching(/^OLL corners \| 7 turns, \w+ in front \| R U R' U R U2 R'$/),
+      expect.stringMatching(/^PLL \| 14 turns, \w+ in front \| R U R' U' R' F R2 /),
     ]);
     expectWhole(solve, applyTurns(SOLVED, invertTurns(turns)), turns);
   });
@@ -64,13 +64,13 @@ describe('all moves of a solve', () => {
   it('gives the inspection, the moves and the moves per second', () => {
     expect(extraInfo({ ...solve, inspection: true, inspectionMs: 9210 }).facts).toEqual([
       { name: 'Inspection', value: '9.21 s' },
-      { name: 'Moves', value: '25' },
+      { name: 'Turns', value: '25' },
       // 25 turns, one every 0.1 s; a penalty doesn't count.
-      { name: 'Moves per second', value: '10.0' },
+      { name: 'Turns per second', value: '10.0' },
     ]);
     expect(fact(solve, 'Inspection')).toBe('off');
     const plus2 = { ...solve, penalty: { plus2s: 1, dnf: false } };
-    expect(fact(plus2, 'Moves per second')).toBe('10.0');
+    expect(fact(plus2, 'Turns per second')).toBe('10.0');
   });
 
   it('has every try at a step', () => {
@@ -85,14 +85,14 @@ describe('all moves of a solve', () => {
 
   it('counts U turns that cancel out before a case', () => {
     const solve = record([...CROSS_TURNS, ...PAIR, ...SUNE, ...D(1), ...D(3), ...T_PERM]);
-    expect(lineTexts(solve).at(-1)).toMatch(/^PLL \| 15 moves, \w+ in front \| \(U U'\) R U R' /);
-    expect(fact(solve, 'Moves')).toBe('26');
+    expect(lineTexts(solve).at(-1)).toMatch(/^PLL \| 15 turns, \w+ in front \| \(U U'\) R U R' /);
+    expect(fact(solve, 'Turns')).toBe('26');
   });
 
   it('has the turns that belong to no case', () => {
     const last = (end: FaceTurn[]) => lineTexts(record([...CROSS_TURNS, ...PAIR, ...end])).at(-1);
-    expect(last([...SUNE, ...D(3)])).toMatch(/^PLL \| 1 move, \w+ in front \| U'$/);
-    expect(last([...SUNE, ...T_PERM, ...D(1)])).toMatch(/^PLL, last turn \| 1 move, .* \| U$/);
+    expect(last([...SUNE, ...D(3)])).toMatch(/^PLL \| 1 turn, \w+ in front \| U'$/);
+    expect(last([...SUNE, ...T_PERM, ...D(1)])).toMatch(/^PLL, last turn \| 1 turn, .* \| U$/);
     const { lastLayer: _, ...old } = record(turns);
     expect(names({ ...old, format: 1 }).slice(-2)).toEqual(['OLL corners', 'PLL']);
     const start = applyTurns(SOLVED, model("F R U' B L2 D F' R2 U L' B2"));
@@ -145,8 +145,8 @@ describe('solves with something missing', () => {
   it('a resynced one has one list as the cube reported it', () => {
     const info = extraInfo({ ...solve, resynced: true });
     expect(info.note).toBe('Written with white on top, green in front');
-    expect(info.lines).toEqual([{ name: '', about: '4 moves', moves: ['F2', 'L2', "D'", 'R'] }]);
-    expect(info.facts[1]).toEqual({ name: 'Moves', value: '4' });
+    expect(info.lines).toEqual([{ name: '', about: '4 turns', moves: ['F2', 'L2', "D'", 'R'] }]);
+    expect(info.facts[1]).toEqual({ name: 'Turns', value: '4' });
     expect(extraInfo({ ...solve, splits: null }).lines).toHaveLength(1);
   });
 

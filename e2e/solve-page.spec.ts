@@ -61,8 +61,8 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await row(page, 'Cross').click();
   await expect(chosen).toHaveText(/^Cross/);
   await expect(step(page).locator('.review-line > p:first-child')).toHaveText([
-    'Shortest, 1 move',
-    'Yours, 1 move',
+    'Shortest, 1 turn',
+    'Yours, 1 turn',
   ]);
   await expect(step(page).locator('.review-verdict')).toHaveText('As short as possible');
   await expect(step(page).getByRole('img')).toBeVisible();
@@ -73,8 +73,8 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await expect(step(page)).toContainText('Already in when the cross was done');
   await row(page, 'Pair 4').click();
   await expect(step(page).locator('.review-line')).toHaveText([
-    /^Standard, 3 moves\s*R U R'$/,
-    /^Yours, 3 moves\s*R U R'$/,
+    /^Standard, 3 turns\s*R U R'$/,
+    /^Yours, 3 turns\s*R U R'$/,
   ]);
   await row(page, 'Edges').click();
   await expect(step(page).locator('.review-verdict')).toHaveText('Skipped');
@@ -100,7 +100,7 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect(extra.locator('.extra-facts')).toHaveText(
-    /^Inspection off\s*Moves 26\s*Moves per second \d+\.\d$/,
+    /^Inspection off\s*Turns 26\s*Turns per second \d+\.\d$/,
   );
   await expect(extra.locator('.extra-line > :first-child')).toHaveText([
     'Cross',
@@ -109,7 +109,7 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
     'PLL',
   ]);
   await expect(extra.locator('.extra-line').nth(1)).toContainText(
-    /3 moves, green in front\s*R U R'/,
+    /3 turns, green in front\s*R U R'/,
   );
   for (const width of [1440, 1024, 760]) {
     await page.setViewportSize({ width, height: 755 });

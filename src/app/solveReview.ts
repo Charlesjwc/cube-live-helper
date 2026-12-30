@@ -25,7 +25,7 @@ import {
   inWithCross,
   lookResult,
   moveText,
-  movesText,
+  turnsText,
   ownTimeText,
   plural,
   savedStartAndTurns,
@@ -70,7 +70,7 @@ export interface ReviewStep {
   main: boolean;
   /** Its own time; empty when it has none. */
   time: string;
-  /** Short words in the list, such as "4 extra moves"; `wrong` ones are marked. */
+  /** Short words in the list, such as "4 extra turns"; `wrong` ones are marked. */
   marks: { text: string; wrong: boolean }[];
   /** Above the algorithms: the step, and its case. */
   title: string;
@@ -92,7 +92,7 @@ export const inFront = (frame: Frame) => `${COLOR_NAMES[frame.F]} in front`;
 export function missingText(solve: SavedSolve): string | null {
   if (!solve.splits) return 'No cube: total time only';
   if (solve.resynced) {
-    return 'Resynced: splits may be off. A turn was missed, so the pairs and your moves are not shown.';
+    return 'Resynced: splits may be off. A turn was missed, so the pairs and your turns are not shown.';
   }
   if (!savedStartAndTurns(solve)) return 'The turns of this solve were not saved.';
   return null;
@@ -158,13 +158,13 @@ function stageStep(solve: SavedSolve, stage: 'f2l' | 'oll', parts: ReviewStep[])
   const sub = subSplitsOf(solve);
   return {
     ...step,
-    about: `${step.time}, ${movesText(split.moves)}`,
+    about: `${step.time}, ${turnsText(split.moves)}`,
     parts: SUB_STAGES_OF[stage].flatMap((part) => {
       const partSplit = sub?.[part];
       if (!partSplit) return [];
       const name = PART_NAMES[part];
       const time = ownTimeText(subStageTime(solve.splits!, sub, part), partSplit);
-      return [{ name, time, moves: movesText(partSplit.moves) }];
+      return [{ name, time, moves: turnsText(partSplit.moves) }];
     }),
   };
 }
@@ -194,17 +194,17 @@ function crossStep(solve: SavedSolve): ReviewStep {
     picture: { state: saved.start, frame: CROSS_HOLD },
     lines: [
       {
-        label: `Shortest, ${movesText(review.shortest.length)}`,
+        label: `Shortest, ${turnsText(review.shortest.length)}`,
         moves: crossText(review.shortest).split(' '),
       },
-      { label: `Yours, ${movesText(yours.length)}`, moves: yours },
+      { label: `Yours, ${turnsText(yours.length)}`, moves: yours },
     ],
-    verdict: extra > 0 ? plural(extra, 'extra move') : 'As short as possible',
+    verdict: extra > 0 ? plural(extra, 'extra turn') : 'As short as possible',
   };
 }
 
 const extraMark = (extra: number) =>
-  extra > 0 ? [{ text: plural(extra, 'extra move'), wrong: true }] : [];
+  extra > 0 ? [{ text: plural(extra, 'extra turn'), wrong: true }] : [];
 
 // ---- the pairs -------------------------------------------------------------------------------
 
@@ -269,8 +269,8 @@ function pairDetails(
   const moves = yourPairMoves(solve, review);
   // A joined move is not in the splits' count, but it counts when comparing with the standard.
   const count = joined
-    ? `${movesText(moves.length - 1)}, plus 1 joined to the pair before`
-    : movesText(moves.length);
+    ? `${turnsText(moves.length - 1)}, plus 1 joined to the pair before`
+    : turnsText(moves.length);
   const yours = { label: `Yours, ${count}`, moves };
   if (status.kind === 'solved') return { lines: [yours], verdict: 'Went in earlier' };
 
@@ -282,7 +282,7 @@ function pairDetails(
       ? {
           label:
             `A shorter pair to insert: ${PAIR_NAMES[shorter.status.pair]}, ` +
-            `case ${shorter.status.f2lCase.number}, ${movesText(shorter.moves)}, ` +
+            `case ${shorter.status.f2lCase.number}, ${turnsText(shorter.moves)}, ` +
             inFront(shorter.status.frame),
           moves: standardText(shorter.status).split(' '),
         }
@@ -291,7 +291,7 @@ function pairDetails(
   };
   if (status.kind === 'case') {
     const standard = {
-      label: `Standard, ${movesText(standardMoves!)}`,
+      label: `Standard, ${turnsText(standardMoves!)}`,
       moves: standardText(status).split(' '),
     };
     return {
@@ -312,11 +312,11 @@ function pairDetails(
     picture: { ...picture, frame: inserts[0].frame },
     lines: [
       ...inserts.map((insert, i) => ({
-        label: `Standard: take ${pieces[i]} out, ${movesText(insert.moves)}, ${inFront(insert.frame)}`,
+        label: `Standard: take ${pieces[i]} out, ${turnsText(insert.moves)}, ${inFront(insert.frame)}`,
         moves: withUFirst(insert.pre, insert.alg).split(' '),
       })),
       {
-        label: `Standard: then case ${then.f2lCase.number}, ${movesText(then.turns)}, ${inFront(then.frame)}`,
+        label: `Standard: then case ${then.f2lCase.number}, ${turnsText(then.turns)}, ${inFront(then.frame)}`,
         moves: standardText(then).split(' '),
       },
       { ...yours, label: `${yours.label}, ${inFront(pairFrame(review.pair))}` },
@@ -325,7 +325,7 @@ function pairDetails(
 }
 
 function pairVerdict(extra: number, standard: boolean): string {
-  if (extra > 0) return `Your way takes ${plural(extra, 'extra move')}`;
+  if (extra > 0) return `Your way takes ${plural(extra, 'extra turn')}`;
   // Done as the standard can be one move lower, when a U turn and the d after it cancel out.
   if (standard) return 'Same as the standard';
   return extra === 0 ? 'As short as the standard' : 'Shorter than the standard';
@@ -458,11 +458,11 @@ function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep 
   const { state, frame, pre } = lookStart(solve, look, algorithm);
   const standard = withUFirst(pre, algorithm.alg).split(' ');
   step.picture = { state, frame };
-  step.lines = [{ label: `Standard, ${movesText(algMoves(standard))}`, moves: standard }];
+  step.lines = [{ label: `Standard, ${turnsText(algMoves(standard))}`, moves: standard }];
   const yours = yourLookMoves(solve, look);
   if (yours) {
     step.lines.push({
-      label: `Yours, ${movesText(yours.count)}`,
+      label: `Yours, ${turnsText(yours.count)}`,
       moves: yours.moves,
     });
     if (!yours.asStandard) {

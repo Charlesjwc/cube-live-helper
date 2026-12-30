@@ -21,7 +21,7 @@ splits.
   [For developers](#for-developers) for how to start the app.
 - **Google Chrome or Microsoft Edge.** Other browsers, phones and tablets can't connect to the
   cube.
-- To know how to read moves such as `R U R'`, and the CFOP steps (cross, F2L, OLL, PLL).
+- To know how to read turns such as `R U R'`, and the CFOP steps (cross, F2L, OLL, PLL).
 
 ## Install
 
@@ -161,11 +161,11 @@ again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
 
 Press **Review** after a solve, or click any solve in the history.
 
-![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own moves](docs/images/solve-page.png)
+![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own turns](docs/images/solve-page.png)
 
 On the left are the steps with their times. A step with something to improve is marked, and the
 first of those is open when the page opens. Click another one to see it. On the right are the cube
-as you held it, the algorithm the app shows, your own moves, and a line that compares them:
+as you held it, the algorithm the app shows, your own turns, and a line that compares them:
 
 - **Cross:** your cross next to the shortest one.
 - **F2L pairs:** in the order they went in. It also says when another pair was shorter to insert. For a
@@ -173,8 +173,8 @@ as you held it, the algorithm the app shows, your own moves, and a line that com
 - **OLL and PLL:** your wrong turns. **Your own way** means that you solved the case with another
   algorithm than the app shows, which is not a mistake.
 
-**Extra info** at the top shows the inspection time, how many moves you made and how many per second,
-and every move of the solve, step by step. Each step is written the way you held the cube for it. Press
+**Extra info** at the top shows the inspection time, how many turns you made and how many per second,
+and every turn of the solve, step by step. Each step is written the way you held the cube for it. Press
 it again to close it. Esc goes back to the history.
 
 ## Get a new version

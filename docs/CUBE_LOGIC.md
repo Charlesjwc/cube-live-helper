@@ -146,7 +146,8 @@ library's version because it breaks on turns with no computer time.
 
 **Counting moves.** One rule everywhere (`countMoves`): turns of the same face in a row are one
 move, and turns made and undone **do** count. A move never joins across two of the four stages. It
-can join across two F2L pairs or the two OLL steps, and then counts for the earlier one.
+can join across two F2L pairs or the two OLL steps, and then counts for the earlier one. On the screen a move
+is called a turn.
 
 **Small splits** (Pair 1 to 4, OLL Edges and Corners) add up to F2L and OLL. They are worked out
 from the saved turns, never saved. A resynced solve has none, because its turns are incomplete.

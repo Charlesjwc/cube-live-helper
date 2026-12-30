@@ -10,7 +10,7 @@ import {
   crossReviewOf,
   f2lReviews,
   moveText,
-  movesText,
+  turnsText,
   savedStartAndTurns,
   tookNoTurns,
   yourMoves,
@@ -56,18 +56,18 @@ export function extraInfo(solve: SavedSolve): ExtraInfo {
   const parts = solveParts(solve);
   const asReported = parts ? null : reportedMoves(solve);
   const count = asReported ? asReported.length : parts!.reduce((sum, part) => sum + part.count, 0);
-  const perSecond = { name: 'Moves per second', value: ((count * 1000) / solve.timeMs).toFixed(1) };
+  const perSecond = { name: 'Turns per second', value: ((count * 1000) / solve.timeMs).toFixed(1) };
   return {
     facts: [
       inspection,
-      { name: 'Moves', value: String(count) },
+      { name: 'Turns', value: String(count) },
       ...(solve.timeMs > 0 ? [perSecond] : []),
     ],
     lines: asReported
-      ? [{ name: '', about: movesText(count), moves: asReported }]
+      ? [{ name: '', about: turnsText(count), moves: asReported }]
       : withTries(parts!).map(({ name, count, frame, moves }) => ({
           name,
-          about: `${movesText(count)}, ${inFront(frame)}`,
+          about: `${turnsText(count)}, ${inFront(frame)}`,
           moves,
         })),
     note: asReported ? 'Written with white on top, green in front' : undefined,
