@@ -5,7 +5,7 @@ import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp } from '../app/store';
 import { setTheme, useTheme } from '../app/theme';
-import { setInspection } from '../app/timerController';
+import { setInspection, setScramblePicture } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
 
@@ -38,7 +38,14 @@ const CARDS: { name: string; rows: Row[] }[] = [
   },
   {
     name: 'Screen',
-    rows: [{ name: 'Colors', about: 'Also in the top bar', buttons: ThemeChoice }],
+    rows: [
+      {
+        name: 'Scramble picture',
+        about: 'All six sides after the scramble, to check yours',
+        buttons: ScramblePictureChoice,
+      },
+      { name: 'Colors', about: 'Also in the top bar', buttons: ThemeChoice },
+    ],
   },
   {
     name: 'Cube and solves',
@@ -137,6 +144,11 @@ function InspectionChoice() {
 function HelperChoice() {
   const on = useHelper((s) => s.on);
   return <Choice options={ON_OFF} chosen={on} onChoose={setHelper} />;
+}
+
+function ScramblePictureChoice() {
+  const on = useTimer((s) => s.scramblePicture);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setScramblePicture} />;
 }
 
 function ThemeChoice() {

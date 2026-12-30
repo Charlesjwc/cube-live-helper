@@ -60,6 +60,8 @@ export interface AppState {
   battery: number | null;
   /** Our tracked cube state, or null before the cube first reported its stickers. */
   cube: CubeState | null;
+  /** The cube has reported its stickers since it connected, so `cube` is how it is now. */
+  cubeRead: boolean;
   /** Result of the latest comparison of our state with the cube's own stickers. */
   lastCheck: { ok: boolean; at: number } | null;
   moves: MoveRecord[];
@@ -76,6 +78,7 @@ export const useApp = create<AppState>(() => ({
   mac: '',
   battery: null,
   cube: null,
+  cubeRead: false,
   lastCheck: null,
   moves: [],
   stats: EMPTY_STATS,

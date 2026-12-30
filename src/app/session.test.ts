@@ -119,6 +119,16 @@ describe('cube session', () => {
     expect(sameState(s.cube!, applyAlg(SOLVED, 'R U'))).toBe(true);
   });
 
+  it('knows how the cube is only once it reported its stickers, also after a reconnect', async () => {
+    const { session, useApp } = await connected();
+    expect(useApp.getState().cubeRead).toBe(true);
+    await session.disconnect();
+    await session.connect();
+    expect(useApp.getState()).toMatchObject({ status: 'connected', cubeRead: false });
+    stickers('R');
+    expect(useApp.getState().cubeRead).toBe(true);
+  });
+
   it('a manual reconnect resyncs when the cube differs from what we tracked', async () => {
     const { session, useApp } = await connected();
     const resync = vi.fn();

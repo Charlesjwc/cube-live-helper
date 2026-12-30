@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { makeSolve } from '../src/data/testSolve.fixture';
 import { setStore } from './setStore';
 import { expectSolves, rows, waitForScramble } from './timerPage';
 
@@ -56,6 +57,19 @@ test('the page before the cube, after a solve without it, and after one with it'
   await expect(digits(page)).toHaveCount(0);
   await expect(page.locator('.timer-side')).toHaveText('Your solves appear here.');
   expect(await overflow(page)).toEqual({ height: 0, width: 0 });
+
+  for (const [width, height] of [
+    [1366, 650],
+    [1280, 840],
+    [1024, 640],
+    [920, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => overflow(page), `${width}`).toEqual({ height: 0, width: 0 });
+    // The picture keeps its size, and the text room.
+    const { width: picture } = (await page.locator('.scramble-picture').boundingBox())!;
+    expect(picture).toBeGreaterThanOrEqual(150);
+  }
 
   // Holding space shows the digits; letting go too early brings the card back.
   await page.keyboard.down('Space');
@@ -119,6 +133,13 @@ test('the page before the cube, after a solve without it, and after one with it'
   await expect.poll(() => filled(scramble)).toBeGreaterThan(0.85);
   expect(await filled(scramble)).toBeLessThanOrEqual(1.001);
   expect((await overflow(page)).width).toBe(0);
+  // Narrower still: the two cubes go under the buttons.
+  await page.setViewportSize({ width: 500, height: 900 });
+  await expect.poll(async () => (await overflow(page)).width).toBe(0);
+  const top = async (box: Locator) => (await box.boundingBox())!.y;
+  expect(await top(page.locator('.your-cube'))).toBeGreaterThan(
+    await top(page.locator('.switches')),
+  );
 
   // Review opens the last solve.
   await page.getByRole('button', { name: 'Review' }).click();
@@ -139,6 +160,71 @@ test('Last solve shows the pairs you did when F2L was not finished', async ({ pa
   await expectSolves(page, 1);
   await expect(page.locator('.stage-row-time').nth(1)).toHaveText('—');
   await expect(page.locator('.split-part')).toHaveText(['1 skip', '2 skip', '3 skip', '4 —']);
+});
+
+test('the picture of the scramble, and "Scrambled correctly" when your cube is like it', async ({
+  page,
+}) => {
+  await page.goto('/?demo');
+  await page.evaluate(() => window.demoCube!.pause());
+  const picture = page.getByRole('img', { name: 'The cube after the scramble, all six sides' });
+  const right = page.getByRole('status').getByText('Scrambled correctly');
+  const colors = () =>
+    picture
+      .locator('rect')
+      .evaluateAll((all) => all.map((sticker) => sticker.getAttribute('data-color')).join(''));
+  const play = (alg: string) => page.evaluate((a) => window.demoCube!.play(a, 20), alg);
+
+  // Without a cube it is in the connect card.
+  await waitForScramble(page);
+  await expect(connectCard(page).locator(picture)).toBeVisible();
+  await setStore(page, '/src/app/timerStore.ts', 'useTimer', { scramble: null });
+  await expect.poll(colors).toBe('grey'.repeat(54));
+  await setStore(page, '/src/app/timerStore.ts', 'useTimer', { scramble: 'R U' });
+  // Worked out by hand: the front's right side is yellow, and its top row came from the right.
+  await expect.poll(async () => (await colors()).slice(18, 27)).toBe('RRRFFDFFD');
+
+  await connectCard(page).getByRole('button', { name: 'Connect' }).click();
+  await expect(page.getByText('Your cube', { exact: true })).toBeVisible();
+  await expect(right).toHaveCount(0);
+  await play('R U');
+  await expect(right).toBeVisible();
+  await play('F');
+  await expect(right).toHaveCount(0);
+  await play("F'");
+  await expect(right).toBeVisible();
+
+  // While reconnecting, the cube stays but nothing is said.
+  await page.evaluate(() => window.demoCube!.sleep(2));
+  await expect(page.getByRole('button', { name: 'Reconnecting…' })).toBeVisible();
+  await expect(right).toHaveCount(0);
+  await expect(page.locator('.your-cube')).toBeVisible();
+  await expect(right).toBeVisible({ timeout: 30_000 });
+
+  // Turned off, only the picture goes, also after a reload.
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const setting = page.getByRole('group', { name: 'Scramble picture' });
+  await setting.getByRole('button', { name: 'Off' }).click();
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await expect(right).toBeVisible();
+  await expect(picture).toHaveCount(0);
+  await page.reload();
+  await expect(connectCard(page)).toBeVisible();
+  await expect(picture).toHaveCount(0);
+});
+
+test('the button to all solves says 99+ from 100 solves', async ({ page }) => {
+  await page.goto('/');
+  await waitForScramble(page);
+  const all = page.locator('.recent-solves .card-head button');
+  for (const [count, text] of [
+    [99, 'All 99'],
+    [100, 'All 99+'],
+  ] as const) {
+    const solves = Array.from({ length: count }, (_, i) => ({ ...makeSolve(0), id: count - i }));
+    await setStore(page, '/src/app/timerStore.ts', 'useTimer', { solves });
+    await expect(all).toHaveText(text);
+  }
 });
 
 /** Shows this last result, such as "1:02.15+". */

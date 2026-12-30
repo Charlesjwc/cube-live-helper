@@ -119,6 +119,9 @@ export function applyAlg(state: CubeState, alg: string): CubeState {
     }, state);
 }
 
+/** The cube after a scramble, done from solved with white on top and green in front. */
+export const scrambledState = (scramble: string): CubeState => applyAlg(SOLVED, scramble);
+
 export function isSolved(state: CubeState): boolean {
   return sameState(state, SOLVED);
 }
