@@ -254,9 +254,11 @@ describe('solveEnds', () => {
     const ends = solveEnds(scrambled, turns, statesAfter(scrambled, turns));
     expect(ends.stages).toEqual([0, 3, 10, 24]);
     expect(ends.pairs).toEqual([0, 0, 0, 3]);
+    expect(ends.ollEdges).toBe(3);
     expect(solveEnds(SOLVED, [], [])).toEqual({
       stages: [-1, -1, -1, -1],
       pairs: [-1, -1, -1, -1],
+      ollEdges: -1,
       moveNumbers: [],
     });
   });

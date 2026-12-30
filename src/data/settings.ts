@@ -41,9 +41,6 @@ export const inspectionSetting = setting('inspection', false);
 /** The Helper switch: show the Helper panel. */
 export const helperSetting = setting('helper', true);
 
-/** The "Pairs and OLL steps" button of the History page. */
-export const subSplitsSetting = setting('subSplits', false);
-
 /** The picture of the cube after the scramble, on the timer page. */
 export const scramblePictureSetting = setting('scramblePicture', true);
 

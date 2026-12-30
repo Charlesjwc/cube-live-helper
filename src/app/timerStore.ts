@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { INITIAL_STATE, type TimerState } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
-import { inspectionSetting, scramblePictureSetting, subSplitsSetting } from '../data/settings';
+import { inspectionSetting, scramblePictureSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
@@ -9,6 +9,9 @@ export interface HistoryPlace {
   rows: number;
   top: number;
 }
+
+/** The row of the History page that is open: a solve's id, or one of the two rows of means. */
+export type OpenRow = number | 'last12' | 'all';
 
 /** The timer's store (Zustand). The timer controller writes it; the pages read it. */
 export interface TimerStore {
@@ -25,6 +28,8 @@ export interface TimerStore {
   /** Where you were on the History page when you left it, and whether to go back there. */
   historyPlace: HistoryPlace;
   returnToPlace: boolean;
+  /** The History row whose details are open: one at a time. */
+  openRow: OpenRow | null;
   /** Practice is open: the steps without the timer. Not remembered. */
   practice: boolean;
   /** The splits of the solve being timed; null when the cube isn't followed. */
@@ -33,8 +38,6 @@ export interface TimerStore {
   liveSubSplits: SubSplits | null;
   /** The cube button's menu in the top bar is open. */
   cubeMenu: boolean;
-  /** The History page also shows the pairs and OLL steps (saved). */
-  showSubSplits: boolean;
   /** The timer page shows the cube after the scramble (saved). */
   scramblePicture: boolean;
   /** Why the last scramble couldn't be made; null after a success. */
@@ -54,11 +57,11 @@ export const useTimer = create<TimerStore>(() => ({
   solvesLoaded: false,
   historyPlace: { rows: 0, top: 0 },
   returnToPlace: false,
+  openRow: null,
   practice: false,
   liveSplits: null,
   liveSubSplits: null,
   cubeMenu: false,
-  showSubSplits: subSplitsSetting.load(),
   scramblePicture: scramblePictureSetting.load(),
   scrambleError: null,
   saveError: null,

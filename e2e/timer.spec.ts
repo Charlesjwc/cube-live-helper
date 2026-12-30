@@ -132,7 +132,8 @@ test('History shows every solve with the average rows; space starts nothing; Esc
   await expect(table.locator('.mean-row')).toHaveText([/Mean of last 12/, /Mean of all/]);
   const rest =
     'Times include +2s. Each split column counts only the solves that reached that stage, and ' +
-    'a skip counts as 0. Moves counts only solves with all four splits.';
+    'a skip counts as 0. The arrow at the end of the row opens the turns of each stage and the ' +
+    'time of each pair and OLL step; the pairs and steps leave out resynced solves.';
   await expect(table.locator('.mean-row .help').nth(0)).toHaveAttribute(
     'title',
     'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + rest,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { extraInfo } from '../app/extraInfo';
 import { currentSolve, onPageChange, replaceWithHistory } from '../app/page';
 import {
   firstOpen,
@@ -8,7 +9,7 @@ import {
   type ReviewPicture,
   type ReviewStep,
 } from '../app/solveReview';
-import { inspectionText, rowDate, solveText } from '../app/solveText';
+import { rowDate, solveText } from '../app/solveText';
 import { backToHistory, changePenalty, removeSolve } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 import { COLOR_NAMES } from '../core/moves';
@@ -36,6 +37,7 @@ export function SolvePage() {
 function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
   const steps = useMemo(() => reviewSteps(solve), [solve]);
   const [chosen, setChosen] = useState(() => firstOpen(steps));
+  const [extra, setExtra] = useState(false);
   const missing = missingText(solve);
   return (
     <main className="solve-page">
@@ -46,15 +48,22 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
         <span className="solve-date">{rowDate(solve.date)}</span>
         <div className="solve-actions">
           <PenaltyButtons solve={solve} />
+          <button
+            className={`extra-button ${extra ? 'selected' : ''}`}
+            aria-expanded={extra}
+            onClick={() => setExtra(!extra)}
+          >
+            Extra info
+          </button>
           <CopyButton solve={solve} number={number} />
           <DeleteButton solve={solve} />
         </div>
       </header>
       <div className="solve-about">
         <AlgLine className="solve-scramble" moves={solve.scramble.split(' ')} size={24} />
-        <p>{inspectionText(solve)}</p>
         {missing && <p className={solve.resynced ? 'bad' : ''}>{missing}</p>}
       </div>
+      {extra && <ExtraInfo solve={solve} />}
       {steps.length > 0 && (
         <div className="solve-review">
           <nav className="card review-steps" aria-label="Steps">
@@ -80,13 +89,33 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
           <ChosenStep step={steps[Math.min(chosen, steps.length - 1)]} />
         </div>
       )}
-      {solve.turns.length > 0 && (
-        <details className="all-turns">
-          <summary>All turns</summary>
-          <p>{solve.turns.map((t) => t.turn).join(' ')}</p>
-        </details>
-      )}
     </main>
+  );
+}
+
+function ExtraInfo({ solve }: { solve: SavedSolve }) {
+  const { facts, lines, note } = useMemo(() => extraInfo(solve), [solve]);
+  return (
+    <section className="card extra-info" aria-label="Extra info">
+      {facts.length > 0 && (
+        <p className="extra-facts">
+          {facts.map(({ name, value }) => (
+            <span key={name}>
+              {name} <strong>{value}</strong>
+            </span>
+          ))}
+        </p>
+      )}
+      {lines.length > 0 && <h2>All turns</h2>}
+      {note && <p>{note}</p>}
+      {lines.map(({ name, about, moves }, i) => (
+        <div key={i} className="extra-line">
+          <span>{name}</span>
+          <span className="extra-about">{about}</span>
+          <span className="extra-moves">{moves.join(' ')}</span>
+        </div>
+      ))}
+    </section>
   );
 }
 

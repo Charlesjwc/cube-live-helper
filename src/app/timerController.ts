@@ -2,7 +2,7 @@ import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/t
 import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
-import { inspectionSetting, scramblePictureSetting, subSplitsSetting } from '../data/settings';
+import { inspectionSetting, scramblePictureSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
@@ -10,7 +10,7 @@ import { session } from './session';
 import { SolveRecorder } from './solveRecorder';
 import { importText } from './solveText';
 import { useApp } from './store';
-import { useTimer } from './timerStore';
+import { useTimer, type OpenRow } from './timerStore';
 
 /**
  * Runs the timer: turns key presses into timer events, keeps the digits moving with an animation
@@ -33,7 +33,11 @@ export function startTimerController(): () => void {
     if (typingInTextField(e)) return;
     const page = currentPage();
     if (e.key === 'Escape' && !e.repeat) {
-      if (page === 'history') goToPage('timer');
+      if (page === 'history') {
+        // First the details of a row, if they are open.
+        if (useTimer.getState().openRow !== null) setOpenRow(null);
+        else goToPage('timer');
+      }
       if (page === 'solve') backToHistory();
     }
     if (page !== 'timer') return;
@@ -253,10 +257,9 @@ export function setScramblePicture(on: boolean): void {
   useTimer.setState({ scramblePicture: on });
 }
 
-/** The button of the History page: show the pairs and OLL steps, and remember the choice. */
-export function setShowSubSplits(on: boolean): void {
-  subSplitsSetting.save(on);
-  useTimer.setState({ showSubSplits: on });
+/** Open the details of a row of the History page, and close the ones that were open. */
+export function setOpenRow(openRow: OpenRow | null): void {
+  useTimer.setState({ openRow });
 }
 
 /** Open or close Practice: the steps without the timer. It needs a connected cube. */
@@ -286,6 +289,7 @@ export function backToHistory(): void {
 export async function removeSolve(id: number): Promise<void> {
   await deleteSolve(id);
   useTimer.setState({ returnToPlace: true });
+  if (useTimer.getState().openRow === id) setOpenRow(null);
   await reloadSolves();
 }
 

@@ -3,8 +3,8 @@ import { makeSolve } from '../src/data/testSolve.fixture';
 import { setStore } from './setStore';
 import { expectSolves, waitForScramble } from './timerPage';
 
-// The page of one solve: its steps, the penalty, copying and deleting, and solves that miss
-// something.
+// The page of one solve: its steps, extra info, the penalty, copying and deleting, and solves that
+// miss something. And how you get there: the rows of the History page and what they open.
 
 const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
 /** The known solve with a wrong turn (B, undone) in its Sune. */
@@ -61,8 +61,8 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await row(page, 'Cross').click();
   await expect(chosen).toHaveText(/^Cross/);
   await expect(step(page).locator('.review-line > p:first-child')).toHaveText([
-    'Shortest, 1 move',
-    'Yours, 1 move',
+    'Shortest, 1 turn',
+    'Yours, 1 turn',
   ]);
   await expect(step(page).locator('.review-verdict')).toHaveText('As short as possible');
   await expect(step(page).getByRole('img')).toBeVisible();
@@ -73,8 +73,8 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await expect(step(page)).toContainText('Already in when the cross was done');
   await row(page, 'Pair 4').click();
   await expect(step(page).locator('.review-line')).toHaveText([
-    /^Standard, 3 moves\s*R U R'$/,
-    /^Yours, 3 moves\s*R U R'$/,
+    /^Standard, 3 turns\s*R U R'$/,
+    /^Yours, 3 turns\s*R U R'$/,
   ]);
   await row(page, 'Edges').click();
   await expect(step(page).locator('.review-verdict')).toHaveText('Skipped');
@@ -92,11 +92,38 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await page.setViewportSize({ width: 600, height: 800 });
   await expect.poll(async () => (await overflow()).width).toBe(0);
 
-  await page.getByText('All turns').click();
-  await expect(page.locator('.all-turns p')).toHaveText(/^F2 L D/);
+  // Extra info: the numbers and every move, closed again after a reload.
+  await page.setViewportSize({ width: 1240, height: 755 });
+  const button = page.getByRole('button', { name: 'Extra info' });
+  const extra = page.locator('.extra-info');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(extra.locator('.extra-facts')).toHaveText(
+    /^Inspection off\s*Turns 26\s*Turns per second \d+\.\d$/,
+  );
+  await expect(extra.locator('.extra-line > :first-child')).toHaveText([
+    'Cross',
+    'Pair 4, green-orange',
+    'OLL corners',
+    'PLL',
+  ]);
+  await expect(extra.locator('.extra-line').nth(1)).toContainText(
+    /3 turns, green in front\s*R U R'/,
+  );
+  for (const width of [1440, 1024, 760]) {
+    await page.setViewportSize({ width, height: 755 });
+    await expect.poll(async () => (await overflow()).width).toBe(0);
+  }
+  await button.click();
+  await expect(extra).toHaveCount(0);
+  await button.click();
+  await expect(extra).toBeVisible();
 
   // A reload stays on this solve, and Esc goes to the history.
   await page.reload();
+  await expect(heading(page)).toBeVisible();
+  await expect(extra).toHaveCount(0);
   await expect(heading(page)).toHaveText('Solve #1');
   await expect(page.getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page');
   // Straight from there, the other pages open too.
@@ -230,5 +257,117 @@ test('History draws more solves as you scroll, and you come back to the same pla
   // A window so tall that 100 rows don't fill it gets more without scrolling.
   await page.setViewportSize({ width: 1240, height: 5000 });
   await expect(drawn).toHaveCount(200);
+  expect(errors).toEqual([]);
+});
+
+test('a History row opens its details, one at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 1240, height: 755 });
+  const errors = await openSolve(page);
+  await page.evaluate(async () => {
+    const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+    const file = loaded.find((url) => url.includes('/src/app/timerStore.ts'))!;
+    const { useTimer } = await import(/* @vite-ignore */ file);
+    const [solve] = useTimer.getState().solves;
+    const solves = Array.from({ length: 5000 }, (_, i) => ({ ...solve, id: 5000 - i }));
+    solves[2] = { ...solves[2], resynced: true };
+    useTimer.setState({ solves });
+  });
+  await page.getByRole('link', { name: 'History' }).click();
+  const arrow = (name: string) => page.getByRole('button', { name: `Details of ${name}` });
+  const details = page.locator('.details');
+  const table = page.locator('.history-table-scroll');
+  const isOpen = (name: string, open: boolean) =>
+    expect(arrow(name)).toHaveAttribute('aria-expanded', String(open));
+
+  await arrow('solve 5000').click();
+  await isOpen('solve 5000', true);
+  await expect(details.locator('.details-line').last()).toHaveText('CaseT');
+  await expect(details.locator('.review-wrong')).toHaveText(['Sune', ', 1 wrong turn']);
+  await expect(details).toContainText('Scramble');
+  // A click inside does nothing.
+  await details.locator('.details-head').first().click();
+  await expect(details).toHaveCount(1);
+
+  // Another arrow moves it, and stays under the mouse; the same one closes it.
+  const top = async () => (await arrow('solve 4993').boundingBox())!.y;
+  await table.evaluate((el) => el.scrollTo(0, 400));
+  const before = await top();
+  await arrow('solve 4993').click();
+  await isOpen('solve 5000', false);
+  await isOpen('solve 4993', true);
+  await expect(details).toHaveCount(1);
+  expect(Math.abs((await top()) - before)).toBeLessThan(2);
+  await arrow('solve 4993').click();
+  await expect(details).toHaveCount(0);
+
+  await arrow('solve 4998').click();
+  await expect(details).toContainText('Resynced: splits may be off');
+
+  // The last row in view: what it opens is scrolled into view.
+  await table.evaluate((el) => el.scrollTo(0, 0));
+  await page.locator('.solve-tr').nth(11).scrollIntoViewIfNeeded();
+  await arrow('solve 4989').click();
+  const inView = async () => {
+    const box = (await table.boundingBox())!;
+    const section = (await details.boundingBox())!;
+    return section.y + section.height <= box.y + box.height + 1;
+  };
+  await expect.poll(inView).toBe(true);
+
+  // The rows of means.
+  await arrow('mean of last 12').click();
+  await isOpen('solve 4989', false);
+  await expect(details.locator('.details-line')).toHaveCount(6);
+  await expect(details.getByRole('button')).toHaveCount(0);
+
+  // Esc closes what is open first, and then goes to the timer.
+  await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
+  await expect(table).toBeVisible();
+  await arrow('solve 5000').click();
+
+  // The row still opens the solve, and so does Review; back finds the section open.
+  await page.locator('.solve-tr').nth(1).click();
+  await expect(heading(page)).toHaveText('Solve #4999');
+  await page.keyboard.press('Escape');
+  await isOpen('solve 5000', true);
+  await details.getByRole('button', { name: 'Review' }).click();
+  await expect(heading(page)).toHaveText('Solve #5000');
+  await page.getByRole('button', { name: 'Back to history' }).click();
+  await isOpen('solve 5000', true);
+
+  // Nothing sticks out, also with the means open in a low window.
+  for (const row of ['solve 5000', 'mean of all']) {
+    if (row === 'mean of all') await arrow(row).click();
+    for (const width of [1440, 1024, 760]) {
+      await page.setViewportSize({ width, height: 640 });
+      const wide = () =>
+        page.evaluate(() => {
+          const box = document.querySelector('.history-table-scroll')!;
+          const root = document.documentElement;
+          return [box.scrollWidth - box.clientWidth, root.scrollWidth - innerWidth];
+        });
+      await expect.poll(wide).toEqual([0, 0]);
+    }
+  }
+
+  // From the bar everything is closed, and Esc goes to the timer.
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(details).toHaveCount(0);
+
+  // Quick, also with 5,000 solves: the time until the section is drawn.
+  const timeToOpen = (name: string) =>
+    arrow(name).evaluate(async (button: HTMLElement) => {
+      const start = performance.now();
+      button.click();
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+      return performance.now() - start;
+    });
+  expect(await timeToOpen('solve 4999')).toBeLessThan(200);
+  expect(await timeToOpen('mean of all')).toBeLessThan(1000);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.digits')).toBeVisible();
   expect(errors).toEqual([]);
 });

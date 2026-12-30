@@ -83,10 +83,10 @@ describe('solveText', () => {
         'Solve 12 · 19.50+ · 2026-12-17 17:37',
         "Scramble: R U2 F'",
         'Inspection: on, 9.21 s',
-        'Cross   2.10   (2.10)   7 moves',
-        'F2L     9.40   (11.50)  38 moves',
-        'OLL     3.20   (14.70)  14 moves',
-        'PLL     2.80   (17.50)  15 moves',
+        'Cross   2.10   (2.10)   7 turns',
+        'F2L     9.40   (11.50)  38 turns',
+        'OLL     3.20   (14.70)  14 turns',
+        'PLL     2.80   (17.50)  15 turns',
         "Turns: F L D'",
         'Notes: resynced',
       ].join('\n'),
@@ -123,7 +123,7 @@ describe('solveText', () => {
       splits: { ...withCube.splits!, oll: { at: 11500, moves: 0 }, pll: null },
     };
     const lines = solveText(skipped, 1).split('\n');
-    expect(lines[5]).toBe('OLL     skip   (11.50)  0 moves');
+    expect(lines[5]).toBe('OLL     skip   (11.50)  0 turns');
     expect(lines[6]).toBe('PLL     —');
   });
 });
@@ -265,9 +265,9 @@ describe('the F2L review', () => {
       },
     ];
     expect(f2lLine(solve, reviews)).toBe(
-      'F2L: green-red 17 (standard), green-orange 5 (own way, 14 moves, standard 7), ' +
-        'blue-red stuck (9 moves), blue-orange 33 (own way, 1 move, standard 8), ' +
-        'blue-orange went in earlier (1 move)',
+      'F2L: green-red 17 (standard), green-orange 5 (own way, 14 turns, standard 7), ' +
+        'blue-red stuck (9 turns), blue-orange 33 (own way, 1 turn, standard 8), ' +
+        'blue-orange went in earlier (1 turn)',
     );
   });
 });
@@ -332,8 +332,8 @@ describe('the cross review', () => {
   it('says "(shortest)" when your cross is the shortest, after the splits and before F2L', () => {
     const lines = solveText(solveOf(shortest), 3).split('\n');
     const n = shortest.length;
-    const at = lines.indexOf(`Cross: ${n} moves (shortest)`);
-    expect(at).toBe(lines.indexOf('PLL     2.80   (17.50)  15 moves') + 1);
+    const at = lines.indexOf(`Cross: ${n} turns (shortest)`);
+    expect(at).toBe(lines.indexOf('PLL     2.80   (17.50)  15 turns') + 1);
   });
 
   it('gives the shortest count when yours is longer', () => {
@@ -341,11 +341,11 @@ describe('the cross review', () => {
     const away = TURN_TEXTS.find((t) => crossDistance(applyAlg(start, t)) === shortest.length + 1)!;
     const solve = solveOf([away, ...bestCross(applyAlg(start, away)).map(formatFaceTurn)]);
     const line = (x: SavedSolve) => crossLine(yourCrossMoves(x).length, shortest.length);
-    expect(line(solve)).toBe(`Cross: ${shortest.length + 2} moves (shortest ${shortest.length})`);
+    expect(line(solve)).toBe(`Cross: ${shortest.length + 2} turns (shortest ${shortest.length})`);
     expect(solveText(solve, 3)).toContain(line(solve));
     // Undone turns count as the one move they are in the splits table.
     const undone = solveOf(['R', "R'", ...shortest]);
-    expect(line(undone)).toBe(`Cross: ${shortest.length + 1} moves (shortest ${shortest.length})`);
+    expect(line(undone)).toBe(`Cross: ${shortest.length + 1} turns (shortest ${shortest.length})`);
   });
 
   it('lists the moves it counts, undone turns in brackets', () => {
@@ -359,7 +359,7 @@ describe('the cross review', () => {
     expect(splitsOf(solve).cross!.moves).toBe(8);
     const { shortest: best } = crossReviewOf(solve)!;
     expect(best.length).toBeLessThan(8);
-    expect(crossLine(8, best.length)).toBe(`Cross: 8 moves (shortest ${best.length})`);
+    expect(crossLine(8, best.length)).toBe(`Cross: 8 turns (shortest ${best.length})`);
   });
 
   it('has no Cross line for a resynced solve or one with no start stickers', () => {

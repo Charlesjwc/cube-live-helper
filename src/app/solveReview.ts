@@ -24,7 +24,8 @@ import {
   f2lReviews,
   inWithCross,
   lookResult,
-  movesText,
+  moveText,
+  turnsText,
   ownTimeText,
   plural,
   savedStartAndTurns,
@@ -59,11 +60,17 @@ export interface ReviewPicture {
 export interface ReviewStep {
   /** Its name in the list. */
   name: string;
+  /** The main step it belongs to. */
+  stage: Stage;
+  /** For the pairs and the last layer, its name in History: "Pair 1", "Edges" or "Case". */
+  row?: string;
+  /** Its case in a word or two, such as "Case 5"; none when the marks or the verdict say it all. */
+  caseName?: string;
   /** One of the four main steps, not a pair or an OLL step. */
   main: boolean;
   /** Its own time; empty when it has none. */
   time: string;
-  /** Short words in the list, such as "4 extra moves"; `wrong` ones are marked. */
+  /** Short words in the list, such as "4 extra turns"; `wrong` ones are marked. */
   marks: { text: string; wrong: boolean }[];
   /** Above the algorithms: the step, and its case. */
   title: string;
@@ -79,13 +86,13 @@ export interface ReviewStep {
   parts?: { name: string; time: string; moves: string }[];
 }
 
-const inFront = (frame: Frame) => `${COLOR_NAMES[frame.F]} in front`;
+export const inFront = (frame: Frame) => `${COLOR_NAMES[frame.F]} in front`;
 
 /** What is missing from a solve and why; null when everything is there. */
 export function missingText(solve: SavedSolve): string | null {
   if (!solve.splits) return 'No cube: total time only';
   if (solve.resynced) {
-    return 'Resynced: splits may be off. A turn was missed, so the pairs and your moves are not shown.';
+    return 'Resynced: splits may be off. A turn was missed, so the pairs and your turns are not shown.';
   }
   if (!savedStartAndTurns(solve)) return 'The turns of this solve were not saved.';
   return null;
@@ -113,7 +120,7 @@ export function firstOpen(steps: ReviewStep[]): number {
 
 // ---- the main steps --------------------------------------------------------------------------
 
-const NOT_FINISHED = { text: 'Not finished', wrong: true };
+export const NOT_FINISHED = { text: 'Not finished', wrong: true };
 
 /** A main step with nothing but its name and time. */
 function mainStep(solve: SavedSolve, stage: Stage): ReviewStep {
@@ -125,6 +132,7 @@ function mainStep(solve: SavedSolve, stage: Stage): ReviewStep {
     split === null && !missed && (stage === 'cross' || solve.splits![before] !== null);
   return {
     name: STAGE_NAMES[stage],
+    stage,
     main: true,
     time: ownTimeText(stageTime(solve.splits!, stage), split),
     marks: stopped ? [NOT_FINISHED] : [],
@@ -150,18 +158,18 @@ function stageStep(solve: SavedSolve, stage: 'f2l' | 'oll', parts: ReviewStep[])
   const sub = subSplitsOf(solve);
   return {
     ...step,
-    about: `${step.time}, ${movesText(split.moves)}`,
+    about: `${step.time}, ${turnsText(split.moves)}`,
     parts: SUB_STAGES_OF[stage].flatMap((part) => {
       const partSplit = sub?.[part];
       if (!partSplit) return [];
       const name = PART_NAMES[part];
       const time = ownTimeText(subStageTime(solve.splits!, sub, part), partSplit);
-      return [{ name, time, moves: movesText(partSplit.moves) }];
+      return [{ name, time, moves: turnsText(partSplit.moves) }];
     }),
   };
 }
 
-const PART_NAMES: Record<SubStage, string> = {
+export const PART_NAMES: Record<SubStage, string> = {
   pair1: 'Pair 1',
   pair2: 'Pair 2',
   pair3: 'Pair 3',
@@ -186,24 +194,29 @@ function crossStep(solve: SavedSolve): ReviewStep {
     picture: { state: saved.start, frame: CROSS_HOLD },
     lines: [
       {
-        label: `Shortest, ${movesText(review.shortest.length)}`,
+        label: `Shortest, ${turnsText(review.shortest.length)}`,
         moves: crossText(review.shortest).split(' '),
       },
-      { label: `Yours, ${movesText(yours.length)}`, moves: yours },
+      { label: `Yours, ${turnsText(yours.length)}`, moves: yours },
     ],
-    verdict: extra > 0 ? plural(extra, 'extra move') : 'As short as possible',
+    verdict: extra > 0 ? plural(extra, 'extra turn') : 'As short as possible',
   };
 }
 
 const extraMark = (extra: number) =>
-  extra > 0 ? [{ text: plural(extra, 'extra move'), wrong: true }] : [];
+  extra > 0 ? [{ text: plural(extra, 'extra turn'), wrong: true }] : [];
 
 // ---- the pairs -------------------------------------------------------------------------------
 
-const caseAbout = ({ f2lCase }: CaseStatus) => {
-  const group = F2L_GROUP_LABELS[f2lCase.group];
-  return `Case ${f2lCase.number}, ${group.charAt(0).toLowerCase()}${group.slice(1)}`;
+const caseName = ({ f2lCase }: CaseStatus) => `Case ${f2lCase.number}`;
+const caseAbout = (status: CaseStatus) => {
+  const group = F2L_GROUP_LABELS[status.f2lCase.group];
+  return `${caseName(status)}, ${group.charAt(0).toLowerCase()}${group.slice(1)}`;
 };
+
+/** "Pair 1, green-red": the pair that went in as number `index`. */
+export const pairName = (index: number, review: PairReview): string =>
+  `${PART_NAMES[SUB_STAGES_OF.f2l[index]]}, ${PAIR_NAMES[review.pair]}`;
 
 function pairSteps(solve: SavedSolve): ReviewStep[] {
   const reviews = f2lReviews(solve);
@@ -214,9 +227,11 @@ function pairSteps(solve: SavedSolve): ReviewStep[] {
   return reviews.map((review, i) => {
     const part = SUB_STAGES_OF.f2l[i];
     const state = review.fromTurn === 0 ? saved.start : states[review.fromTurn - 1];
-    const name = `${PART_NAMES[part]}, ${PAIR_NAMES[review.pair]}`;
+    const name = pairName(i, review);
     const step: ReviewStep = {
       name,
+      stage: 'f2l',
+      row: PART_NAMES[part],
       main: false,
       time: sub ? ownTimeText(subStageTime(solve.splits!, sub, part), sub[part]) : '',
       marks: [],
@@ -234,6 +249,7 @@ function pairSteps(solve: SavedSolve): ReviewStep[] {
       const withCross = inWithCross(reviews, i);
       return {
         ...step,
+        caseName: 'Skipped',
         verdict: withCross
           ? 'Already in when the cross was done'
           : 'Went in together with the pair before',
@@ -253,8 +269,8 @@ function pairDetails(
   const moves = yourPairMoves(solve, review);
   // A joined move is not in the splits' count, but it counts when comparing with the standard.
   const count = joined
-    ? `${movesText(moves.length - 1)}, plus 1 joined to the pair before`
-    : movesText(moves.length);
+    ? `${turnsText(moves.length - 1)}, plus 1 joined to the pair before`
+    : turnsText(moves.length);
   const yours = { label: `Yours, ${count}`, moves };
   if (status.kind === 'solved') return { lines: [yours], verdict: 'Went in earlier' };
 
@@ -266,7 +282,7 @@ function pairDetails(
       ? {
           label:
             `A shorter pair to insert: ${PAIR_NAMES[shorter.status.pair]}, ` +
-            `case ${shorter.status.f2lCase.number}, ${movesText(shorter.moves)}, ` +
+            `case ${shorter.status.f2lCase.number}, ${turnsText(shorter.moves)}, ` +
             inFront(shorter.status.frame),
           moves: standardText(shorter.status).split(' '),
         }
@@ -275,10 +291,15 @@ function pairDetails(
   };
   if (status.kind === 'case') {
     const standard = {
-      label: `Standard, ${movesText(standardMoves!)}`,
+      label: `Standard, ${turnsText(standardMoves!)}`,
       moves: standardText(status).split(' '),
     };
-    return { ...compared, about: caseAbout(status), lines: [standard, yours] };
+    return {
+      ...compared,
+      caseName: caseName(status),
+      about: caseAbout(status),
+      lines: [standard, yours],
+    };
   }
 
   const { inserts, status: then } = takeOut!;
@@ -291,11 +312,11 @@ function pairDetails(
     picture: { ...picture, frame: inserts[0].frame },
     lines: [
       ...inserts.map((insert, i) => ({
-        label: `Standard: take ${pieces[i]} out, ${movesText(insert.moves)}, ${inFront(insert.frame)}`,
+        label: `Standard: take ${pieces[i]} out, ${turnsText(insert.moves)}, ${inFront(insert.frame)}`,
         moves: withUFirst(insert.pre, insert.alg).split(' '),
       })),
       {
-        label: `Standard: then case ${then.f2lCase.number}, ${movesText(then.turns)}, ${inFront(then.frame)}`,
+        label: `Standard: then case ${then.f2lCase.number}, ${turnsText(then.turns)}, ${inFront(then.frame)}`,
         moves: standardText(then).split(' '),
       },
       { ...yours, label: `${yours.label}, ${inFront(pairFrame(review.pair))}` },
@@ -304,7 +325,7 @@ function pairDetails(
 }
 
 function pairVerdict(extra: number, standard: boolean): string {
-  if (extra > 0) return `Your way takes ${plural(extra, 'extra move')}`;
+  if (extra > 0) return `Your way takes ${plural(extra, 'extra turn')}`;
   // Done as the standard can be one move lower, when a U turn and the d after it cancel out.
   if (standard) return 'Same as the standard';
   return extra === 0 ? 'As short as the standard' : 'Shorter than the standard';
@@ -312,7 +333,7 @@ function pairVerdict(extra: number, standard: boolean): string {
 
 // ---- the last layer --------------------------------------------------------------------------
 
-const LOOK_NAMES: Record<SavedLook['step'], { row: string; title: string }> = {
+export const LOOK_NAMES: Record<SavedLook['step'], { row: string; title: string }> = {
   'oll-edges': { row: 'Edges', title: 'OLL edges' },
   'oll-corners': { row: 'Corners', title: 'OLL corners' },
   pll: { row: 'PLL', title: 'PLL' },
@@ -351,6 +372,9 @@ function ollSteps(solve: SavedSolve): ReviewStep[] {
     return [
       {
         name: LOOK_NAMES[step].row,
+        stage: 'oll',
+        row: LOOK_NAMES[step].row,
+        caseName: skipped ? 'Skipped' : 'Not known',
         main: false,
         time: timeOf(own[step]),
         marks: [],
@@ -368,7 +392,7 @@ function ollSteps(solve: SavedSolve): ReviewStep[] {
 const notFinished = ({ marks, verdict }: ReviewStep) => ({ marks, verdict });
 
 function pllSteps(solve: SavedSolve): ReviewStep[] {
-  const step = mainStep(solve, 'pll');
+  const step: ReviewStep = { ...mainStep(solve, 'pll'), row: 'Case' };
   const split = solve.splits!.pll;
   const looks = looksOf(solve, ['pll']);
   const ended = looks.filter((look) => !lookResult(solve, look).notFinished);
@@ -384,7 +408,9 @@ function pllSteps(solve: SavedSolve): ReviewStep[] {
     if (last && looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
     return last ? rows : [step];
   }
-  return [...rows, { ...step, verdict: pllWithoutLook(solve, split) }];
+  const verdict = pllWithoutLook(solve, split);
+  const caseName = verdict === noCaseText(solve) ? 'Not known' : verdict;
+  return [...rows, { ...step, caseName, verdict }];
 }
 
 /** A PLL with no case of its own: skipped, perhaps with a last U turn, or not saved. */
@@ -412,6 +438,9 @@ function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep 
   const { verdict, wrongTurns, notFinished } = lookResult(solve, look);
   const step: ReviewStep = {
     name: row,
+    stage: look.step === 'pll' ? 'pll' : 'oll',
+    row: look.step === 'pll' ? 'Case' : row,
+    caseName: algorithm?.label ?? look.name,
     main: false,
     time,
     marks: notFinished
@@ -429,11 +458,11 @@ function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep 
   const { state, frame, pre } = lookStart(solve, look, algorithm);
   const standard = withUFirst(pre, algorithm.alg).split(' ');
   step.picture = { state, frame };
-  step.lines = [{ label: `Standard, ${movesText(algMoves(standard))}`, moves: standard }];
+  step.lines = [{ label: `Standard, ${turnsText(algMoves(standard))}`, moves: standard }];
   const yours = yourLookMoves(solve, look);
   if (yours) {
     step.lines.push({
-      label: `Yours, ${movesText(yours.asStandard ? algMoves(yours.moves) : yours.moves.length)}`,
+      label: `Yours, ${turnsText(yours.count)}`,
       moves: yours.moves,
     });
     if (!yours.asStandard) {
@@ -467,19 +496,28 @@ function lookStart(solve: SavedSolve, look: SavedLook, algorithm: Algorithm) {
 const quarters = (turns: FaceTurn[]) =>
   turns.reduce((sum, turn) => sum + Math.min(turn.amount, 4 - turn.amount), 0);
 
+/** Your moves in a look: turns `from` to `to` of the solve. */
+interface YourLook {
+  moves: string[];
+  /** How many moves they are: turning the whole cube is not one. */
+  count: number;
+  asStandard: boolean;
+  from: number;
+  to: number;
+  frame: Frame;
+}
+
 /**
  * Your moves in a look, in its hold; null when the turns are not known. The cube reports wide and
  * slice turns as other faces, so a look that was followed without a wrong turn is written as the
  * algorithm itself (`asStandard`), after your own first U turn.
  */
-export function yourLookMoves(
-  solve: SavedSolve,
-  look: SavedLook,
-): { moves: string[]; asStandard: boolean } | null {
+export function yourLookMoves(solve: SavedSolve, look: SavedLook): YourLook | null {
   const saved = savedStartAndTurns(solve);
   const algorithm = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name);
   if (!saved || !algorithm) return null;
   const from = look.startTurn + 1;
+  const { frame } = lookStart(solve, look, algorithm);
   if (look.endTurn !== null && look.followed && look.wrongTurns === 0) {
     const turns = saved.turns.slice(from, look.endTurn + 1);
     const start = turns.findIndex((turn) => turn.face !== 'D');
@@ -487,13 +525,16 @@ export function yourLookMoves(
     const shown = parseAlg(algorithm.alg, LL_FRAMES[0]).steps.flatMap((s) => s.turns);
     // More turning than that: you went back and forth on the way, so it isn't just the algorithm.
     if (quarters(turns.slice(start)) === quarters(shown)) {
-      return { moves: withUFirst(first % 4, algorithm.alg).split(' '), asStandard: true };
+      const moves = withUFirst(first % 4, algorithm.alg).split(' ');
+      // U turns that cancel out are a move too, as everywhere.
+      if (start > 0 && first % 4 === 0) moves.unshift(moveText(turns.slice(0, start), frame));
+      return { moves, count: algMoves(moves), asStandard: true, from, to: look.endTurn, frame };
     }
   }
   // A look that was never finished ends where the next one starts, or with the solve.
   const looks = solve.lastLayer ?? [];
   const next = looks.find((other) => other.startTurn > look.startTurn);
   const to = look.endTurn ?? next?.startTurn ?? saved.turns.length - 1;
-  const { frame } = lookStart(solve, look, algorithm);
-  return { moves: yourMoves(solve, from, to, frame), asStandard: false };
+  const moves = yourMoves(solve, from, to, frame);
+  return { moves, count: moves.length, asStandard: false, from, to, frame };
 }

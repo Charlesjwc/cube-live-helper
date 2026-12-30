@@ -21,7 +21,7 @@ splits.
   [For developers](#for-developers) for how to start the app.
 - **Google Chrome or Microsoft Edge.** Other browsers, phones and tablets can't connect to the
   cube.
-- To know how to read moves such as `R U R'`, and the CFOP steps (cross, F2L, OLL, PLL).
+- To know how to read turns such as `R U R'`, and the CFOP steps (cross, F2L, OLL, PLL).
 
 ## Install
 
@@ -88,8 +88,9 @@ this also stops the timer, and the solve is marked "Resynced".
    page, where you can look at each step ([see below](#look-back-at-a-solve)), change its penalty,
    copy it as text or delete it.
 5. The **History** page is a full table of every solve's cross, F2L, OLL and PLL times with their
-   averages. Click a solve to open its page. **Pairs and OLL steps** adds a column for each F2L pair
-   and both OLL steps. **Export** and **Import** save your solves to a file and read them back. The newest
+   averages. Click a solve to open its page. The arrow at the end of a row opens more about that solve
+   right under it: the turns of each step, the case and time of each F2L pair and OLL step, the PLL and
+   the scramble. The arrow again, or Esc, closes it. **Export** and **Import** save your solves to a file and read them back. The newest
    100 solves show first, and more as you scroll down; the averages always use them all. Esc
    goes back to the timer.
 
@@ -100,8 +101,8 @@ this also stops the timer, and the solve is marked "Resynced".
    - **Mean of all:** the same, starting from all your solves.
    - DNF solves are left out of every column, the time and the splits. Times include +2s.
    - Each split column counts only the solves that reached that stage, and a skip counts as 0.
-   - Moves counts only solves with all four splits.
-   - Pairs and OLL steps leave out resynced solves.
+   - The arrow opens the average turns of each stage and the average time of each F2L pair and OLL
+     step. The pairs and steps leave out resynced solves.
 
 6. Solves are kept in this browser on this computer only. In the settings, press **Export** now and
    then to download them as a file, as a backup. **Import** reads such a file back: it adds the
@@ -160,11 +161,11 @@ again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
 
 Press **Review** after a solve, or click any solve in the history.
 
-![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own moves](docs/images/solve-page.png)
+![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own turns](docs/images/solve-page.png)
 
 On the left are the steps with their times. A step with something to improve is marked, and the
 first of those is open when the page opens. Click another one to see it. On the right are the cube
-as you held it, the algorithm the app shows, your own moves, and a line that compares them:
+as you held it, the algorithm the app shows, your own turns, and a line that compares them:
 
 - **Cross:** your cross next to the shortest one.
 - **F2L pairs:** in the order they went in. It also says when another pair was shorter to insert. For a
@@ -172,7 +173,9 @@ as you held it, the algorithm the app shows, your own moves, and a line that com
 - **OLL and PLL:** your wrong turns. **Your own way** means that you solved the case with another
   algorithm than the app shows, which is not a mistake.
 
-**All turns** at the bottom has every turn of the solve. Esc goes back to the history.
+**Extra info** at the top shows the inspection time, how many turns you made and how many per second,
+and every turn of the solve, step by step. Each step is written the way you held the cube for it. Press
+it again to close it. Esc goes back to the history.
 
 ## Get a new version
 
