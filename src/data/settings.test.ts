@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { helperSetting, inspectionSetting, subSplitsSetting, themeSetting } from './settings';
+import {
+  helperSetting,
+  inspectionSetting,
+  scramblePictureSetting,
+  subSplitsSetting,
+  themeSetting,
+} from './settings';
 
 describe('inspection setting', () => {
   beforeEach(() => {
@@ -147,5 +153,20 @@ describe('theme setting', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
     expect(themeSetting.load()).toBe('dark');
     expect(() => themeSetting.save('light')).not.toThrow();
+  });
+});
+
+describe('scramble picture setting', () => {
+  it('is on by default and for a junk value, and remembers off', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    expect(scramblePictureSetting.load()).toBe(true);
+    scramblePictureSetting.save(false);
+    expect(scramblePictureSetting.load()).toBe(false);
+    localStorage.setItem('cube-live-helper.scramblePicture', 'maybe');
+    expect(scramblePictureSetting.load()).toBe(true);
   });
 });

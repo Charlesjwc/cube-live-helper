@@ -67,7 +67,7 @@ src/
             the stages and CurrentStep, which picks CrossView, F2lView or LastLayerView. They
             choose what goes in the one StepCard. During inspection InspectionBand is above the
             step. AlgLine shows every algorithm and scramble on one line; CubePicture draws the
-            cube as you hold it. App colors are only at the top of styles.css, sticker colors in
+            cube as you hold it, CubeNet the unfolded cube after the scramble. App colors are only at the top of styles.css, sticker colors in
             stickerColors.ts
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy

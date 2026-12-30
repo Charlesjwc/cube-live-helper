@@ -1,15 +1,17 @@
-import type { CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { setHelper } from '../app/helperController';
 import { useHelper } from '../app/helperStore';
 import { useApp } from '../app/store';
 import { makeScramble, setInspection, setPractice } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
+import { sameState, scrambledState } from '../core/cube';
 import { display } from '../core/timer';
 import { AlgLine } from './AlgLine';
 import { ConnectCard } from './ConnectCard';
 import { CubeView } from './CubeView';
 import { HOLD_TEXT } from './InspectionBand';
 import { RecentSolves } from './RecentSolves';
+import { ScramblePicture } from './ScramblePicture';
 import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
 
 /**
@@ -25,8 +27,10 @@ export function TimerPage() {
   return practice ? <PracticeScreen /> : <ReadyScreen />;
 }
 
+const useCubeHere = () => useApp((s) => s.status === 'connected' || s.status === 'reconnecting');
+
 function ReadyScreen() {
-  const cubeHere = useApp((s) => s.status === 'connected' || s.status === 'reconnecting');
+  const cubeHere = useCubeHere();
   // Without a cube the time shows only once you time a solve.
   const timing = useTimer(({ timer }) => timer.type !== 'idle' || timer.last !== null);
   return (
@@ -38,22 +42,21 @@ function ReadyScreen() {
   );
 }
 
-/** The scramble, and the live cube to check it with. */
+/** The scramble, and whether you did it right. */
 function ScrambleCard() {
   const idle = useTimer((s) => s.timer.type === 'idle');
   return (
     <section className="card scramble-card">
       <div className="scramble-head">
-        <span>Scramble with white on top, green in front</span>
+        <div>
+          <span>Scramble with white on top, green in front</span>
+          <ScrambledCorrectly />
+        </div>
         <button disabled={!idle} onClick={() => void makeScramble()}>
           New scramble
         </button>
       </div>
       <Scramble />
-      <div className="small-cube">
-        <CubeView />
-        <WaitingForCube />
-      </div>
     </section>
   );
 }
@@ -71,15 +74,36 @@ function Scramble() {
   );
 }
 
-function WaitingForCube() {
+/** Says so while your cube is exactly as the scramble leaves it, and the app can see it. */
+function ScrambledCorrectly() {
+  const scramble = useTimer((s) => s.scramble);
+  const cube = useApp((s) => (s.status === 'connected' && s.cubeRead ? s.cube : null));
+  const target = useMemo(() => (scramble === null ? null : scrambledState(scramble)), [scramble]);
+  const right = cube !== null && target !== null && sameState(cube, target);
+  // Always there, so that screen readers notice when the text comes.
+  return (
+    <strong role="status" className="scrambled">
+      {right && 'Scrambled correctly'}
+    </strong>
+  );
+}
+
+/** Your cube as it is now, to compare with the picture of the scramble. */
+function YourCube() {
   const waiting = useApp((s) => s.status === 'connected' && s.cube === null);
-  return waiting && <p className="small">Waiting for the cube…</p>;
+  return (
+    <figure className="check-picture your-cube">
+      <CubeView />
+      <figcaption>{waiting ? 'Waiting for the cube…' : 'Your cube'}</figcaption>
+    </figure>
+  );
 }
 
 function TimerDigits() {
   const timer = useTimer((s) => s.timer);
   const now = useTimer((s) => s.now);
   const saveError = useTimer((s) => s.saveError);
+  const cubeHere = useCubeHere();
   const { text, hold } = display(timer, now);
   return (
     <section className="timer-box">
@@ -92,10 +116,16 @@ function TimerDigits() {
         </div>
       </div>
       {saveError && <p className="error-line">{saveError}</p>}
-      <p className="hint">
-        {hold === 'none' ? 'Hold space, then let go to start' : HOLD_TEXT[hold]}
-      </p>
-      <Switches />
+      <div className="under-time">
+        {cubeHere && <YourCube />}
+        <div className="under-time-middle">
+          <p className="hint">
+            {hold === 'none' ? 'Hold space, then let go to start' : HOLD_TEXT[hold]}
+          </p>
+          <Switches />
+        </div>
+        <ScramblePicture />
+      </div>
     </section>
   );
 }

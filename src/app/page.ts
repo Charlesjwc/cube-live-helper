@@ -1,7 +1,6 @@
-/**
- * The pages, picked by the part of the address after '#': nothing is the timer. Changing that part
- * doesn't reload the app, so the Bluetooth connection and a running solve go on.
- */
+// The pages are picked by the part of the address after '#': nothing is the timer. Changing that
+// part doesn't reload the app, so the Bluetooth connection and a running solve go on.
+
 /** The pages with a fixed address. */
 type MainPage = 'timer' | 'history' | 'settings' | 'debug';
 export type Page = MainPage | 'solve';

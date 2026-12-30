@@ -28,7 +28,7 @@ export function RecentSolves() {
         <div className="card-head">
           <h2>Recent solves</h2>
           <button disabled={!idle} onClick={() => goToPage('history')}>
-            All {solves.length}
+            All {solves.length < 100 ? solves.length : '99+'}
           </button>
         </div>
         <dl className="averages">

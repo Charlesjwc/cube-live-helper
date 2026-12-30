@@ -64,9 +64,7 @@ class CubeSession {
   private checkTimer: number | undefined;
   /** Set when we ask for stickers: the move count at that moment, so late replies are ignored. */
   private pendingCheck: number | null = null;
-  /** True until the cube's first sticker report after a connect or reconnect. */
-  private needInitialState = true;
-  /** Whether that first report comes after an automatic reconnect (then we compare). */
+  /** Whether the first sticker report comes after an automatic reconnect (then we compare). */
   private afterReconnect = false;
   private reconnectStartedAt = 0;
   private reconnecting = false;
@@ -141,7 +139,7 @@ class CubeSession {
   /** Tell the app and the cube that the cube is solved now. A running solve stops. */
   async markSolved(): Promise<void> {
     // The app first: a solve stops at the moment of the press, not when the cube has answered.
-    this.needInitialState = false;
+    this.set({ cubeRead: true });
     this.pendingCheck = null;
     window.clearTimeout(this.checkTimer);
     this.setCube(SOLVED, true);
@@ -180,11 +178,11 @@ class CubeSession {
   private attach(conn: CubeConnection, how: string): void {
     this.detach();
     this.conn = conn;
-    this.needInitialState = true;
     this.lastSerial = undefined;
     if (conn.mac && normalizeMac(conn.mac)) saveMac(normalizeMac(conn.mac)!);
     this.set({
       status: 'connected',
+      cubeRead: false,
       statusText: `${how} to ${conn.deviceName}`,
       deviceName: conn.deviceName,
       mac: conn.mac,
@@ -272,15 +270,15 @@ class CubeSession {
       this.log(`Cube sent stickers we couldn't read: ${facelets}`);
       return;
     }
-    const { cube, stats } = useApp.getState();
-    if (this.needInitialState || !cube) {
-      this.needInitialState = false;
+    const { cube, cubeRead, stats } = useApp.getState();
+    if (!cubeRead || !cube) {
       this.pendingCheck = null;
       if (!this.afterReconnect || !cube) {
         this.log('Read the starting state from the cube.');
         // Turned while you had it disconnected: turns are missing, as after a failed check.
         const differs = cube !== null && !sameState(cube, reported);
         this.setCube(reported, true);
+        this.set({ cubeRead: true });
         if (differs) this.resyncListeners.forEach((l) => l('reconnect'));
         return;
       }
@@ -290,8 +288,10 @@ class CubeSession {
         this.log('After reconnecting, the cube differs from what we tracked. Using the cube.');
         this.updateStats({ reconnectDiffered: stats.reconnectDiffered + 1 });
         this.setCube(reported, true);
+        this.set({ cubeRead: true });
         this.resyncListeners.forEach((l) => l('reconnect'));
       } else {
+        this.set({ cubeRead: true });
         this.log('After reconnecting, the cube matches what we tracked.');
         this.updateStats({ reconnectMatched: stats.reconnectMatched + 1 });
       }
