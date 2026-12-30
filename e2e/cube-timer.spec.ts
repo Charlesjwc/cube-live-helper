@@ -43,12 +43,6 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   await expect(page.locator('.hint')).toBeVisible();
 
   const last = page.locator('.last-solve');
-  await expect(last.locator('.stage-turns')).toHaveText([
-    '1 turn',
-    '3 turns',
-    '7 turns',
-    '14 turns',
-  ]);
   const times = await last.locator('.stage-row-time').allInnerTexts();
   const total = Number(await rows(page).first().locator('.time').innerText());
   // Each time is rounded down to hundredths, so the sum can be a little less.
@@ -176,7 +170,7 @@ test('the pairs and OLL steps have splits, and columns when turned on', async ({
   const table = page.locator('.history-table');
   const headers = table.locator('thead > tr:first-child > th');
   const button = page.getByRole('button', { name: 'Pairs and OLL steps' });
-  const plain = ['#', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Moves', 'Date'];
+  const plain = ['#', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Date'];
   const full = [
     ...plain.slice(0, 4),
     ...['P1', 'P2', 'P3', 'P4', 'OLL', 'Edges', 'Corners'],
@@ -191,7 +185,7 @@ test('the pairs and OLL steps have splits, and columns when turned on', async ({
   await expect(headers).toHaveText(full);
   await expect(help).toHaveAttribute('title', /Pairs and OLL steps leave out resynced solves\.$/);
   const cells = table.locator('.solve-tr').first().locator('td');
-  await expect(cells).toHaveCount(14);
+  await expect(cells).toHaveCount(13);
   const cellTexts = await cells.allInnerTexts();
   expect([...cellTexts.slice(4, 8), ...cellTexts.slice(9, 11)]).toEqual(partTimes);
   // One solve, so its mean is its own time (a skip is 0).
@@ -203,7 +197,7 @@ test('the pairs and OLL steps have splits, and columns when turned on', async ({
   await expect(headers).toHaveText(full);
   await button.click();
   await expect(headers).toHaveText(plain);
-  await expect(help).toHaveAttribute('title', /all four splits\.$/);
+  await expect(help).toHaveAttribute('title', /a skip counts as 0\.$/);
 
   expect(errors).toEqual([]);
 });

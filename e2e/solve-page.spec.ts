@@ -56,6 +56,9 @@ test('the solve page opens on the first mistake, and shows each step', async ({ 
   await expect(chosen).toContainText('Corners1 wrong turn');
   await expect(step(page).getByRole('heading')).toHaveText('OLL corners');
   await expect(step(page).locator('.review-verdict')).toHaveText('1 wrong turn');
+  // Only the algorithm, until your own moves are asked for.
+  await expect(step(page).locator('.review-line')).toHaveText([/^Standard\s*R/]);
+  await page.getByRole('button', { name: 'Details' }).click();
   await expect(step(page).locator('.review-line')).toHaveCount(2);
 
   await row(page, 'Cross').click();
@@ -230,5 +233,63 @@ test('History draws more solves as you scroll, and you come back to the same pla
   // A window so tall that 100 rows don't fill it gets more without scrolling.
   await page.setViewportSize({ width: 1240, height: 5000 });
   await expect(drawn).toHaveCount(200);
+  expect(errors).toEqual([]);
+});
+
+test('detailed mode adds your moves and the turn counts, on every page', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = await openSolve(page);
+  const details = page.getByRole('button', { name: 'Details' });
+  const copy = async () => {
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+    return text;
+  };
+  const turns = page.locator('.last-solve .stage-turns');
+  const moves = page.locator('.history-solves th', { hasText: 'Moves' });
+  const help = page.locator('.mean-row .help').first();
+
+  await expect(details).toHaveAttribute('aria-pressed', 'false');
+  await row(page, 'F2L').click();
+  await expect(step(page).locator('.review-about')).toHaveText(/^\d+\.\d\d$/);
+  await expect(step(page).locator('.review-parts tr').first()).toHaveText('Pair 1skip');
+  await expect(page.locator('.solve-about')).not.toContainText('Inspection');
+  await expect(page.getByText('All turns')).toHaveCount(0);
+  const text = await copy();
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(moves).toHaveCount(0);
+  await expect(help).not.toHaveAttribute('title', /Moves/);
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await expect(page.locator('.stage-row')).toHaveCount(4);
+  await expect(turns).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Review' }).click();
+  await details.click();
+  await expect(details).toHaveAttribute('aria-pressed', 'true');
+  await row(page, 'F2L').click();
+  await expect(step(page).locator('.review-about')).toHaveText(/, 3 moves$/);
+  await expect(step(page).locator('.review-parts tr').first()).toHaveText('Pair 1skip0 moves');
+  await expect(page.locator('.solve-about')).toContainText('Inspection: off');
+  await expect(page.getByText('All turns')).toBeVisible();
+  expect(await copy()).toBe(text);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(moves).toBeVisible();
+  await expect(help).toHaveAttribute('title', /Moves counts only solves with all four splits\./);
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await expect(turns).toHaveText(['1 turn', '3 turns', '8 turns', '14 turns']);
+
+  // The same setting on the settings page.
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const setting = page.getByRole('group', { name: 'Detailed mode' });
+  const off = setting.getByRole('button', { name: 'Off' });
+  await expect(off).toHaveAttribute('aria-pressed', 'false');
+  await off.click();
+  await page.getByRole('link', { name: 'Timer' }).click();
+  await expect(turns).toHaveCount(0);
   expect(errors).toEqual([]);
 });

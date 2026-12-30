@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { INITIAL_STATE, type TimerState } from '../core/timer';
 import type { Splits, SubSplits } from '../core/timing';
-import { inspectionSetting, scramblePictureSetting, subSplitsSetting } from '../data/settings';
+import {
+  detailedSetting,
+  inspectionSetting,
+  scramblePictureSetting,
+  subSplitsSetting,
+} from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
@@ -35,6 +40,8 @@ export interface TimerStore {
   cubeMenu: boolean;
   /** The History page also shows the pairs and OLL steps (saved). */
   showSubSplits: boolean;
+  /** Detailed mode: also show the moves you made and how many (saved). */
+  detailed: boolean;
   /** The timer page shows the cube after the scramble (saved). */
   scramblePicture: boolean;
   /** Why the last scramble couldn't be made; null after a success. */
@@ -59,6 +66,7 @@ export const useTimer = create<TimerStore>(() => ({
   liveSubSplits: null,
   cubeMenu: false,
   showSubSplits: subSplitsSetting.load(),
+  detailed: detailedSetting.load(),
   scramblePicture: scramblePictureSetting.load(),
   scrambleError: null,
   saveError: null,

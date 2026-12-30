@@ -100,7 +100,7 @@ this also stops the timer, and the solve is marked "Resynced".
    - **Mean of all:** the same, starting from all your solves.
    - DNF solves are left out of every column, the time and the splits. Times include +2s.
    - Each split column counts only the solves that reached that stage, and a skip counts as 0.
-   - Moves counts only solves with all four splits.
+   - Moves (in detailed mode) counts only solves with all four splits.
    - Pairs and OLL steps leave out resynced solves.
 
 6. Solves are kept in this browser on this computer only. In the settings, press **Export** now and
@@ -111,7 +111,7 @@ this also stops the timer, and the solve is marked "Resynced".
 With the [cube connected](#connect-your-cube), solve with white on the bottom and green in front:
 
 - During the solve the stages fill in as you finish the cross, F2L, OLL and PLL. After it, **Last
-  solve** shows the time and turns of each; the longest bar is the slowest stage. "skip" means a
+  solve** shows the time of each; the longest bar is the slowest stage. "skip" means a
   stage was already done when the one before it finished.
 - Under F2L are the pairs, 1 to 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
@@ -160,19 +160,21 @@ again. Or stop turning for 5 seconds, and it starts over from the cube as it is.
 
 Press **Review** after a solve, or click any solve in the history.
 
-![The page of a solve: its steps with their times on the left, and one pair with its picture, the standard algorithm and your own moves](docs/images/solve-page.png)
+![The page of a solve: its steps with their times on the left, and one pair with its picture and the standard algorithm](docs/images/solve-page.png)
 
 On the left are the steps with their times. A step with something to improve is marked, and the
 first of those is open when the page opens. Click another one to see it. On the right are the cube
-as you held it, the algorithm the app shows, your own moves, and a line that compares them:
+as you held it, the algorithm the app shows, and a line that says how yours compares:
 
-- **Cross:** your cross next to the shortest one.
+- **Cross:** the shortest cross, and how many more moves yours took.
 - **F2L pairs:** in the order they went in. It also says when another pair was shorter to insert. For a
   pair that was **stuck** in a wrong slot, the standard first takes it out.
 - **OLL and PLL:** your wrong turns. **Your own way** means that you solved the case with another
   algorithm than the app shows, which is not a mistake.
 
-**All turns** at the bottom has every turn of the solve. Esc goes back to the history.
+**Details** also shows your own moves, the number of moves of everything, and every turn of the solve.
+It is the same as **Detailed mode** in the settings, and also adds the number of turns to the timer
+page and to the history. Esc goes back to the history.
 
 ## Get a new version
 

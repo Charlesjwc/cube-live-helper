@@ -45,8 +45,18 @@ import {
 /** An algorithm with the words above it. */
 export interface ReviewLine {
   label: string;
+  /** How many moves it has, in words. */
+  count: string;
+  /** How to hold the cube for it, where that differs between the lines. */
+  hold?: string;
   moves: string[];
+  /** The moves you made, not an algorithm to learn. */
+  yours?: boolean;
 }
+
+/** The words above an algorithm: the number of moves only in detailed mode. */
+export const lineLabel = ({ label, count, hold }: ReviewLine, detailed: boolean): string =>
+  [label, detailed && count, hold].filter(Boolean).join(', ');
 
 export interface ReviewPicture {
   state: CubeState;
@@ -68,13 +78,17 @@ export interface ReviewStep {
   /** Above the algorithms: the step, and its case. */
   title: string;
   about: string;
+  /** For F2L and OLL: how many moves they took, in words. */
+  count?: string;
   picture?: ReviewPicture;
   lines: ReviewLine[];
   /** What the lines mean. */
   verdict: string;
-  /** Under it: the pair that was shorter to insert, or how the moves are written. */
+  /** Under it: the pair that was shorter to insert, or that there was none. */
   extra?: ReviewLine;
   note?: string;
+  /** How your moves are written. */
+  movesNote?: string;
   /** For F2L and OLL: a short list of their parts. */
   parts?: { name: string; time: string; moves: string }[];
 }
@@ -150,7 +164,8 @@ function stageStep(solve: SavedSolve, stage: 'f2l' | 'oll', parts: ReviewStep[])
   const sub = subSplitsOf(solve);
   return {
     ...step,
-    about: `${step.time}, ${movesText(split.moves)}`,
+    about: step.time,
+    count: movesText(split.moves),
     parts: SUB_STAGES_OF[stage].flatMap((part) => {
       const partSplit = sub?.[part];
       if (!partSplit) return [];
@@ -186,14 +201,17 @@ function crossStep(solve: SavedSolve): ReviewStep {
     picture: { state: saved.start, frame: CROSS_HOLD },
     lines: [
       {
-        label: `Shortest, ${movesText(review.shortest.length)}`,
+        label: 'Shortest',
+        count: movesText(review.shortest.length),
         moves: crossText(review.shortest).split(' '),
       },
-      { label: `Yours, ${movesText(yours.length)}`, moves: yours },
+      { ...YOURS, count: movesText(yours.length), moves: yours },
     ],
     verdict: extra > 0 ? plural(extra, 'extra move') : 'As short as possible',
   };
 }
+
+const YOURS = { label: 'Yours', yours: true };
 
 const extraMark = (extra: number) =>
   extra > 0 ? [{ text: plural(extra, 'extra move'), wrong: true }] : [];
@@ -255,7 +273,7 @@ function pairDetails(
   const count = joined
     ? `${movesText(moves.length - 1)}, plus 1 joined to the pair before`
     : movesText(moves.length);
-  const yours = { label: `Yours, ${count}`, moves };
+  const yours: ReviewLine = { ...YOURS, count, moves };
   if (status.kind === 'solved') return { lines: [yours], verdict: 'Went in earlier' };
 
   const extra = moves.length - standardMoves!;
@@ -266,8 +284,9 @@ function pairDetails(
       ? {
           label:
             `A shorter pair to insert: ${PAIR_NAMES[shorter.status.pair]}, ` +
-            `case ${shorter.status.f2lCase.number}, ${movesText(shorter.moves)}, ` +
-            inFront(shorter.status.frame),
+            `case ${shorter.status.f2lCase.number}`,
+          count: movesText(shorter.moves),
+          hold: inFront(shorter.status.frame),
           moves: standardText(shorter.status).split(' '),
         }
       : undefined,
@@ -275,7 +294,8 @@ function pairDetails(
   };
   if (status.kind === 'case') {
     const standard = {
-      label: `Standard, ${movesText(standardMoves!)}`,
+      label: 'Standard',
+      count: movesText(standardMoves!),
       moves: standardText(status).split(' '),
     };
     return { ...compared, about: caseAbout(status), lines: [standard, yours] };
@@ -291,14 +311,18 @@ function pairDetails(
     picture: { ...picture, frame: inserts[0].frame },
     lines: [
       ...inserts.map((insert, i) => ({
-        label: `Standard: take ${pieces[i]} out, ${movesText(insert.moves)}, ${inFront(insert.frame)}`,
+        label: `Standard: take ${pieces[i]} out`,
+        count: movesText(insert.moves),
+        hold: inFront(insert.frame),
         moves: withUFirst(insert.pre, insert.alg).split(' '),
       })),
       {
-        label: `Standard: then case ${then.f2lCase.number}, ${movesText(then.turns)}, ${inFront(then.frame)}`,
+        label: `Standard: then case ${then.f2lCase.number}`,
+        count: movesText(then.turns),
+        hold: inFront(then.frame),
         moves: standardText(then).split(' '),
       },
-      { ...yours, label: `${yours.label}, ${inFront(pairFrame(review.pair))}` },
+      { ...yours, hold: inFront(pairFrame(review.pair)) },
     ],
   };
 }
@@ -429,15 +453,16 @@ function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep 
   const { state, frame, pre } = lookStart(solve, look, algorithm);
   const standard = withUFirst(pre, algorithm.alg).split(' ');
   step.picture = { state, frame };
-  step.lines = [{ label: `Standard, ${movesText(algMoves(standard))}`, moves: standard }];
+  step.lines = [{ label: 'Standard', count: movesText(algMoves(standard)), moves: standard }];
   const yours = yourLookMoves(solve, look);
   if (yours) {
     step.lines.push({
-      label: `Yours, ${movesText(yours.asStandard ? algMoves(yours.moves) : yours.moves.length)}`,
+      ...YOURS,
+      count: movesText(yours.asStandard ? algMoves(yours.moves) : yours.moves.length),
       moves: yours.moves,
     });
     if (!yours.asStandard) {
-      step.note = 'Slices and wide turns are written as the faces that turned.';
+      step.movesNote = 'Slices and wide turns are written as the faces that turned.';
     }
   }
   return step;

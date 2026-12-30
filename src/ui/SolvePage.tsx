@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { currentSolve, onPageChange, replaceWithHistory } from '../app/page';
 import {
   firstOpen,
+  lineLabel,
   missingText,
   reviewSteps,
   type ReviewLine,
@@ -9,7 +10,7 @@ import {
   type ReviewStep,
 } from '../app/solveReview';
 import { inspectionText, rowDate, solveText } from '../app/solveText';
-import { backToHistory, changePenalty, removeSolve } from '../app/timerController';
+import { backToHistory, changePenalty, removeSolve, setDetailed } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 import { COLOR_NAMES } from '../core/moves';
 import { formatResult, type Penalty } from '../core/timer';
@@ -37,6 +38,7 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
   const steps = useMemo(() => reviewSteps(solve), [solve]);
   const [chosen, setChosen] = useState(() => firstOpen(steps));
   const missing = missingText(solve);
+  const detailed = useTimer((s) => s.detailed);
   return (
     <main className="solve-page">
       <header className="solve-head">
@@ -46,13 +48,20 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
         <span className="solve-date">{rowDate(solve.date)}</span>
         <div className="solve-actions">
           <PenaltyButtons solve={solve} />
+          <button
+            className={detailed ? 'selected' : ''}
+            aria-pressed={detailed}
+            onClick={() => setDetailed(!detailed)}
+          >
+            Details
+          </button>
           <CopyButton solve={solve} number={number} />
           <DeleteButton solve={solve} />
         </div>
       </header>
       <div className="solve-about">
         <AlgLine className="solve-scramble" moves={solve.scramble.split(' ')} size={24} />
-        <p>{inspectionText(solve)}</p>
+        {detailed && <p>{inspectionText(solve)}</p>}
         {missing && <p className={solve.resynced ? 'bad' : ''}>{missing}</p>}
       </div>
       {steps.length > 0 && (
@@ -80,7 +89,7 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
           <ChosenStep step={steps[Math.min(chosen, steps.length - 1)]} />
         </div>
       )}
-      {solve.turns.length > 0 && (
+      {detailed && solve.turns.length > 0 && (
         <details className="all-turns">
           <summary>All turns</summary>
           <p>{solve.turns.map((t) => t.turn).join(' ')}</p>
@@ -91,7 +100,10 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
 }
 
 function ChosenStep({ step }: { step: ReviewStep }) {
-  const { title, about, picture, lines, verdict, extra, note, parts } = step;
+  const { title, picture, verdict, extra, note, movesNote, parts } = step;
+  const detailed = useTimer((s) => s.detailed);
+  const about = [step.about, detailed && step.count].filter(Boolean).join(', ');
+  const lines = step.lines.filter((line) => detailed || !line.yours);
   const wrong = step.marks.some((mark) => mark.wrong);
   return (
     <section className="card review-step" aria-label={title}>
@@ -109,6 +121,7 @@ function ChosenStep({ step }: { step: ReviewStep }) {
           {verdict && <p className={`review-verdict ${wrong ? 'review-wrong' : ''}`}>{verdict}</p>}
           {extra && <Line line={extra} />}
           {note && <p className="review-about">{note}</p>}
+          {detailed && movesNote && <p className="review-about">{movesNote}</p>}
         </div>
       </div>
     </section>
@@ -132,15 +145,17 @@ function StepPicture({ picture, cross }: { picture: ReviewPicture; cross: boolea
 }
 
 function Line({ line }: { line: ReviewLine }) {
+  const detailed = useTimer((s) => s.detailed);
   return (
     <div className="review-line">
-      <p>{line.label}</p>
+      <p>{lineLabel(line, detailed)}</p>
       <AlgLine moves={line.moves} size={34} />
     </div>
   );
 }
 
 function Parts({ parts }: { parts: NonNullable<ReviewStep['parts']> }) {
+  const detailed = useTimer((s) => s.detailed);
   return (
     <table className="review-parts">
       <tbody>
@@ -148,7 +163,7 @@ function Parts({ parts }: { parts: NonNullable<ReviewStep['parts']> }) {
           <tr key={part.name}>
             <th scope="row">{part.name}</th>
             <td>{part.time}</td>
-            <td>{part.moves}</td>
+            {detailed && <td>{part.moves}</td>}
           </tr>
         ))}
       </tbody>

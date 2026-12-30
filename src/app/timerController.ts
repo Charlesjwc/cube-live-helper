@@ -2,7 +2,12 @@ import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/t
 import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
-import { inspectionSetting, scramblePictureSetting, subSplitsSetting } from '../data/settings';
+import {
+  detailedSetting,
+  inspectionSetting,
+  scramblePictureSetting,
+  subSplitsSetting,
+} from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
@@ -245,6 +250,12 @@ async function reloadSolves(): Promise<void> {
 export function setInspection(on: boolean): void {
   inspectionSetting.save(on);
   useTimer.setState({ inspection: on });
+}
+
+/** Detailed mode: also show the moves you made and how many. Remembered. */
+export function setDetailed(on: boolean): void {
+  detailedSetting.save(on);
+  useTimer.setState({ detailed: on });
 }
 
 /** Show the cube after the scramble on the timer page, and remember the choice. */

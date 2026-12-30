@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  detailedSetting,
   helperSetting,
   inspectionSetting,
   scramblePictureSetting,
@@ -168,5 +169,19 @@ describe('scramble picture setting', () => {
     expect(scramblePictureSetting.load()).toBe(false);
     localStorage.setItem('cube-live-helper.scramblePicture', 'maybe');
     expect(scramblePictureSetting.load()).toBe(true);
+  });
+});
+
+describe('detailed mode setting', () => {
+  it('is off by default, and remembers on', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    expect(detailedSetting.load()).toBe(false);
+    detailedSetting.save(true);
+    expect(detailedSetting.load()).toBe(true);
+    expect(localStorage.getItem('cube-live-helper.detailed')).toBe('on');
   });
 });

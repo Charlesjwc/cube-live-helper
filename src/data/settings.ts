@@ -47,6 +47,9 @@ export const subSplitsSetting = setting('subSplits', false);
 /** The picture of the cube after the scramble, on the timer page. */
 export const scramblePictureSetting = setting('scramblePicture', true);
 
+/** Detailed mode: also show the moves you made and how many. */
+export const detailedSetting = setting('detailed', false);
+
 export type Theme = 'dark' | 'light';
 
 /** The app's colors. */

@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 import { goToPage, goToSolve } from '../app/page';
-import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText, rowDate, subSplitsOf } from '../app/solveText';
+import {
+  STAGE_NAMES,
+  SUB_STAGES_OF,
+  ownTimeText,
+  plural,
+  rowDate,
+  subSplitsOf,
+} from '../app/solveText';
 import { useTimer } from '../app/timerStore';
 import { STAGES } from '../core/stages';
 import { averageOf, best } from '../core/stats';
@@ -83,8 +90,9 @@ function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
   );
 }
 
-/** Each stage with a bar, its time and its turns. The longest bar is the slowest stage. */
+/** Each stage with a bar, its time and, in detailed mode, its turns. The longest bar is the slowest stage. */
 function StageBars({ splits, sub }: { splits: Splits; sub: SubSplits | null }) {
+  const detailed = useTimer((s) => s.detailed);
   const times = STAGES.map((stage) => stageTime(splits, stage));
   const slowest = Math.max(...times.map((ms) => ms ?? 0));
   return STAGES.map((stage, i) => {
@@ -93,15 +101,13 @@ function StageBars({ splits, sub }: { splits: Splits; sub: SubSplits | null }) {
     const parts = SUB_STAGES_OF[stage];
     return (
       <div key={stage} className="stage-row">
-        <div className="stage-bar-box">
+        <div className={`stage-bar-box ${detailed ? 'with-turns' : ''}`}>
           <strong>{STAGE_NAMES[stage]}</strong>
           <span>
             <span className="stage-bar" style={{ width: `${part * 100}%` }} />
           </span>
           <strong className="stage-row-time">{ownTimeText(times[i], split)}</strong>
-          <span className="stage-turns">
-            {split && `${split.moves} ${split.moves === 1 ? 'turn' : 'turns'}`}
-          </span>
+          {detailed && <span className="stage-turns">{split && plural(split.moves, 'turn')}</span>}
         </div>
         {/* Also when the stage wasn't finished, for the parts that were. */}
         {sub && parts.some((name) => sub[name]) && (

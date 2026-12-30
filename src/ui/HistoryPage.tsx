@@ -18,7 +18,8 @@ import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
 
 const HELP_REST =
   'Times include +2s. Each split column counts only the solves that reached that stage, and a ' +
-  'skip counts as 0. Moves counts only solves with all four splits.';
+  'skip counts as 0.';
+const HELP_MOVES = ' Moves counts only solves with all four splits.';
 const HELP_LAST_12 =
   'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + HELP_REST;
 const HELP_ALL = 'All your solves, minus any DNFs, averaged. ' + HELP_REST;
@@ -47,6 +48,7 @@ const SUB_HEADERS: Record<SubStage, string> = {
 export function HistoryPage() {
   const solves = useTimer((s) => s.solves);
   const showSub = useTimer((s) => s.showSubSplits);
+  const detailed = useTimer((s) => s.detailed);
   // Worked out from every solve's turns: only while the columns are shown, once per loaded list.
   const withSub = useMemo(
     () => (showSub ? solves.map((solve) => ({ ...solve, sub: subSplitsOf(solve) })) : null),
@@ -54,7 +56,7 @@ export function HistoryPage() {
   );
   const { rows, addRows, box } = useRowsAsYouScroll(solves.length);
   const partsOf = (stage: Stage) => (withSub ? SUB_STAGES_OF[stage] : []);
-  const helpEnd = withSub ? HELP_SUB : '';
+  const helpEnd = (detailed ? HELP_MOVES : '') + (withSub ? HELP_SUB : '');
   return (
     <main className="history-page">
       <div className="history-top">
@@ -89,7 +91,7 @@ export function HistoryPage() {
                     ))}
                   </Fragment>
                 ))}
-                <th>Moves</th>
+                {detailed && <th>Moves</th>}
                 <th>Date</th>
               </tr>
               <MeanRow
@@ -128,7 +130,7 @@ export function HistoryPage() {
                       ))}
                     </Fragment>
                   ))}
-                  <td>{totalMoves(solve.splits) ?? '—'}</td>
+                  {detailed && <td>{totalMoves(solve.splits) ?? '—'}</td>}
                   <td>{rowDate(solve.date)}</td>
                 </tr>
               ))}
@@ -212,6 +214,7 @@ function MeanRow(props: {
   subMeans: Record<SubStage, number | null> | null;
 }) {
   const { label, help, means, subMeans } = props;
+  const detailed = useTimer((s) => s.detailed);
   const time = (ms: number | null) => (ms === null ? '—' : formatTime(ms));
   return (
     <tr className="mean-row">
@@ -233,7 +236,7 @@ function MeanRow(props: {
             ))}
         </Fragment>
       ))}
-      <td>{means.moves === null ? '—' : means.moves.toFixed(1)}</td>
+      {detailed && <td>{means.moves === null ? '—' : means.moves.toFixed(1)}</td>}
       <td />
     </tr>
   );

@@ -523,12 +523,15 @@ button:disabled {
 }
 .stage-bar-box {
   display: grid;
-  grid-template-columns: 52px 1fr 58px 64px;
+  grid-template-columns: 52px 1fr 58px;
   align-items: center;
   gap: 12px;
   padding: 3px 10px;
   border-radius: 4px;
   background: var(--stage);
+}
+.stage-bar-box.with-turns {
+  grid-template-columns: 52px 1fr 58px 64px;
 }
 .stage-bar {
   display: block;

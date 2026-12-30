@@ -5,7 +5,7 @@ import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp } from '../app/store';
 import { setTheme, useTheme } from '../app/theme';
-import { setInspection, setScramblePicture } from '../app/timerController';
+import { setDetailed, setInspection, setScramblePicture } from '../app/timerController';
 import { useTimer } from '../app/timerStore';
 import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
 
@@ -39,6 +39,11 @@ const CARDS: { name: string; rows: Row[] }[] = [
   {
     name: 'Screen',
     rows: [
+      {
+        name: 'Detailed mode',
+        about: 'Also shows the moves you made and how many',
+        buttons: DetailedChoice,
+      },
       {
         name: 'Scramble picture',
         about: 'All six sides after the scramble, to check yours',
@@ -144,6 +149,11 @@ function InspectionChoice() {
 function HelperChoice() {
   const on = useHelper((s) => s.on);
   return <Choice options={ON_OFF} chosen={on} onChoose={setHelper} />;
+}
+
+function DetailedChoice() {
+  const on = useTimer((s) => s.detailed);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setDetailed} />;
 }
 
 function ScramblePictureChoice() {

@@ -17,7 +17,14 @@ import { NO_PENALTY } from '../core/timer';
 import { groupMoves } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { makeSolve } from '../data/testSolve.fixture';
-import { firstOpen, missingText, reviewSteps, yourLookMoves, type ReviewStep } from './solveReview';
+import {
+  firstOpen,
+  lineLabel,
+  missingText,
+  reviewSteps,
+  yourLookMoves,
+  type ReviewStep,
+} from './solveReview';
 import { SolveRecorder } from './solveRecorder';
 
 /** Green in front, yellow up. */
@@ -64,7 +71,8 @@ const names = (steps: ReviewStep[]) => steps.map((s) => s.name);
 const byName = (steps: ReviewStep[], name: string) => steps.find((s) => s.name === name)!;
 const wrongMarks = (steps: ReviewStep[]) =>
   steps.flatMap((s) => s.marks.filter((m) => m.wrong).map((m) => `${s.name}: ${m.text}`));
-const lineTexts = (step: ReviewStep) => step.lines.map((l) => `${l.label}: ${l.moves.join(' ')}`);
+const lineTexts = (step: ReviewStep) =>
+  step.lines.map((l) => `${lineLabel(l, true)}: ${l.moves.join(' ')}`);
 
 describe('the steps of a whole solve', () => {
   const steps = reviewSteps(record([...START, ...SUNE, ...T_PERM]));
@@ -104,7 +112,8 @@ describe('the steps of a whole solve', () => {
     expect(steps[8].about).toBe('Sune');
     expect(steps[1].parts).toHaveLength(4);
     expect(steps[6]).toMatchObject({
-      about: '0.70, 7 moves',
+      about: '0.70',
+      count: '7 moves',
       parts: [
         { name: 'Edges', time: 'skip', moves: '0 moves' },
         { name: 'Corners', time: '0.70', moves: '7 moves' },
@@ -169,7 +178,10 @@ describe('the pairs', () => {
     const p = recognizePairs(nine)![0];
     if (p.kind !== 'case') throw new Error('not a case');
     const step = pairOf(nine, [...D(p.pre), ...turnsOf(p.alg, p.frame)].slice(2));
-    expect(step.lines.map((l) => l.label)).toEqual(['Standard, 8 moves', 'Yours, 7 moves']);
+    expect(step.lines.map((l) => lineLabel(l, true))).toEqual([
+      'Standard, 8 moves',
+      'Yours, 7 moves',
+    ]);
     expect(step.verdict).toBe('Same as the standard');
     expect(step.marks).toEqual([]);
   });
@@ -192,7 +204,7 @@ describe('the pairs', () => {
       expect(step.marks).toEqual([{ text: 'Stuck', wrong: false }]);
       expect(step.about).toMatch(/^Was stuck: the (corner|edge)/);
       const pieces = out.inserts.length === 1 ? ['it'] : ['the first piece', 'the second piece'];
-      const labels = step.lines.map((l) => l.label);
+      const labels = step.lines.map((l) => lineLabel(l, true));
       pieces.forEach((piece, n) => {
         expect(labels[n]).toMatch(
           new RegExp(`^Standard: take ${piece} out, [34] moves, (red|green|blue|orange) in front$`),
@@ -238,7 +250,12 @@ describe('the last layer', () => {
       "Yours, 8 moves: U' M2 U M U2 M' U M2",
     ]);
     expect(pll).toMatchObject({ verdict: 'Right', about: 'Ua' });
-    expect(pll.note).toBeUndefined();
+    expect(pll.movesNote).toBeUndefined();
+    // Without detailed mode only the algorithm, without its number of moves.
+    expect(pll.lines.map((l) => [lineLabel(l, false), l.yours ?? false])).toEqual([
+      ['Standard', false],
+      ['Yours', true],
+    ]);
   });
 
   it('writes the turns of a followed look when you went back and forth in it', () => {
@@ -277,7 +294,7 @@ describe('the last layer', () => {
     const steps = reviewSteps(solve);
     expect(byName(steps, 'Corners')).toMatchObject({
       verdict: '1 wrong turn',
-      note: 'Slices and wide turns are written as the faces that turned.',
+      movesNote: 'Slices and wide turns are written as the faces that turned.',
     });
     expect(wrongMarks(steps)).toEqual(['Corners: 1 wrong turn']);
     expect(steps[firstOpen(steps)].name).toBe('Corners');
@@ -299,7 +316,7 @@ describe('the last layer', () => {
     expect(first.endTurn).toBe(6);
     const steps = reviewSteps(solve);
     expect(byName(steps, 'Corners')).toMatchObject({ verdict: 'Your own way', marks: [] });
-    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 7 moves');
+    expect(byName(steps, 'Corners').lines[1].count).toBe('7 moves');
   });
 
   it('counts the wrong turns before you went your own way, and marks them', () => {
@@ -335,7 +352,7 @@ describe('the last layer', () => {
     const start = applyTurns(SOLVED, invertTurns([...SUNE, ...T_PERM]));
     const steps = reviewSteps(record(SUNE.slice(0, 3), start));
     expect(wrongMarks(steps)).toEqual(['Corners: Not finished']);
-    expect(byName(steps, 'Corners').lines[1].label).toBe('Yours, 3 moves');
+    expect(byName(steps, 'Corners').lines[1].count).toBe('3 moves');
     expect(byName(steps, 'PLL')).toMatchObject({ time: '—', verdict: 'Not reached' });
   });
 
