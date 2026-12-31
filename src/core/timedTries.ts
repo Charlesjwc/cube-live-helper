@@ -51,10 +51,12 @@ export function timedTries(input: {
   const { start, turns, states, times, solvedAt } = input;
   const tries = stageTries(start, states);
   const last = tries.at(-1);
-  let unfinished: Try | null = last && !tryFinished(last, states) ? last : null;
-  if (!unfinished && last?.stage !== 'pll') {
-    // The next step, without turns so far.
-    const stage = STAGES[last ? STAGES.indexOf(last.stage) + 1 : 0];
+  let unfinished: Try | null = last && !last.mistake && !tryFinished(last, states) ? last : null;
+  if (!unfinished && (last?.stage !== 'pll' || last.mistake)) {
+    // The next step, without turns so far. Only a PLL whose wrong turn solved F2L again can be a
+    // mistake with nothing after it: then comes OLL.
+    const next = last ? STAGES.indexOf(last.stage) + 1 : 0;
+    const stage = last?.mistake ? 'oll' : STAGES[next];
     unfinished = { stage, from: turns.length, to: turns.length - 1, mistake: false };
     tries.push(unfinished);
   }

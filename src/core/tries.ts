@@ -152,8 +152,9 @@ function solvedNext(done: number[], i: number): boolean {
  * algorithm; without one, the first turn after your U turns.
  */
 function lastOfMistake(at: (i: number) => CubeState, starts: number[], f2lAgain: number): number {
+  // What was done before F2L was last solved went well, so only look after that.
   const lastWhere = (is: (paths: number, start: number) => boolean) => {
-    for (let i = f2lAgain - 1; i >= starts[0]; i--) {
+    for (let i = f2lAgain - 1; i >= starts.at(-1)!; i--) {
       if (starts.some((s) => s <= i && is(onPaths(at(s), at(i)), s))) return i;
     }
     return null;

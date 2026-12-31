@@ -43,6 +43,7 @@ export function ownTimeText(
 /** A try's own time as text; `end` is now while you are on it. */
 export function tryTimeText(t: TimedTry, end = t.end): string {
   if (end === null) return '—';
+  if (t.mistake) return formatTime(end - t.start); // Never a skip, however short.
   return ownTimeText(t.stage, end - t.start, { at: end, moves: t.moves }, !t.turnsKnown);
 }
 

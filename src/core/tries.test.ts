@@ -212,15 +212,23 @@ describe('a solve without a mistake', () => {
     expect(triesOf(CROSS, F2L, OLL, own)).toHaveLength(4);
   });
 
-  it('is an OLL that goes on when the wrong turn itself solves F2L again', () => {
-    // Sune with U instead of U2.
-    const s = solved(CROSS, F2L, "L D L' D L D L'", inverse("L D L' D L D L'"), OLL, PLL);
-    expect(stageTries(s.start, s.states.slice(0, 11)).map((t) => t.stage)).toEqual([
-      'cross',
-      'f2l',
-      'oll',
-    ]);
-    expect(stageTries(s.start, s.states).some((t) => t.mistake)).toBe(false);
+  it('has no algorithm where one wrong turn solves F2L again off every known path', () => {
+    // So a mistake always has turns after it, today. The rule covers it for algorithms to come.
+    for (const algorithm of ALGORITHMS) {
+      const all = turnsOf(algorithm.alg, LL_FRAMES[0]);
+      const start = applyTurns(SOLVED, invertTurns(all));
+      const states = statesAfter(start, all);
+      for (let n = 1; n < all.length; n++) {
+        for (const face of FACES) {
+          for (const amount of [1, 2, 3] as const) {
+            const wrong = applyTurn(states[n - 1], { face, amount });
+            if (f2lDone(states[n - 1]) || !f2lDone(wrong)) continue;
+            const tries = stageTries(start, [...states.slice(0, n), wrong]);
+            expect(tries.some((t) => t.mistake)).toBe(false);
+          }
+        }
+      }
+    }
   });
 });
 
@@ -289,6 +297,20 @@ describe('a mistake', () => {
       { stage: 'f2l', from: 1, to: 2, mistake: true },
     ]);
     expect(tries.map((t) => t.stage)).toEqual(['cross', 'f2l', 'cross', 'f2l', 'oll', 'pll']);
+  });
+
+  it('ends in the attempt that failed, not in a whole algorithm before it', () => {
+    // On Sune: all of H, which starts the same and keeps F2L, and then turns on no algorithm.
+    const s = new Solver(solved(CROSS, F2L, OLL, PLL).start);
+    const h = turnsOf(findAlgorithm('oll-corners', 'H')!.alg, LL_FRAMES[0]);
+    s.play([...turns(`${CROSS} ${F2L}`), ...h]);
+    const kept = s.all.length;
+    s.play(turns("U L D L' U'"));
+    s.solveF2l();
+    s.solveTo(4);
+    const mistake = stageTries(s.start, s.states).find((t) => t.mistake);
+    if (mistake) expect(mistake.to).toBeGreaterThanOrEqual(kept);
+    expect(mistake).toBeDefined();
   });
 
   it('only shows once F2L is solved again', () => {
