@@ -111,7 +111,7 @@ test('losing the cube says how to wake it, and disconnecting ends Practice', asy
 test('a solve goes on with the time and the stages after a disconnect', async ({ page }) => {
   await openWithCube(page, SCRAMBLE);
   await startSolve(page);
-  await play(page, SOLUTION[0]);
+  await play(page, SOLUTION_TURNS[0]);
   await page.getByRole('button', { name: 'Cube connected' }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await expect(page.locator('.step-card')).toHaveCount(0);
