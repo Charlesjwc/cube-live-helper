@@ -1,8 +1,9 @@
 import { applyTurn, type CubeState } from '../core/cube';
 import { invertTurns } from '../core/moves';
-import { step, type TimerEffect, type TimerEvent } from '../core/timer';
+import { beepsDue, step, type TimerEffect, type TimerEvent } from '../core/timer';
 import { addSolve } from '../data/db';
 import type { SavedSolve } from '../data/solve';
+import { beep } from './beep';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
 import { followScramble } from './scrambleFollower';
@@ -162,11 +163,14 @@ function typingInTextField(e: KeyboardEvent): boolean {
  * this event starts one.
  */
 export function send(event: TimerEvent, cube = useApp.getState().cube): void {
-  const { timer, inspection, startWay, stopWay } = useTimer.getState();
+  const { timer, now: before, inspection, startWay, stopWay, beeps } = useTimer.getState();
   // A turn can only start the timer when the app sees the turns.
   const start = cubeKnown(useApp.getState()) ? startWay : 'hold';
   const { state, effect } = step(timer, event, { inspection, start, stop: stopWay });
-  useTimer.setState({ timer: state, now: performance.now() });
+  const now = performance.now();
+  useTimer.setState({ timer: state, now });
+  const due = beeps ? beepsDue(state, before, now) : 0;
+  if (due > 0) void beep(due);
   if (effect) void onEffect(effect, cube, event.type === 'turn');
   keepAnimating();
 }

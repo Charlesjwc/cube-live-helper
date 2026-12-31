@@ -3,7 +3,9 @@ import { INITIAL_STATE, type StartWay, type StopWay, type TimerState } from '../
 import type { ScrambleProgress } from '../core/scrambleProgress';
 import type { Splits, SubSplits } from '../core/timing';
 import {
+  beepsSetting,
   colorScrambleSetting,
+  hideTimeSetting,
   inspectionSetting,
   scramblePictureSetting,
   startSetting,
@@ -28,6 +30,10 @@ export interface TimerStore {
   inspection: boolean;
   startWay: StartWay;
   stopWay: StopWay;
+  /** No times on the screen during a solve (saved). */
+  hideTime: boolean;
+  /** Beeps at 8 and 12 seconds of the inspection (saved). */
+  beeps: boolean;
   /** null while a scramble is being generated. */
   scramble: string | null;
   /** How far you are with it; null while the timer runs or the cube can't be followed. */
@@ -69,6 +75,8 @@ export const useTimer = create<TimerStore>(() => ({
   inspection: inspectionSetting.load(),
   startWay: startSetting.load(),
   stopWay: stopSetting.load(),
+  hideTime: hideTimeSetting.load(),
+  beeps: beepsSetting.load(),
   scramble: null,
   scrambleProgress: null,
   solves: [],

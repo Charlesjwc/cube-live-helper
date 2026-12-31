@@ -86,11 +86,16 @@ this also stops the timer, and the solve is marked "Resynced".
      first tap starts the inspection and the second one gets the timer ready.
    - **Stop: Press space.** Solving the cube doesn't stop the timer, only space does. The time until you
      press counts for the last step.
+
+   **Hide the running time** in the settings shows only the stages until you finish, so you don't
+   watch the clock.
+
 3. Press **Inspection off** under the time to turn on WCA-style inspection (before you connect a cube,
    it is in the settings): tap space to start it, then hold and let go to start the solve. A band
    across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
    you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the band is then empty.
    Turning the connected cube before you start is a DNF too. You can change that on the solve's page.
+   **Beep at 8 s and 12 s** in the settings plays one beep, then two, when the band changes color.
 4. On the right, **Last solve** shows how the solve went, and **Recent solves** your best, ao5, ao12 and
    the newest three solves. **Review**, or a click on a solve, opens its own
    page, where you can look at each step ([see below](#look-back-at-a-solve)), change its penalty,

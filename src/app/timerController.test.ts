@@ -24,6 +24,8 @@ vi.mock('../device/connect', () => ({
     disconnect: async () => {},
   }),
 }));
+const beep = vi.fn();
+vi.mock('./beep', () => ({ beep: (times: number) => beep(times) }));
 vi.mock('./scramble', () => ({ newScramble: async () => 'R U' }));
 vi.mock('../data/db', () => ({
   addSolve: async (solve: SavedSolve) => void saved.push(solve),
@@ -191,5 +193,26 @@ describe('the timer with a cube', () => {
     location.hash = '';
     turn('F', 300);
     expect(useTimer.getState().timer).toMatchObject({ type: 'running', startedAt: 300 });
+  });
+
+  it('beeps at 8 and 12 seconds of the inspection, only when that is on', async () => {
+    const { useTimer } = await setUp();
+    const { send } = await import('./timerController');
+    const inspect = () => {
+      beep.mockClear();
+      for (const at of [0, 7900, 8000, 8100, 12000, 12100, 16000]) {
+        now = at;
+        if (at === 0) {
+          send({ type: 'spaceDown', now });
+          send({ type: 'spaceUp', now });
+        } else send({ type: 'tick', now });
+      }
+      send({ type: 'escape', now });
+      return beep.mock.calls.flat();
+    };
+    useTimer.setState({ inspection: true, beeps: true });
+    expect(inspect()).toEqual([1, 2]);
+    useTimer.setState({ beeps: false });
+    expect(inspect()).toEqual([]);
   });
 });
