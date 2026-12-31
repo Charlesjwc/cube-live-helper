@@ -208,8 +208,13 @@ Only the 4 white edges matter, which gives 190,080 positions: few enough to meas
 
 ## 10. Reviewing a solve
 
-Everything is worked out from the saved turns; nothing extra is saved. Moves are counted with the one
-counting rule (section 7). A resynced solve has no review of its turns, because some are missing.
+The cross and the pairs are worked out from the saved turns alone. For OLL and PLL each look is saved
+with the solve: its case, its wrong turns and whether you followed the algorithm. Moves are counted
+with the one counting rule (section 7).
+
+**A resynced solve** has no review of the cross and the pairs, because turns are missing. Its OLL and
+PLL looks are still shown, and can be marked. A step whose end the app missed says "Not known, a turn
+was missed", and is not marked.
 
 **Marked as wrong:** a cross or pair with one or more extra moves, an OLL step or PLL with a wrong
 turn, and a step that was not finished. Not marked: your own way, a pair that was stuck, and a
