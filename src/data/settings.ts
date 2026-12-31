@@ -38,7 +38,7 @@ function setting(name: string, byDefault: boolean) {
 /** The 15-second inspection before a solve. */
 export const inspectionSetting = setting('inspection', false);
 
-/** The Helper switch: show the Helper panel. */
+/** The Helper switch: show the steps during a solve. */
 export const helperSetting = setting('helper', true);
 
 /** The picture of the cube after the scramble, on the timer page. */

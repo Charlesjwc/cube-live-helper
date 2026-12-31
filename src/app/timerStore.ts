@@ -5,7 +5,7 @@ import { inspectionSetting, scramblePictureSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
-export interface HistoryPlace {
+interface HistoryPlace {
   rows: number;
   top: number;
 }

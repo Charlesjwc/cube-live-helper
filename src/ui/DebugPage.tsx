@@ -2,23 +2,22 @@ import { useState } from 'react';
 import { isSolved } from '../core/cube';
 import { webBluetoothAvailable } from '../device/connect';
 import { loadMac, normalizeMac, saveMac } from '../device/mac';
-import { LIBRARY_NAMES, type LibraryId } from '../device/types';
+import { LIBRARY_NAMES } from '../device/types';
 import { CubeView } from './CubeView';
 import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp, type AppState } from '../app/store';
 
-const DEMO = new URLSearchParams(location.search).has('demo');
-
 /** The connection test page, a debug tool (opened from the settings, or with #debug). */
 export function DebugPage() {
+  const demo = useApp((s) => s.library === 'demo');
   return (
     <main>
       <div className="page-head">
         <button onClick={() => goToPage('settings')}>Back to settings</button>
         <h2 className="page-title">Debug page</h2>
       </div>
-      {!webBluetoothAvailable() && !DEMO && (
+      {!webBluetoothAvailable() && !demo && (
         <p className="warning">
           This browser has no Web Bluetooth. Open this page in Chrome or Edge on a computer.
         </p>
@@ -42,29 +41,14 @@ export function DebugPage() {
 }
 
 function ConnectPanel() {
-  const { library, status, statusText, deviceName, mac, battery } = useApp();
+  const { status, statusText, deviceName, mac, battery } = useApp();
   const [macText, setMacText] = useState(loadMac());
   const busy = status === 'connecting';
   const live = status === 'connected' || status === 'reconnecting';
-  const libraries: LibraryId[] = DEMO ? ['smartcube', 'demo'] : ['smartcube'];
 
   return (
     <div>
       <h2>Connection</h2>
-      <label>
-        Bluetooth library
-        <select
-          value={library}
-          disabled={busy || live}
-          onChange={(e) => session.setLibrary(e.target.value as LibraryId)}
-        >
-          {libraries.map((id) => (
-            <option key={id} value={id}>
-              {LIBRARY_NAMES[id]}
-            </option>
-          ))}
-        </select>
-      </label>
       <label>
         Cube MAC address (only if asked)
         <input

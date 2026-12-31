@@ -1,18 +1,14 @@
-import { F2L_GROUP_LABELS } from '../core/algorithms';
 import type { CubeState } from '../core/cube';
-import { PAIR_NAMES, type PairStatus } from '../core/f2l';
+import { PAIR_NAMES, type CaseStatus, type PairStatus, type StuckStatus } from '../core/f2l';
 import type { F2lTracker } from '../core/f2lTracker';
 import { U_TEXT, type Frame } from '../core/moves';
 import { f2lMask, heldStickers } from '../core/view';
 import { CubePicture } from './CubePicture';
 import { StepCard, firstTurn } from './StepCard';
-import { stuckShort, stuckWhere } from '../app/f2lText';
+import { caseAbout, stuckShort, stuckWhere } from '../app/f2lText';
+import { capitalize } from '../app/words';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
-type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
-type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Green-red: the edge is in the blue-orange slot." */
 const stuckSentence = (p: StuckStatus) =>
@@ -75,12 +71,12 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
     );
   }
 
-  const { f2lCase, frame, pre, alg } = t.pairs[shownPair] as CaseStatus;
-  const group = F2L_GROUP_LABELS[f2lCase.group];
+  const status = t.pairs[shownPair] as CaseStatus;
+  const { frame, pre, alg } = status;
   return (
     <StepCard
       title={`${pairTitle}, ${PAIR_NAMES[shownPair]}`}
-      about={`Case ${f2lCase.number}, ${group.charAt(0).toLowerCase()}${group.slice(1)}`}
+      about={caseAbout(status)}
       picture={<F2lPicture state={t.state} frame={frame} pairs={[...solvedPairs, shownPair]} />}
       caption="Yellow on top"
       front={frame.F}
@@ -92,7 +88,7 @@ export function F2lView({ tracker: t }: { tracker: Shown }) {
 }
 
 /** The F2L picture: the pairs in color are the ones already in, and the one shown. */
-export function F2lPicture(props: { state: CubeState; frame: Frame; pairs: number[] }) {
+function F2lPicture(props: { state: CubeState; frame: Frame; pairs: number[] }) {
   const { state, frame, pairs } = props;
   return (
     <CubePicture

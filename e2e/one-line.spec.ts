@@ -3,12 +3,10 @@ import { ALGORITHMS } from '../src/core/algorithms';
 import { LL_FRAMES } from '../src/core/moves';
 import { startTracker } from '../src/core/tracker';
 import { caseState } from '../src/core/view';
+import { LONG_SCRAMBLE, openWithCube } from './demoCube';
 import { setStore } from './setStore';
 
 // Algorithms and scrambles stay on one line: they get smaller instead of wrapping.
-
-/** As long as a scramble gets: 22 moves, all of them two characters. */
-const LONG_SCRAMBLE = Array.from({ length: 22 }, (_, i) => ['D2', "B'", 'U2'][i % 3]).join(' ');
 
 /** How a line is drawn: its text size, its lines, and how far it sticks out of its box. */
 const measure = (line: Locator) =>
@@ -33,17 +31,6 @@ async function expectOneLine(line: Locator, text: string, largest: number, small
   expect(size, text).toBeGreaterThan(smallest);
 }
 
-async function open(page: Page) {
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await expect(page.locator('.scramble')).not.toHaveText('Generating scramble…', {
-    timeout: 30_000,
-  });
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-}
-
 const showScramble = (page: Page, scramble: string) =>
   setStore(page, '/src/app/timerStore.ts', 'useTimer', { scramble });
 
@@ -55,7 +42,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await open(page);
+    await openWithCube(page);
     await showScramble(page, LONG_SCRAMBLE);
     await expectOneLine(page.locator('.scramble'), LONG_SCRAMBLE, 60, 16);
 
@@ -76,7 +63,7 @@ for (const [width, height] of [
 
 test('the scramble shrinks with the window and grows back', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 700 });
-  await open(page);
+  await openWithCube(page);
   await showScramble(page, LONG_SCRAMBLE);
   const scramble = page.locator('.scramble');
   const size = async () => (await measure(scramble)).size;

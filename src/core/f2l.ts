@@ -38,7 +38,7 @@ export type PairStatus =
       pre: Auf;
       alg: string;
       /**
-       * The moves of the algorithm with the U turn first, counted as the splits table does: a U
+       * The moves of the algorithm with the U turn first, counted as the splits do: a U
        * turn right before a `d` is one move with it, and rotations don't count.
        */
       turns: number;
@@ -46,6 +46,9 @@ export type PairStatus =
 
 /** A pair that one of the 41 algorithms puts in. */
 export type CaseStatus = Extract<PairStatus, { kind: 'case' }>;
+
+/** A pair with a piece in another pair's slot. */
+export type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
 
 interface TableEntry {
   f2lCase: F2lCase;
@@ -134,7 +137,7 @@ export function suggestPair(pairs: PairStatus[]): number | null {
 }
 
 /** An insert that takes a stuck piece out of a slot. */
-export interface Insert {
+interface Insert {
   /** The slot the insert is done in (pair number); it is at your front-right. */
   slot: number;
   frame: Frame;

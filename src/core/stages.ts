@@ -60,11 +60,6 @@ export function ollDone(s: CubeState): boolean {
   return true;
 }
 
-/** Every piece is home: the cube is solved. */
-export function pllDone(s: CubeState): boolean {
-  return isSolved(s);
-}
-
 /**
  * How many stages are done, in order: 0 = not even the cross, 4 = solved. Each check includes
  * the ones before it, so this is the first one that fails.
@@ -73,7 +68,7 @@ export function stagesDone(s: CubeState): 0 | 1 | 2 | 3 | 4 {
   if (!crossDone(s)) return 0;
   if (!f2lDone(s)) return 1;
   if (!ollDone(s)) return 2;
-  if (!pllDone(s)) return 3;
+  if (!isSolved(s)) return 3;
   return 4;
 }
 

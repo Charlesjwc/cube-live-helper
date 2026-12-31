@@ -1,8 +1,8 @@
-import { ALGORITHMS, caseState, F2L_GROUP_LABELS, type Algorithm } from '../core/algorithms';
+import { caseState, findAlgorithm, type Algorithm } from '../core/algorithms';
 import { preAuf } from '../core/cases';
 import { CROSS_HOLD, crossText } from '../core/cross';
 import { parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
-import { PAIR_NAMES, pairFrame, type CaseStatus } from '../core/f2l';
+import { PAIR_NAMES, pairFrame } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { COLOR_NAMES, LL_FRAMES, U_TEXT, parseAlg, withUFirst, type Frame } from '../core/moves';
 import { STAGES, type Stage } from '../core/stages';
@@ -14,7 +14,7 @@ import {
   type SubStage,
 } from '../core/timing';
 import type { SavedLook, SavedSolve } from '../data/solve';
-import { stuckWhere } from './f2lText';
+import { caseAbout, caseName, stuckWhere } from './f2lText';
 import {
   NOT_KNOWN,
   STAGE_NAMES,
@@ -25,9 +25,7 @@ import {
   inWithCross,
   lookResult,
   moveText,
-  turnsText,
   ownTimeText,
-  plural,
   savedStartAndTurns,
   standardText,
   subSplitsOf,
@@ -36,6 +34,7 @@ import {
   yourMoves,
   yourPairMoves,
 } from './solveText';
+import { plural, turnsText } from './words';
 
 /**
  * What the solve page shows: the steps of a saved solve with their times and marks, and for each
@@ -207,12 +206,6 @@ const extraMark = (extra: number) =>
   extra > 0 ? [{ text: plural(extra, 'extra turn'), wrong: true }] : [];
 
 // ---- the pairs -------------------------------------------------------------------------------
-
-const caseName = ({ f2lCase }: CaseStatus) => `Case ${f2lCase.number}`;
-const caseAbout = (status: CaseStatus) => {
-  const group = F2L_GROUP_LABELS[status.f2lCase.group];
-  return `${caseName(status)}, ${group.charAt(0).toLowerCase()}${group.slice(1)}`;
-};
 
 /** "Pair 1, green-red": the pair that went in as number `index`. */
 export const pairName = (index: number, review: PairReview): string =>
@@ -434,7 +427,7 @@ const noCaseText = (solve: SavedSolve) =>
 /** One try at a last-layer step. */
 function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep {
   const { row, title } = LOOK_NAMES[look.step];
-  const algorithm = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name);
+  const algorithm = findAlgorithm(look.step, look.name);
   const { verdict, wrongTurns, notFinished } = lookResult(solve, look);
   const step: ReviewStep = {
     name: row,
@@ -514,7 +507,7 @@ interface YourLook {
  */
 export function yourLookMoves(solve: SavedSolve, look: SavedLook): YourLook | null {
   const saved = savedStartAndTurns(solve);
-  const algorithm = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name);
+  const algorithm = findAlgorithm(look.step, look.name);
   if (!saved || !algorithm) return null;
   const from = look.startTurn + 1;
   const { frame } = lookStart(solve, look, algorithm);

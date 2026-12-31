@@ -43,12 +43,13 @@ export interface TurnEvent {
   cubeTime: number | null;
   state: CubeState | null;
 }
+
 /**
  * What found that the cube differs from our state: a sticker check while connected, or the first
  * report after a reconnect (automatic, or because you pressed Connect again). Or you said so
  * yourself, with "My cube is solved" ('marked').
  */
-export type ResyncCause = 'check' | 'reconnect' | 'marked';
+type ResyncCause = 'check' | 'reconnect' | 'marked';
 type ResyncListener = (cause: ResyncCause) => void;
 type TurnListener = (e: TurnEvent) => void;
 

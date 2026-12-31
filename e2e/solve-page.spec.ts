@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeSolve } from '../src/data/testSolve.fixture';
+import { SCRAMBLE, collectErrors, openWithCube, play, startSolve } from './demoCube';
 import { setStore } from './setStore';
-import { expectSolves, waitForScramble } from './timerPage';
+import { expectSolves } from './timerPage';
 
 // The page of one solve: its steps, extra info, the penalty, copying and deleting, and solves that
 // miss something. And how you get there: the rows of the History page and what they open.
 
-const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
 /** The known solve with a wrong turn (B, undone) in its Sune. */
 const SOLUTION = "F2 L D L' L B B' D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
 
@@ -17,19 +17,11 @@ const heading = (page: Page) => page.getByRole('heading', { name: /^Solve #/ });
 
 /** Does the known solve with the simulated cube, and opens its page. */
 async function openSolve(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-  await waitForScramble(page);
-  await page.evaluate((alg) => window.demoCube!.play(alg, 20), SCRAMBLE);
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('Space');
-  await expect(page.locator('.solve-time')).toBeVisible();
-  await page.evaluate((alg) => window.demoCube!.play(alg, 50), SOLUTION);
+  const errors = collectErrors(page);
+  await openWithCube(page);
+  await play(page, SCRAMBLE, 20);
+  await startSolve(page);
+  await play(page, SOLUTION, 50);
   await expectSolves(page, 1);
   await page.getByRole('button', { name: 'Review' }).click();
   await expect(heading(page)).toHaveText('Solve #1');

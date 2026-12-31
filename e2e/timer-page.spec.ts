@@ -1,26 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeSolve } from '../src/data/testSolve.fixture';
+import { LONG_SCRAMBLE, SCRAMBLE, SOLUTION, openWithCube, play, startSolve } from './demoCube';
 import { setStore } from './setStore';
 import { expectSolves, rows, waitForScramble } from './timerPage';
 
 // The timer page between solves: the connect card, the last solve and the newest ones, and that
 // everything fits in the window.
 
-const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
-const SOLUTION = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
-/** As long as a scramble gets. */
-const LONG_SCRAMBLE = Array.from({ length: 22 }, (_, i) => ['D2', "B'", 'U2'][i % 3]).join(' ');
-
 const connectCard = (page: Page) => page.locator('.connect-card');
 const digits = (page: Page) => page.locator('.digits');
-
-async function startSolve(page: Page) {
-  await waitForScramble(page);
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('Space');
-  await expect(page.locator('.solve-time')).toBeVisible();
-}
 
 const overflow = (page: Page) =>
   page.evaluate(() => {
@@ -95,9 +83,9 @@ test('the page before the cube, after a solve without it, and after one with it'
   await connectCard(page).getByRole('button', { name: 'Connect' }).click();
   await expect(digits(page)).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-  await page.evaluate((alg) => window.demoCube!.play(alg, 20), SCRAMBLE);
+  await play(page, SCRAMBLE, 20);
   await startSolve(page);
-  await page.evaluate((alg) => window.demoCube!.play(alg, 40), SOLUTION);
+  await play(page, SOLUTION, 40);
   await expectSolves(page, 3);
   await waitForScramble(page);
   await expect(page.locator('.stage-row')).toHaveCount(4);
@@ -147,15 +135,11 @@ test('the page before the cube, after a solve without it, and after one with it'
 });
 
 test('Last solve shows the pairs you did when F2L was not finished', async ({ page }) => {
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await connectCard(page).getByRole('button', { name: 'Connect' }).click();
-  await expect(digits(page)).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-  await page.evaluate((alg) => window.demoCube!.play(alg, 20), SCRAMBLE);
+  await openWithCube(page);
+  await play(page, SCRAMBLE, 20);
   await startSolve(page);
   // The cross, which comes with three pairs.
-  await page.evaluate((turn) => window.demoCube!.play(turn, 20), SOLUTION.split(' ')[0]);
+  await play(page, SOLUTION.split(' ')[0], 20);
   await page.keyboard.press('Space');
   await expectSolves(page, 1);
   await expect(page.locator('.stage-row-time').nth(1)).toHaveText('—');
@@ -173,7 +157,6 @@ test('the picture of the scramble, and "Scrambled correctly" when your cube is l
     picture
       .locator('rect')
       .evaluateAll((all) => all.map((sticker) => sticker.getAttribute('data-color')).join(''));
-  const play = (alg: string) => page.evaluate((a) => window.demoCube!.play(a, 20), alg);
 
   // Without a cube it is in the connect card.
   await waitForScramble(page);
@@ -187,11 +170,11 @@ test('the picture of the scramble, and "Scrambled correctly" when your cube is l
   await connectCard(page).getByRole('button', { name: 'Connect' }).click();
   await expect(page.getByText('Your cube', { exact: true })).toBeVisible();
   await expect(right).toHaveCount(0);
-  await play('R U');
+  await play(page, 'R U');
   await expect(right).toBeVisible();
-  await play('F');
+  await play(page, 'F');
   await expect(right).toHaveCount(0);
-  await play("F'");
+  await play(page, "F'");
   await expect(right).toBeVisible();
 
   // While reconnecting, the cube stays but nothing is said.

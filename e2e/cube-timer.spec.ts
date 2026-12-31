@@ -1,23 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SCRAMBLE, SOLUTION, collectErrors, openWithCube, play, startSolve } from './demoCube';
 import { expectSolves, rows } from './timerPage';
 
 // Times solves with the simulated cube: live splits, the stop on the solving turn, and the
 // space-stop penalty (+2 one turn away, DNF further).
 
-// The known solve of knownSolve.fixture.ts, in our model's letters.
-const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
-const SOLUTION = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'";
 const SOLUTION_TURNS = SOLUTION.split(' ');
-
-const play = (page: Page, alg: string, everyMs: number) =>
-  page.evaluate(([a, ms]) => window.demoCube!.play(a, ms), [alg, everyMs] as const);
-
-async function startTimer(page: Page) {
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('Space');
-  await expect(page.locator('.hint')).toHaveCount(0);
-}
 
 async function stopWithSpace(page: Page) {
   await page.keyboard.down('Space');
@@ -27,17 +15,12 @@ async function stopWithSpace(page: Page) {
 test('the cube fills in the splits, stops the timer, and sets the space-stop penalty', async ({
   page,
 }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  const errors = collectErrors(page);
+  await openWithCube(page);
 
   // A full solve, stopped by the cube.
   await play(page, SCRAMBLE, 20);
-  await startTimer(page);
+  await startSolve(page);
   await play(page, SOLUTION, 150);
   await expectSolves(page, 1);
   await expect(page.locator('.hint')).toBeVisible();
@@ -63,7 +46,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
 
   // Stopped with space one turn before solved: +2.
   await play(page, SCRAMBLE, 20);
-  await startTimer(page);
+  await startSolve(page);
   await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
   await stopWithSpace(page);
   await expectSolves(page, 2);
@@ -73,7 +56,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
 
   // Two turns before solved: DNF.
   await play(page, SCRAMBLE, 20);
-  await startTimer(page);
+  await startSolve(page);
   await play(page, SOLUTION_TURNS.slice(0, -2).join(' '), 50);
   await stopWithSpace(page);
   await expectSolves(page, 3);
@@ -84,7 +67,7 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
   // The solving turn is lost over Bluetooth: the sticker check finds the cube solved and the
   // timer stops at the last turn it saw.
   await play(page, SCRAMBLE, 20);
-  await startTimer(page);
+  await startSolve(page);
   await play(page, SOLUTION_TURNS.slice(0, -1).join(' '), 50);
   await page.evaluate(() => window.demoCube!.skipNextTurn());
   await play(page, SOLUTION_TURNS.at(-1)!, 20);
@@ -105,15 +88,11 @@ test('the cube fills in the splits, stops the timer, and sets the space-stop pen
 
 for (const kind of ['by hand', 'by itself']) {
   test(`reconnecting ${kind} onto a solved cube keeps the timer running`, async ({ page }) => {
-    await page.goto('/?demo');
-    await page.evaluate(() => window.demoCube!.pause());
+    await openWithCube(page);
     const connect = page.getByRole('button', { name: 'Connect cube' });
-    await connect.click();
-    await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-    await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
 
     await play(page, SCRAMBLE, 20);
-    await startTimer(page);
+    await startSolve(page);
     await play(page, SOLUTION_TURNS.slice(0, 4).join(' '), 50);
     if (kind === 'by hand') {
       await page.getByRole('button', { name: 'Cube connected' }).click();
@@ -142,16 +121,11 @@ for (const kind of ['by hand', 'by itself']) {
 }
 
 test('the pairs and OLL steps have splits, also in History', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?demo');
-  await page.evaluate(() => window.demoCube!.pause());
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
+  const errors = collectErrors(page);
+  await openWithCube(page);
 
   await play(page, SCRAMBLE, 20);
-  await startTimer(page);
+  await startSolve(page);
   await play(page, SOLUTION, 50);
   await expectSolves(page, 1);
   const last = page.locator('.last-solve');

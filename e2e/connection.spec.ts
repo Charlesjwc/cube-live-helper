@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CORNER_TO_CUBING, EDGE_TO_CUBING } from '../src/ui/toKPattern';
+import { collectErrors } from './demoCube';
 
 // Drives the connection test page with the simulated cube: turns, sticker checks, a dropped
 // turn, sleeping and reconnecting, and finally compares the 3D cube with the pretend cube.
@@ -17,38 +19,37 @@ async function statNumber(page: Page, label: string): Promise<number> {
  * cubing.js's, which numbers pieces differently, so the slot mapping from toKPattern.ts is used.
  */
 async function cubeViewMatchesDemo(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    const EDGE_TO_CUBING = [1, 0, 3, 2, 5, 4, 7, 6, 8, 9, 11, 10];
-    const CORNER_TO_CUBING = [0, 3, 2, 1, 4, 5, 6, 7];
-    type Orbit = { pieces: number[]; orientation: number[] };
-    const player = document.querySelector('twisty-player') as unknown as {
-      experimentalModel: {
-        currentPattern: { get(): Promise<{ patternData: Record<string, Orbit> }> };
+  return page.evaluate(
+    async ([edges, corners]) => {
+      type Orbit = { pieces: number[]; orientation: number[] };
+      const player = document.querySelector('twisty-player') as unknown as {
+        experimentalModel: {
+          currentPattern: { get(): Promise<{ patternData: Record<string, Orbit> }> };
+        };
       };
-    };
-    const shown = (await player.experimentalModel.currentPattern.get()).patternData;
-    const real = window.demoCube!.state();
-    return (
-      real.ep.every(
-        (piece, slot) =>
-          shown.EDGES.pieces[EDGE_TO_CUBING[slot]] === EDGE_TO_CUBING[piece] &&
-          shown.EDGES.orientation[EDGE_TO_CUBING[slot]] === real.eo[slot],
-      ) &&
-      real.cp.every(
-        (piece, slot) =>
-          shown.CORNERS.pieces[CORNER_TO_CUBING[slot]] === CORNER_TO_CUBING[piece] &&
-          shown.CORNERS.orientation[CORNER_TO_CUBING[slot]] === real.co[slot],
-      )
-    );
-  });
+      const shown = (await player.experimentalModel.currentPattern.get()).patternData;
+      const real = window.demoCube!.state();
+      return (
+        real.ep.every(
+          (piece, slot) =>
+            shown.EDGES.pieces[edges[slot]] === edges[piece] &&
+            shown.EDGES.orientation[edges[slot]] === real.eo[slot],
+        ) &&
+        real.cp.every(
+          (piece, slot) =>
+            shown.CORNERS.pieces[corners[slot]] === corners[piece] &&
+            shown.CORNERS.orientation[corners[slot]] === real.co[slot],
+        )
+      );
+    },
+    [EDGE_TO_CUBING, CORNER_TO_CUBING],
+  );
 }
 
 test('the page follows the simulated cube, resyncs and reconnects', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const errors = collectErrors(page);
 
   await page.goto('/?demo#debug');
-  await page.getByRole('combobox').selectOption('demo');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.status')).toHaveText(/Connected to Demo cube/);
 

@@ -62,6 +62,7 @@ src/
     extraInfo.ts          Its "Extra info": the numbers and every move of the solve
     historyDetails.ts     What an opened row of the History page shows
     f2lText.ts            Words for F2L pairs and stuck pieces
+    words.ts              Small text helpers: "8 turns", a capital or small first letter
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
             shows TopBar and the page:
     TimerPage             The scramble and the time. ConnectCard until there is a cube, RecentSolves
@@ -73,9 +74,10 @@ src/
     SettingsPage, DebugPage
     Shared                AlgLine (every algorithm and scramble, on one line), CubePicture (the cube
                           as you hold it), CubeView (the live 3D cube, with toKPattern.ts),
-                          SplitParts (the pairs and OLL steps), SolveFiles (Export and Import)
+                          SplitParts (the pairs and OLL steps), SolveFiles (Export and Import),
+                          useCubeHere (is there a cube to help with)
     styles.css, stickerColors.ts   The app's colors are only at the top of styles.css
-e2e/        Browser tests, one file per area
+e2e/        Browser tests, one file per area. demoCube.ts connects and turns the simulated cube
 vendor/     The Bluetooth library's built copy
 start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start
 ```
@@ -114,7 +116,7 @@ recorder) and the helper controller → their stores → React.
 | --- | --- |
 | `npm test` | Unit tests. One file: `npx vitest run src/core/f2l.test.ts` |
 | `npm run typecheck`, `npm run lint` | Types; formatting (`npm run format` fixes it) |
-| `npm run test:e2e` | Browser tests, about a minute. One file: `npm run test:e2e -- e2e/f2l.spec.ts` |
+| `npm run test:e2e` | Browser tests, about two minutes. One file: `npm run test:e2e -- e2e/f2l.spec.ts` |
 
 In a cloud session, install with `npm ci` and run the browser tests with
 `CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e`.

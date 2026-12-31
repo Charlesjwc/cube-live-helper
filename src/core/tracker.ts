@@ -10,7 +10,7 @@
  */
 
 import { sameState, type CubeState, type Face, type FaceTurn } from './cube';
-import { ALGORITHMS, type Algorithm, type Step } from './algorithms';
+import { ALGORITHMS, findAlgorithm, type Algorithm, type Step } from './algorithms';
 import { LL_FRAMES, invertTurns, parseAlg, simplifyTurns, type AlgStep, type Frame } from './moves';
 import { finalAuf, holdAdvice, preAuf, recognize, type Auf, type Recognition } from './cases';
 import { f2lDone } from './stages';
@@ -31,7 +31,7 @@ export interface Wrong {
 }
 
 /** What one look (one step: OLL edges, OLL corners or PLL) needs to remember. */
-export interface Look {
+interface Look {
   /** The cube state when the case was recognized, updated by your U turns before you start. */
   readyState: CubeState;
   /** The cube state now. */
@@ -126,7 +126,7 @@ function recognizeState(state: CubeState, lastFrame: Frame | null): Result {
     };
   }
   // A case no rule names, or no hold fits: can't happen on a real cube, but never crash.
-  const algorithm = ALGORITHMS.find((a) => a.step === rec.step && a.name === rec.name);
+  const algorithm = findAlgorithm(rec.step, rec.name);
   let advice: { frame: Frame; auf: Auf } | null = null;
   try {
     if (algorithm) advice = holdAdvice(state, algorithm, lastFrame);

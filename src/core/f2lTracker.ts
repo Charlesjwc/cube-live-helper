@@ -28,7 +28,7 @@ export const F2L_OFF_AFTER_UNDO_TURNS = 5;
  */
 export const F2L_RESTART_AFTER_BROKEN_TURNS = 6;
 
-export interface Candidate {
+interface Candidate {
   pair: number;
   frame: Frame;
   /** The path text: the U turn to make first (if any), then the algorithm. */

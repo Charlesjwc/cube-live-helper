@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import { restartHelper } from '../app/helperController';
 import { session } from '../app/session';
 import { useApp } from '../app/store';
+import { capitalize } from '../app/words';
 import type { Face } from '../core/cube';
 import { COLOR_NAMES } from '../core/moves';
 import { AlgLine, type Move } from './AlgLine';
 import { holdColors } from './stickerColors';
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 interface Props {
   title: string;

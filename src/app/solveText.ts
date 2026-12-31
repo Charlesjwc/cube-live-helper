@@ -9,13 +9,14 @@ import {
   type SubSplits,
   type SubStage,
 } from '../core/timing';
-import { ALGORITHMS } from '../core/algorithms';
+import { findAlgorithm } from '../core/algorithms';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
 import { PAIR_NAMES, pairFrame, type CaseStatus } from '../core/f2l';
 import { userTurnText, withUFirst, type Frame } from '../core/moves';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
+import { plural, turnsText, uncapitalize } from './words';
 
 export const STAGE_NAMES: Record<Stage, string> = {
   cross: 'Cross',
@@ -53,7 +54,7 @@ export function solveText(solve: SavedSolve, number: number): string {
   const lines = [
     `Solve ${number} · ${formatResult(solve.timeMs, solve.penalty)} · ${dateTime(solve.date)}`,
     `Scramble: ${solve.scramble}`,
-    inspectionText(solve),
+    `Inspection: ${solve.inspection && solve.inspectionMs !== null ? 'on, ' : ''}${inspectionText(solve)}`,
   ];
   const { splits } = solve;
   if (!splits) {
@@ -81,11 +82,10 @@ export function solveText(solve: SavedSolve, number: number): string {
   return lines.join('\n');
 }
 
-/** "Inspection: on, 9.21 s" or "Inspection: off". */
-export function inspectionText(solve: SavedSolve): string {
-  if (!solve.inspection) return 'Inspection: off';
-  if (solve.inspectionMs === null) return 'Inspection: on';
-  return `Inspection: on, ${formatTime(solve.inspectionMs)} s`;
+/** "9.21 s", "on" when the time isn't known, or "off". */
+export function inspectionText({ inspection, inspectionMs }: SavedSolve): string {
+  if (!inspection) return 'off';
+  return inspectionMs === null ? 'on' : `${formatTime(inspectionMs)} s`;
 }
 
 /** Local date and time as 2026-12-17 17:37. */
@@ -119,10 +119,9 @@ function lastLayerLines(solve: SavedSolve): string[] {
 }
 
 function lookText(solve: SavedSolve, look: SavedLook): string {
-  const label = ALGORITHMS.find((a) => a.step === look.step && a.name === look.name)?.label;
+  const label = findAlgorithm(look.step, look.name)?.label;
   const { verdict } = lookResult(solve, look);
-  const result =
-    verdict === 'Right' ? '' : ` (${verdict.charAt(0).toLowerCase()}${verdict.slice(1)})`;
+  const result = verdict === 'Right' ? '' : ` (${uncapitalize(verdict)})`;
   return (label ?? look.name) + result;
 }
 
@@ -225,7 +224,7 @@ export function yourCrossMoves(solve: SavedSolve): string[] {
 
 /**
  * Your moves for one pair, one text per move, in the pair's hold. When the review is `joined`,
- * the first one is counted in the pair before in the splits table.
+ * the first one is counted in the split of the pair before.
  */
 export function yourPairMoves(solve: SavedSolve, review: PairReview): string[] {
   return yourMoves(solve, review.fromTurn, review.toTurn, pairFrame(review.pair));
@@ -239,16 +238,12 @@ export function standardText(status: CaseStatus): string {
   return withUFirst(status.pre, status.alg).replace(/(U[2']?) (d[2']?)/g, '($1 $2)');
 }
 
-/** "1 turn", "8 turns": counted in moves (docs/CUBE_LOGIC.md section 7), but the app calls them turns */
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const turnsText = (n: number) => plural(n, 'turn');
-
 /** "Cross: 8 turns (shortest 6)", or "Cross: 6 turns (shortest)" when they are equal. */
 export function crossLine(yours: number, shortest: number): string {
   return `Cross: ${turnsText(yours)} (${yours === shortest ? 'shortest' : `shortest ${shortest}`})`;
 }
 
-/** True when the pair took no turns of its own: a "skip" in the splits table. */
+/** True when the pair took no turns of its own: a "skip" in the splits. */
 export const tookNoTurns = (review: PairReview): boolean => review.toTurn < review.fromTurn;
 
 /** True when the pair at `index` in the list was home when the cross was done. */

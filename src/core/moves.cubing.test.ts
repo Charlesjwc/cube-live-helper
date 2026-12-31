@@ -1,36 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { KPattern, KPuzzle } from 'cubing/kpuzzle';
 import { cube3x3x3 } from 'cubing/puzzles';
-import { SOLVED, applyTurn, type CubeState } from './cube';
+import { SOLVED, applyTurn } from './cube';
+import { toKPattern } from './cubing.fixture';
 import { ALGORITHMS } from './algorithms';
 import { LL_FRAMES, parseAlg } from './moves';
 
 // cubing.js understands wide turns, slices and rotations itself. Holding the cube with yellow
 // up and green in front is cubing.js's "z2" from its own white-up start; the other frames add
 // y turns. If our reader translated a move wrongly, the two would disagree.
-
-// The same conversion as in cube.cubing.test.ts (core tests import nothing from other folders).
-const EDGE_TO_CUBING = [1, 0, 3, 2, 5, 4, 7, 6, 8, 9, 11, 10];
-const CORNER_TO_CUBING = [0, 3, 2, 1, 4, 5, 6, 7];
-
-function toKPattern(kpuzzle: KPuzzle, state: CubeState): KPattern {
-  const solved = kpuzzle.defaultPattern();
-  const edges = { pieces: Array<number>(12), orientation: Array<number>(12) };
-  const corners = { pieces: Array<number>(8), orientation: Array<number>(8) };
-  state.ep.forEach((piece, slot) => {
-    edges.pieces[EDGE_TO_CUBING[slot]] = EDGE_TO_CUBING[piece];
-    edges.orientation[EDGE_TO_CUBING[slot]] = state.eo[slot];
-  });
-  state.cp.forEach((piece, slot) => {
-    corners.pieces[CORNER_TO_CUBING[slot]] = CORNER_TO_CUBING[piece];
-    corners.orientation[CORNER_TO_CUBING[slot]] = state.co[slot];
-  });
-  return new (solved.constructor as typeof KPattern)(kpuzzle, {
-    ...solved.patternData,
-    EDGES: edges,
-    CORNERS: corners,
-  });
-}
 
 const SETUP = ['z2', 'z2 y', 'z2 y2', "z2 y'"];
 const UNDO = ['z2', "y' z2", 'y2 z2', 'y z2'];

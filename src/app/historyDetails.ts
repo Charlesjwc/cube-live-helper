@@ -3,7 +3,8 @@ import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
 import { NOT_FINISHED, PART_NAMES, reviewSteps, type ReviewStep } from './solveReview';
-import { STAGE_NAMES, SUB_STAGES_OF, crossReviewOf, subSplitsOf, turnsText } from './solveText';
+import { STAGE_NAMES, SUB_STAGES_OF, crossReviewOf, subSplitsOf } from './solveText';
+import { turnsText, uncapitalize } from './words';
 
 /** What a row of the History page shows when you open it: a block for each main step. */
 
@@ -14,7 +15,7 @@ export interface DetailBlock {
   rows: DetailRow[];
 }
 
-export interface DetailRow {
+interface DetailRow {
   name: string;
   /** The case and what went wrong, with commas between them; `wrong` ones are marked. */
   words: { text: string; wrong: boolean }[];
@@ -71,7 +72,7 @@ function caseWords(tries: ReviewStep[]): DetailRow['words'] {
   const text = last.caseName ?? (last.marks.length === 0 ? last.verdict : undefined);
   const name = text ? [{ text, wrong: marks.some((mark) => mark.wrong) }] : [];
   return [...name, ...marks].map((word, i) =>
-    i === 0 ? word : { ...word, text: word.text.charAt(0).toLowerCase() + word.text.slice(1) },
+    i === 0 ? word : { ...word, text: uncapitalize(word.text) },
   );
 }
 

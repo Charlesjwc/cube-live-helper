@@ -3,6 +3,7 @@ import { F2L_CASES } from '../src/core/algorithms';
 import { SOLVED, applyTurn, formatFaceTurn, type CubeState, type FaceTurn } from '../src/core/cube';
 import { PAIR_NAMES, pairFrame, recognizePairs, type PairStatus } from '../src/core/f2l';
 import { invertTurns, parseAlg } from '../src/core/moves';
+import { openPractice, play } from './demoCube';
 
 // The F2L view with the simulated cube (/?demo). Each test sets the pretend cube
 // up before connecting, built from the algorithms themselves: a case's turns in a pair's hold,
@@ -22,35 +23,6 @@ const setupFor = (n: number, pair: number, after = '') =>
 
 const panel = (page: Page) => page.locator('.step-card');
 
-async function open(page: Page, setup: string) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    // Missing files are reported by URL below; the two known ones are not the helper's (see
-    // helper.spec.ts).
-    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
-      errors.push(m.text());
-    }
-  });
-  page.on('response', (r) => {
-    const known = r.url().endsWith('/favicon.ico') || r.url().endsWith('/search-worker-entry.js');
-    if (r.status() >= 400 && !known) errors.push(`${r.status()} ${r.url()}`);
-  });
-  await page.goto('/?demo');
-  await page.evaluate((s) => {
-    window.demoCube!.pause();
-    window.demoCube!.setup(s);
-  }, setup);
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Practice' }).click();
-  return errors;
-}
-
-const play = (page: Page, alg: string, everyMs = 60) =>
-  page.evaluate(([a, ms]) => window.demoCube!.play(a, ms), [alg, everyMs] as const);
-
 /** The state after face-turn text, in Node, to plan the tests. */
 const stateOf = (setup: string): CubeState =>
   setup
@@ -65,7 +37,7 @@ const stateOf = (setup: string): CubeState =>
     }, SOLVED);
 
 test('one pair: case 17 in the green-red slot, followed to the end', async ({ page }) => {
-  const errors = await open(page, setupFor(17, 0));
+  const errors = await openPractice(page, setupFor(17, 0));
   await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-red');
   await expect(panel(page).locator('.step-about')).toHaveText(
     'Case 17, corner on top, white facing up',
@@ -97,7 +69,7 @@ test('one pair: case 17 in the green-red slot, followed to the end', async ({ pa
 
 test('a U turn first: case 1 in the green-orange slot, then the U turn', async ({ page }) => {
   // Our D is your U with yellow on top: one D after the case needs a U' first.
-  const errors = await open(page, setupFor(1, 1, 'D'));
+  const errors = await openPractice(page, setupFor(1, 1, 'D'));
   await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-orange');
   await expect(panel(page).locator('.step-block')).toHaveText([
     'Hold in frontGreen',
@@ -118,7 +90,7 @@ test('a U turn first: case 1 in the green-orange slot, then the U turn', async (
 });
 
 test("a folded U turn: case 3 needing U' shows R U' R'", async ({ page }) => {
-  const errors = await open(page, setupFor(3, 0, 'D'));
+  const errors = await openPractice(page, setupFor(3, 0, 'D'));
   await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 4 of 4, green-red');
   await expect(panel(page).locator('.step-block')).toHaveText([
     'Hold in frontRed',
@@ -131,7 +103,7 @@ test("a folded U turn: case 3 needing U' shows R U' R'", async ({ page }) => {
 });
 
 test('starting with d: case 9 keeps its hold line and algorithm', async ({ page }) => {
-  const errors = await open(page, setupFor(9, 0));
+  const errors = await openPractice(page, setupFor(9, 0));
   const alg = caseAlg(9);
   await expect(panel(page).locator('.step-block')).toHaveText([
     'Hold in frontRed',
@@ -164,7 +136,7 @@ test('taking a stuck piece out another way than shown works too', async ({ page 
     { pair: 2, kind: 'solved' },
     { pair: 3, kind: 'solved' },
   ]);
-  const errors = await open(page, setup);
+  const errors = await openPractice(page, setup);
   await expect(panel(page).locator('.step-note')).toHaveText(
     'Green-orange: the edge is in the green-red slot.',
   );
@@ -181,7 +153,7 @@ test('taking a stuck piece out another way than shown works too', async ({ page 
 });
 
 test('six turns off the path go off the algorithm', async ({ page }) => {
-  const errors = await open(page, setupFor(17, 0));
+  const errors = await openPractice(page, setupFor(17, 0));
   const steps = stepTexts(caseAlg(17), 0);
   await play(page, steps[0]); // R with red in front is our F
   await expect(panel(page).locator('.step-title')).toBeVisible();
@@ -200,7 +172,7 @@ test('six turns off the path go off the algorithm', async ({ page }) => {
 
 test('a pause off the algorithm starts over', async ({ page }) => {
   await page.clock.install();
-  const errors = await open(page, setupFor(17, 0));
+  const errors = await openPractice(page, setupFor(17, 0));
   const off = panel(page).getByText('Off the algorithm');
   // Two own-way take-outs in solved slots: six turns off the path, the cross intact.
   await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
@@ -228,7 +200,7 @@ test('a pause off the algorithm starts over', async ({ page }) => {
 
 test('a pause shorter than 5 seconds keeps it off', async ({ page }) => {
   await page.clock.install();
-  const errors = await open(page, setupFor(17, 0));
+  const errors = await openPractice(page, setupFor(17, 0));
   const off = panel(page).getByText('Off the algorithm');
   await play(page, `${text(reported("R U R'", 1))} ${text(reported("R U R'", 2))}`);
   await expect(off).toBeVisible();
@@ -263,7 +235,7 @@ function twoPairSetup(): { setup: string; pairs: CaseStatus[] } {
 test('two pairs: the shorter is shown; doing the other switches to it', async ({ page }) => {
   const { setup, pairs } = twoPairSetup();
   const [shown, other] = [...pairs].sort((x, y) => x.turns - y.turns);
-  const errors = await open(page, setup);
+  const errors = await openPractice(page, setup);
   await expect(panel(page).locator('.step-title')).toHaveText(
     `F2L pair 3 of 4, ${PAIR_NAMES[shown.pair]}`,
   );
@@ -295,7 +267,7 @@ test('a stuck edge is named on the Other pairs line', async ({ page }) => {
   const setup = [text(reported("R U R'", 0)), text(reported("U' R U R'", 3))].join(' ');
   const pairs = recognizePairs(stateOf(setup))!;
   expect(pairs[0]).toEqual({ pair: 0, kind: 'stuck', corner: null, edge: 3 });
-  const errors = await open(page, setup);
+  const errors = await openPractice(page, setup);
   await expect(panel(page).locator('.step-bottom')).toContainText(
     'green-red: edge in the blue-red slot',
   );
@@ -313,7 +285,7 @@ test('when every unsolved pair is stuck, an insert that takes a piece out is sho
     { pair: 2, kind: 'solved' },
     { pair: 3, kind: 'solved' },
   ]);
-  const errors = await open(page, setup);
+  const errors = await openPractice(page, setup);
   await expect(panel(page).locator('.step-title')).toHaveText('F2L pair 3 of 4, take a piece out');
   await expect(panel(page).locator('.step-note')).toHaveText(
     'Green-orange: the corner is in the green-red slot.',
@@ -336,7 +308,7 @@ test('when every unsolved pair is stuck, an insert that takes a piece out is sho
 });
 
 test('a scrambled cube shows the shortest cross, not an F2L pair', async ({ page }) => {
-  const errors = await open(page, "F R U' B L2 D F' R2 U L' B2");
+  const errors = await openPractice(page, "F R U' B L2 D F' R2 U L' B2");
   await expect(panel(page).locator('.step-title')).toHaveText(/^Cross, \d turns?$/);
   await expect(panel(page)).not.toContainText('F2L pair');
   expect(errors).toEqual([]);
