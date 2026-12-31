@@ -194,6 +194,26 @@ describe('SolveRecorder', () => {
       expect({ timeMs, penalty }).toEqual({ timeMs: 5000, penalty: NO_PENALTY });
       expect(splits!.pll).toEqual({ at: 5000, moves: 0 });
     });
+
+    it('keeps turns after the cube was solved out of the last layer', () => {
+      const looks = stop(SOLUTION).lastLayer!;
+      expect(looks.map((l) => l.name)).toEqual(['Sune', 'T']);
+      expect(stop(`${SOLUTION} ${PLL} ${PLL}`).lastLayer).toEqual(looks);
+    });
+
+    it('stops at the solving turn with "My cube is solved", and still knows every turn', () => {
+      const { recorder, state } = play(SOLUTION);
+      expect(recorder.markSolved(9000)).toBe(3500);
+      const saved = recorder.finish(result({ stoppedBy: 'cube' }), state)!;
+      expect(saved).toMatchObject({ timeMs: 2500, resynced: false, splits: { pll: { at: 2500 } } });
+    });
+
+    it('keeps the stages a check filled in with "My cube is solved"', () => {
+      const { recorder } = play(SOLUTION.split(' ').slice(0, -1).join(' '));
+      recorder.resync(SOLVED);
+      expect(recorder.markSolved(9000)).toBe(3400);
+      expect(recorder.live().splits.pll).toEqual({ at: 2400, moves: 0 });
+    });
   });
 
   it('puts a first turn that started the timer at 0', () => {

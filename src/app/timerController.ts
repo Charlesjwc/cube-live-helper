@@ -95,11 +95,16 @@ function listenToCube(): () => void {
   const running = () => useTimer.getState().timer.type === 'running';
   const stopTurns = session.onTurn((e) => {
     if (running()) return record(e);
-    if (useTimer.getState().timer.type === 'idle') return;
+    const { type } = useTimer.getState().timer;
+    if (type === 'idle') return;
+    // Without a time it is a turn whose message was lost, maybe one of the scramble.
+    if (e.hostTime === null) return;
+    // As with the keys, a solve only starts on the timer page.
+    if (type === 'tapped' && currentPage() !== 'timer') return;
     // A DNF during inspection, or the turn that starts the solve. That one is recorded too, from
     // the cube before it.
     const before = e.state && invertTurns([e.turn]).reduce(applyTurn, e.state);
-    send({ type: 'turn', at: e.hostTime ?? performance.now() }, before);
+    send({ type: 'turn', at: e.hostTime }, before);
     if (running()) record(e);
   });
   const stopResync = session.onResync((cause) => {

@@ -68,6 +68,7 @@ describe('the timer with a cube', () => {
       Object.assign(Object.create(globalThis), { addEventListener() {}, removeEventListener() {} }),
     );
     vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('location', { hash: '' });
     vi.spyOn(performance, 'now').mockImplementation(() => now);
   });
 
@@ -174,5 +175,21 @@ describe('the timer with a cube', () => {
       startFacelets: toFacelets(applyAlg(SOLVED, "L D L' F2")),
       turns: [{ turn: 'F2', at: 0 }, { at: 1000 }, { at: 1500 }, { at: 2000 }],
     });
+  });
+
+  it('does not start on another page, or on a turn whose message was lost', async () => {
+    const { useTimer, connect, turn } = await setUp();
+    const { send } = await import('./timerController');
+    useTimer.setState({ startWay: 'tap' });
+    await connect();
+    send({ type: 'spaceDown', now: 100 });
+    events.next({ type: 'move', turn: parseFaceTurn('R')!, hostTime: null, cubeTime: null });
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    location.hash = '#history';
+    turn('U', 200);
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    location.hash = '';
+    turn('F', 300);
+    expect(useTimer.getState().timer).toMatchObject({ type: 'running', startedAt: 300 });
   });
 });

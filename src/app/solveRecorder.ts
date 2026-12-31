@@ -120,15 +120,19 @@ export class SolveRecorder {
    */
   turn(info: TurnEvent): (LiveSplits & { solvedAt: number | null }) | null {
     if (!this.recording || info.state === null) return null;
-    this.pauseBefore(info);
+    // Turns after the cube was solved, before you press space, are no part of the last layer.
+    const wasSolved = this.solvedByResync !== null || this.turns.some((t) => t.done === 4);
+    if (!wasSolved) this.pauseBefore(info);
     this.previous = { hostTime: info.hostTime, state: info.state };
     const done = stagesDone(info.state);
     const { turn, hostTime, cubeTime, state } = info;
     this.turns.push({ turn, hostTime, cubeTime, state, done });
     try {
-      const tracked = trackTurn(this.tracker, info.turn, info.state);
-      this.tracker = tracked.tracker;
-      this.addLookEvents(tracked.events, this.turns.length - 1);
+      if (!wasSolved) {
+        const tracked = trackTurn(this.tracker, info.turn, info.state);
+        this.tracker = tracked.tracker;
+        this.addLookEvents(tracked.events, this.turns.length - 1);
+      }
     } catch (err) {
       // The looks are extra: never let them stop the timing. Stop following the last layer
       // for the rest of this solve.
@@ -170,20 +174,28 @@ export class SolveRecorder {
     this.restartTracker(state, this.turns.length - 1);
     if (!stopIfSolved || state === null || !isSolved(state)) return null;
     this.solvedByResync = this.turns.length;
+    return this.lastTurnAt() ?? this.startedAt;
+  }
+
+  /** The time of the last recorded turn, or null without one. */
+  private lastTurnAt(): number | null {
     const last = this.turns.at(-1);
-    if (!last) return this.startedAt;
-    return last.hostTime ?? fitTimes(this.turns).at(-1)!;
+    return last ? (last.hostTime ?? fitTimes(this.turns).at(-1)!) : null;
   }
 
   /**
    * You said the cube is solved, at `now`. Returns the time to stop the timer at: the last recorded
    * turn's time, as after a failed check, or `now` if no turn was recorded. Unlike there, more than
-   * the last turn may be missing, so the stages never reached stay empty.
+   * the last turn may be missing, so the stages never reached stay empty. When we already saw the
+   * cube solved (the timer only stops with space), nothing was missed and only the time is given.
    */
   markSolved(now: number): number {
-    const lastTurn = this.resync(SOLVED);
-    this.solvedByResync = null;
-    return lastTurn === null || this.turns.length === 0 ? now : lastTurn;
+    const seenSolved = this.turns.at(-1)?.done === 4 || this.solvedByResync === this.turns.length;
+    if (!seenSolved) {
+      this.resync(SOLVED);
+      this.solvedByResync = null;
+    }
+    return this.lastTurnAt() ?? now;
   }
 
   /**
