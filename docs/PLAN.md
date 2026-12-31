@@ -146,3 +146,4 @@ Other solving methods (for example Roux, one-look last layer, or X-cross) and ot
 - Putting the app online or packaging it. Hosting can cost money, so the app runs locally for now.
   If other people need to download it, choose between an installable web app (a PWA, installed from
   Chrome) and a desktop app built with Electron. Both keep Web Bluetooth.
+  First fix the built app (`npm run build`): it can't make scrambles. `npm start` can.
