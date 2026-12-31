@@ -20,6 +20,7 @@ import { goToSolve, solveLink } from '../app/page';
 import { missingText } from '../app/solveReview';
 import { setOpenRow } from '../app/timerController';
 import { useTimer, type OpenRow } from '../app/timerStore';
+import { uncapitalize } from '../app/words';
 import { AlgLine } from './AlgLine';
 import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
 
@@ -319,12 +320,7 @@ function MeanRow(props: {
           </td>
         ))}
         <td />
-        <ArrowCell
-          row={row}
-          label={label.charAt(0).toLowerCase() + label.slice(1)}
-          open={open}
-          toggle={toggle}
-        />
+        <ArrowCell row={row} label={uncapitalize(label)} open={open} toggle={toggle} />
       </tr>
       {open && <DetailsRow blocks={meanDetails(solves, newest)} />}
     </>

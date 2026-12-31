@@ -1,3 +1,4 @@
+import { turnsText } from '../app/words';
 import { CROSS_HOLD, crossText } from '../core/cross';
 import type { CubeState, FaceTurn } from '../core/cube';
 import { heldStickers } from '../core/view';
@@ -8,7 +9,7 @@ import { StepCard } from './StepCard';
 export function CrossView({ cube, plan }: { cube: CubeState; plan: FaceTurn[] }) {
   return (
     <StepCard
-      title={`Cross, ${plan.length} ${plan.length === 1 ? 'turn' : 'turns'}`}
+      title={`Cross, ${turnsText(plan.length)}`}
       about="Shortest white cross"
       picture={
         <CubePicture

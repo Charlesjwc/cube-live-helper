@@ -1,14 +1,8 @@
 import { useMemo } from 'react';
 import { goToPage, goToSolve } from '../app/page';
-import {
-  STAGE_NAMES,
-  SUB_STAGES_OF,
-  ownTimeText,
-  rowDate,
-  subSplitsOf,
-  turnsText,
-} from '../app/solveText';
+import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText, rowDate, subSplitsOf } from '../app/solveText';
 import { useTimer } from '../app/timerStore';
+import { turnsText } from '../app/words';
 import { STAGES } from '../core/stages';
 import { averageOf, best } from '../core/stats';
 import { formatResult, formatTime } from '../core/timer';

@@ -6,10 +6,6 @@ import { F2lView } from './F2lView';
 import { LastLayerView } from './LastLayerView';
 import { StepCard } from './StepCard';
 
-/** Whether there is a cube to help with; one that is reconnecting counts. */
-export const useCubeHere = () =>
-  useApp((s) => s.status === 'connected' || s.status === 'reconnecting');
-
 /** The card of the step to do now: the cross, a pair, a last-layer case, or why there is none. */
 export function CurrentStep() {
   const cube = useApp((s) => s.cube);

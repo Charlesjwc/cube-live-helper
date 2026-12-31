@@ -343,7 +343,7 @@ describe('the cross review', () => {
     const line = (x: SavedSolve) => crossLine(yourCrossMoves(x).length, shortest.length);
     expect(line(solve)).toBe(`Cross: ${shortest.length + 2} turns (shortest ${shortest.length})`);
     expect(solveText(solve, 3)).toContain(line(solve));
-    // Undone turns count as the one move they are in the splits table.
+    // Undone turns count as the one move they are in the splits.
     const undone = solveOf(['R', "R'", ...shortest]);
     expect(line(undone)).toBe(`Cross: ${shortest.length + 1} turns (shortest ${shortest.length})`);
   });
@@ -461,7 +461,7 @@ describe('whole guided solves with undone turns', () => {
     return { solve, undone };
   }
 
-  it('lists four pairs, and every count equals its row of the splits table', () => {
+  it('lists four pairs, and every count equals its split', () => {
     let joined = 0;
     let exact = 0;
     for (let n = 0; n < 300;) {

@@ -1,11 +1,4 @@
-import {
-  SOLVED,
-  formatFaceTurn,
-  isSolved,
-  toFacelets,
-  type CubeState,
-  type FaceTurn,
-} from '../core/cube';
+import { SOLVED, formatFaceTurn, isSolved, toFacelets, type CubeState } from '../core/cube';
 import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import {
@@ -26,15 +19,7 @@ import {
   type Tracker,
 } from '../core/tracker';
 import type { SavedLook, SavedSolve } from '../data/solve';
-
-/** One turn as the session reports it, after it was applied to our tracked state. */
-export interface TurnInfo {
-  turn: FaceTurn;
-  hostTime: number | null;
-  cubeTime: number | null;
-  /** Our tracked state after the turn; null before the starting state is known. */
-  state: CubeState | null;
-}
+import type { TurnEvent } from './session';
 
 /** What the recorder adds to a saved solve when the cube was followed. */
 export type CubeFields = Pick<
@@ -64,7 +49,7 @@ export class SolveRecorder {
   private solvedByResync = false;
   /**
    * Our own last-layer tracker (core/tracker.ts), so the looks line up exactly with the turns
-   * recorded here. It is pure, so it gives the same answers as the panel's.
+   * recorded here. It is pure, so it gives the same answers as the helper's.
    */
   private tracker: Tracker = startTracker(null);
   /** Finished looks, and the one still open. */
@@ -115,7 +100,7 @@ export class SolveRecorder {
    * null.
    */
   turn(
-    info: TurnInfo,
+    info: TurnEvent,
   ): { splits: Splits; subSplits: SubSplits | null; solvedAt: number | null } | null {
     if (!this.recording || info.state === null) return null;
     this.pauseBefore(info);
@@ -205,7 +190,7 @@ export class SolveRecorder {
    * off look ends and the tracker starts over from the previous turn's state, its events at the
    * previous turn's index.
    */
-  private pauseBefore(info: TurnInfo): void {
+  private pauseBefore(info: TurnEvent): void {
     const prev = this.previous;
     if (prev === null || prev.hostTime === null || info.hostTime === null) return;
     if (info.hostTime - prev.hostTime < PAUSE_RESTART_MS) return;
@@ -311,7 +296,7 @@ export class SolveRecorder {
  * WCA rule for stopping with space on an unsolved cube: one face turn away is +2, further is a
  * DNF. Unknown state (the cube dropped out) adds nothing.
  */
-export function spaceStopPenalty(state: CubeState | null): Penalty {
+function spaceStopPenalty(state: CubeState | null): Penalty {
   if (state === null) return NO_PENALTY;
   const away = turnsFromSolved(state);
   if (away === 0) return NO_PENALTY;

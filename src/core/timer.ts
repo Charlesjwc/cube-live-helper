@@ -8,14 +8,14 @@
  */
 
 /** Hold space this long before the timer is ready. */
-export const HOLD_MS = 300;
+const HOLD_MS = 300;
 /** Inspection time; starting later than this gives +2. */
-export const INSPECTION_MS = 15000;
+const INSPECTION_MS = 15000;
 /** Starting later than this after inspection began is a DNF. */
-export const DNF_AFTER_MS = 17000;
+const DNF_AFTER_MS = 17000;
 /** When the "8 seconds" and "12 seconds" calls start, measured from the start of inspection. */
-export const CALL_8_MS = 8000;
-export const CALL_12_MS = 12000;
+const CALL_8_MS = 8000;
+const CALL_12_MS = 12000;
 
 /**
  * Penalties follow WCA rules: they add up, so an inspection +2 and a space-stop +2 make +4,

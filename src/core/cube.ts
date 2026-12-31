@@ -74,7 +74,7 @@ const FACE_TURNS: Record<Face, CubeState> = {
 };
 
 /** Do `b` after `a`. This is how every move is applied. */
-export function multiply(a: CubeState, b: CubeState): CubeState {
+function multiply(a: CubeState, b: CubeState): CubeState {
   return {
     cp: b.cp.map((from) => a.cp[from]),
     co: b.cp.map((from, i) => (a.co[from] + b.co[i]) % 3),

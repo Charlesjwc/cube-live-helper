@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { algorithmFor } from '../src/core/algorithms';
 import { formatFaceTurn, type FaceTurn } from '../src/core/cube';
 import { LL_FRAMES, invertTurns, parseAlg } from '../src/core/moves';
+import { SCRAMBLE, SOLUTION, openWithCube, play as playTurns, startSolve } from './demoCube';
 import { setStore } from './setStore';
+import { rows } from './timerPage';
 
 // The screen during a solve, and Practice, with the simulated cube (/?demo).
 
-/** The known solve: the cross, one pair, Sune and a T perm (our model's letters). */
-const SCRAMBLE = "F L D' L' D L D L2 F' L D L D' L' L D2 L' D' L D' L' L D' L' F2";
-const SOLUTION = "F2 L D L' L D L' D L D2 L' L D L' D' L' F L2 D' L' D' L D L' F'".split(' ');
+const SOLUTION_TURNS = SOLUTION.split(' ');
 
 const text = (turns: FaceTurn[]) => turns.map(formatFaceTurn).join(' ');
 /** The turns the cube reports for an algorithm held with green in front, and their inverse. */
@@ -20,33 +20,10 @@ const ANTISUNE = algorithmFor('oll-corners', 'Antisune').alg;
 const LONG_PLL = algorithmFor('pll', 'Na').alg;
 
 const title = (page: Page) => page.locator('.step-title');
-const rows = (page: Page) => page.locator('.solve-list > li');
-const play = (page: Page, alg: string, everyMs = 40) =>
-  page.evaluate(([a, ms]) => window.demoCube!.play(a, ms), [alg, everyMs] as const);
-
-async function connect(page: Page, setup: string) {
-  await page.goto('/?demo');
-  await page.evaluate((s) => {
-    window.demoCube!.pause();
-    window.demoCube!.setup(s);
-  }, setup);
-  await expect(page.locator('.scramble')).not.toHaveText('Generating scramble…', {
-    timeout: 30_000,
-  });
-  await page.getByRole('button', { name: 'Connect cube' }).click();
-  await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
-  await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);
-}
-
-async function startSolve(page: Page) {
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('Space');
-  await expect(page.locator('.solve-time')).toBeVisible();
-}
+const play = (page: Page, alg: string, everyMs = 40) => playTurns(page, alg, everyMs);
 
 test('the stages and their parts fill in during a solve', async ({ page }) => {
-  await connect(page, SCRAMBLE);
+  await openWithCube(page, SCRAMBLE);
   await startSolve(page);
   await expect(page.locator('.scramble')).toHaveCount(0);
   await expect(page.locator('.timer-side')).toHaveCount(0);
@@ -56,7 +33,7 @@ test('the stages and their parts fill in during a solve', async ({ page }) => {
   await expect(stage('later')).toHaveText(['F2L ', 'OLL ', 'PLL ']);
   await expect(parts).toHaveCount(0);
 
-  await play(page, SOLUTION.slice(0, 2).join(' ')); // the cross, and a turn of the pair
+  await play(page, SOLUTION_TURNS.slice(0, 2).join(' ')); // the cross, and a turn of the pair
   await expect(stage('done')).toHaveText([/^Cross \d+\.\d\d$/]);
   await expect(stage('now')).toHaveText(/^F2L \d+\.\d\d$/);
   // Three pairs were in with the cross; the fourth counts up.
@@ -64,20 +41,20 @@ test('the stages and their parts fill in during a solve', async ({ page }) => {
   const running = await parts.last().innerText();
   await expect(parts.last()).not.toHaveText(running);
 
-  await play(page, SOLUTION.slice(2, 5).join(' ')); // the pair, and a turn of OLL
+  await play(page, SOLUTION_TURNS.slice(2, 5).join(' ')); // the pair, and a turn of OLL
   await expect(stage('done')).toHaveCount(2);
   await expect(stage('now')).toHaveText(/^OLL \d+\.\d\d$/);
   await expect(parts).toHaveCount(6);
   await expect(parts.nth(4)).toHaveText('Edges skip');
   await expect(parts.nth(5)).toHaveText(/^Corners \d+\.\d\d$/);
 
-  await play(page, SOLUTION.slice(5).join(' '));
+  await play(page, SOLUTION_TURNS.slice(5).join(' '));
   await expect(rows(page)).toHaveCount(1);
   await expect(page.locator('.scramble')).toBeVisible();
 });
 
 test('"Start this step over" clears a wrong turn, and the solve goes on', async ({ page }) => {
-  await connect(page, setupFor(SUNE));
+  await openWithCube(page, setupFor(SUNE));
   await startSolve(page);
   await expect(title(page)).toHaveText('OLL 2 of 2, Sune');
   const [first, second] = parseAlg(SUNE, LL_FRAMES[0]).steps.map((s) => text(s.turns));
@@ -93,7 +70,7 @@ test('"Start this step over" clears a wrong turn, and the solve goes on', async 
 
 test('Practice shows the steps, saves nothing, and Esc or the button ends it', async ({ page }) => {
   const practice = page.getByRole('button', { name: 'Practice' });
-  await connect(page, SCRAMBLE);
+  await openWithCube(page, SCRAMBLE);
   await page.getByRole('button', { name: 'Helper on' }).click(); // Practice helps anyway
   await practice.click();
   await expect(page.getByRole('heading', { name: 'Practice, not timed' })).toBeVisible();
@@ -103,7 +80,7 @@ test('Practice shows the steps, saves nothing, and Esc or the button ends it', a
   await page.keyboard.up('Space');
   await expect(page.locator('.solve-time')).toHaveCount(0);
 
-  await play(page, SOLUTION.join(' '));
+  await play(page, SOLUTION_TURNS.join(' '));
   await expect(title(page)).toHaveText('Solved');
   await expect(page.locator('.step-line')).toHaveText('Scramble the cube to practice again');
   await page.keyboard.press('Escape');
@@ -118,7 +95,7 @@ test('Practice shows the steps, saves nothing, and Esc or the button ends it', a
 });
 
 test('losing the cube says how to wake it, and disconnecting ends Practice', async ({ page }) => {
-  await connect(page, setupFor(SUNE));
+  await openWithCube(page, setupFor(SUNE));
   await page.getByRole('button', { name: 'Practice' }).click();
   await page.evaluate(() => window.demoCube!.sleep(1));
   await expect(title(page)).toHaveText('Cube disconnected');
@@ -132,9 +109,9 @@ test('losing the cube says how to wake it, and disconnecting ends Practice', asy
 });
 
 test('a solve goes on with the time and the stages after a disconnect', async ({ page }) => {
-  await connect(page, SCRAMBLE);
+  await openWithCube(page, SCRAMBLE);
   await startSolve(page);
-  await play(page, SOLUTION[0]);
+  await play(page, SOLUTION_TURNS[0]);
   await page.getByRole('button', { name: 'Cube connected' }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await expect(page.locator('.step-card')).toHaveCount(0);
@@ -143,7 +120,7 @@ test('a solve goes on with the time and the stages after a disconnect', async ({
 });
 
 test('with the helper off or without a cube only the time shows', async ({ page }) => {
-  await connect(page, SCRAMBLE);
+  await openWithCube(page, SCRAMBLE);
   await page.getByRole('button', { name: 'Helper on' }).click();
   await startSolve(page);
   await expect(page.locator('.step-card')).toHaveCount(0);
@@ -174,7 +151,7 @@ const STEPS: { setup: string; turns?: string; title: string | RegExp }[] = [
 test('no step scrolls at 1280×640', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
   for (const step of STEPS) {
-    await connect(page, step.setup);
+    await openWithCube(page, step.setup);
     await startSolve(page);
     if (step.turns) await play(page, step.turns);
     await expect(title(page)).toHaveText(step.title);
@@ -196,7 +173,7 @@ test('no step scrolls at 1280×640', async ({ page }) => {
 });
 
 test('the times of the parts are never cut off', async ({ page }) => {
-  await connect(page, SCRAMBLE);
+  await openWithCube(page, SCRAMBLE);
   await startSolve(page);
   // Every part took 12.34 s.
   const at = (n: number) => ({ at: 12_340 * n, moves: 5 });

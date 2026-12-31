@@ -9,7 +9,7 @@ import type { LibraryId } from '../device/types';
 
 export type Status = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
-export interface MoveRecord {
+interface MoveRecord {
   n: number;
   text: string;
   /** The library recovered this turn from a lost Bluetooth message. */

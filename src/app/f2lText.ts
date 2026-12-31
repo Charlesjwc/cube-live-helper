@@ -1,8 +1,14 @@
-import { PAIR_NAMES, type PairStatus } from '../core/f2l';
+import { F2L_GROUP_LABELS } from '../core/algorithms';
+import { PAIR_NAMES, type CaseStatus, type StuckStatus } from '../core/f2l';
+import { uncapitalize } from './words';
 
-/** How the screen says where a stuck pair's pieces are. */
+/** How the screen says a pair's case, and where a stuck pair's pieces are. */
 
-type StuckStatus = Extract<PairStatus, { kind: 'stuck' }>;
+export const caseName = ({ f2lCase }: CaseStatus) => `Case ${f2lCase.number}`;
+
+/** "Case 1, basic insert" */
+export const caseAbout = (status: CaseStatus) =>
+  `${caseName(status)}, ${uncapitalize(F2L_GROUP_LABELS[status.f2lCase.group])}`;
 
 const slot = (pair: number) => `the ${PAIR_NAMES[pair]} slot`;
 

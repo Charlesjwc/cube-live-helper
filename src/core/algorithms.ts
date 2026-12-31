@@ -58,9 +58,13 @@ export const ALGORITHMS: readonly Algorithm[] = [
   a('pll', 'Y', 'Y', "F R U' R' U' R U R' F' R U R' U' R' F R F'"),
 ];
 
+/** The algorithm for a case, if there is one. */
+export const findAlgorithm = (step: Step, name: string): Algorithm | undefined =>
+  ALGORITHMS.find((alg) => alg.step === step && alg.name === name);
+
 /** The algorithm for a case. Throws if there is none. */
 export function algorithmFor(step: Step, name: string): Algorithm {
-  const found = ALGORITHMS.find((alg) => alg.step === step && alg.name === name);
+  const found = findAlgorithm(step, name);
   if (!found) throw new Error(`No algorithm for ${step} ${name}`);
   return found;
 }

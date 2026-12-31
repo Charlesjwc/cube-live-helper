@@ -13,6 +13,7 @@ import { HOLD_TEXT } from './InspectionBand';
 import { RecentSolves } from './RecentSolves';
 import { ScramblePicture } from './ScramblePicture';
 import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
+import { useCubeHere } from './useCubeHere';
 
 /**
  * The timer page: scramble, hold-space timer, the live cube, the last solve and the newest ones.
@@ -26,8 +27,6 @@ export function TimerPage() {
   if (startedAt !== null) return <SolveScreen startedAt={startedAt} />;
   return practice ? <PracticeScreen /> : <ReadyScreen />;
 }
-
-const useCubeHere = () => useApp((s) => s.status === 'connected' || s.status === 'reconnecting');
 
 function ReadyScreen() {
   const cubeHere = useCubeHere();

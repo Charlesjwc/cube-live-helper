@@ -5,9 +5,10 @@ import { useTimer } from '../app/timerStore';
 import { STAGES } from '../core/stages';
 import { formatTime } from '../core/timer';
 import { stageTime, type Splits, type SubSplits } from '../core/timing';
-import { CurrentStep, useCubeHere } from './CurrentStep';
+import { CurrentStep } from './CurrentStep';
 import { InspectionBand } from './InspectionBand';
 import { SplitParts } from './SplitParts';
+import { useCubeHere } from './useCubeHere';
 
 /** The screen during a solve: the time, the stages and the step to do now. */
 export function SolveScreen({ startedAt }: { startedAt: number }) {

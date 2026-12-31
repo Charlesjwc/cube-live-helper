@@ -2,19 +2,19 @@ import { parseFaceTurn } from '../core/cube';
 import { CROSS_HOLD } from '../core/cross';
 import { pairFrame } from '../core/f2l';
 import type { Frame } from '../core/moves';
-import { formatTime } from '../core/timer';
 import { groupMoves, solveEnds, statesAfter } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { LOOK_NAMES, inFront, missingText, pairName, yourLookMoves } from './solveReview';
 import {
   crossReviewOf,
   f2lReviews,
+  inspectionText,
   moveText,
-  turnsText,
   savedStartAndTurns,
   tookNoTurns,
   yourMoves,
 } from './solveText';
+import { turnsText } from './words';
 
 /** What "Extra info" shows on the page of a solve. */
 export interface ExtraInfo {
@@ -25,7 +25,7 @@ export interface ExtraInfo {
   note?: string;
 }
 
-export interface MoveLine {
+interface MoveLine {
   /** The step; empty when the steps are not known. */
   name: string;
   /** The number of moves, and the hold. */
@@ -44,7 +44,7 @@ interface Part {
 }
 
 export function extraInfo(solve: SavedSolve): ExtraInfo {
-  const inspection = { name: 'Inspection', value: inspectionValue(solve) };
+  const inspection = { name: 'Inspection', value: inspectionText(solve) };
   if (solve.turns.length === 0) {
     const known = solve.inspection || solve.splits !== null;
     return {
@@ -72,11 +72,6 @@ export function extraInfo(solve: SavedSolve): ExtraInfo {
         })),
     note: asReported ? 'Written with white on top, green in front' : undefined,
   };
-}
-
-function inspectionValue({ inspection, inspectionMs }: SavedSolve): string {
-  if (!inspection) return 'off';
-  return inspectionMs === null ? 'on' : `${formatTime(inspectionMs)} s`;
 }
 
 /** The cube's own faces: white on top, green in front. */
