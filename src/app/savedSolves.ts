@@ -2,14 +2,14 @@ import type { Penalty } from '../core/timer';
 import { deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
-import { inspectionSetting, scramblePictureSetting } from '../data/settings';
+import { colorScrambleSetting, inspectionSetting, scramblePictureSetting } from '../data/settings';
 import { goToPage } from './page';
 import { importText } from './solveText';
 import { useTimer, type OpenRow } from './timerStore';
 
 /**
  * What you do with the saved solves: load, change, delete, export and import them, and go back to
- * History. Also saves the two settings the timer page uses. Writes timerStore.ts.
+ * History. Also saves the settings the timer page uses. Writes timerStore.ts.
  */
 
 export async function reloadSolves(): Promise<void> {
@@ -89,6 +89,12 @@ export async function importFile(file: File): Promise<void> {
 export function setInspection(on: boolean): void {
   inspectionSetting.save(on);
   useTimer.setState({ inspection: on });
+}
+
+/** Color the scramble as you go, and remember the choice. */
+export function setColorScramble(on: boolean): void {
+  colorScrambleSetting.save(on);
+  useTimer.setState({ colorScramble: on });
 }
 
 /** Show the cube after the scramble on the timer page, and remember the choice. */

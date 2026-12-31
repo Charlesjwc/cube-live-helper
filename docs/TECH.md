@@ -55,6 +55,7 @@ src/
     theme.ts              The dark or light theme: a small store, and data-theme on <html>
     session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
     timerController.ts    Keys, the timer, saving a solve. Writes timerStore.ts
+    scrambleFollower.ts   Follows the cube while you scramble. Writes timerStore.ts
     savedSolves.ts        Changing, deleting, exporting and importing solves; the timer page's settings
     solveRecorder.ts      Records a solve's turns, splits and last-layer cases
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts

@@ -126,6 +126,9 @@ We compare **states**, not turn letters, because U2 may be done as U U, and U U'
    solved or after **5 seconds without a turn**. Then it looks at the cube fresh, going back to F2L
    or the cross if needed.
 
+The **scramble** is followed the same way, from a solved cube with white on top and green in front
+(`scrambleProgress.ts`). It has no other cases, and once off it waits for a cube that is on the path.
+
 Each case met is a "look". The solve recorder runs its own tracker, so the saved looks line up
 exactly with the saved turns.
 

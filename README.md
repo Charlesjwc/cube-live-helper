@@ -73,8 +73,10 @@ this also stops the timer, and the solve is marked "Resynced".
 1. The app opens on the timer page. The scramble is at the top; **New scramble** gives another one.
    Do it with white on top and green in front. The picture **After the scramble** shows all six sides
    as they should be then: the top, the front with a side on its left and right and the back at the
-   end, and the bottom. With your cube connected it is there too, and the app says **Scrambled
-   correctly** when it is right. You can turn the picture off in the settings. The bar above opens the other pages, and **Light** or
+   end, and the bottom. With your cube connected it is there too.
+   Start from a solved cube: each turn you finish becomes green and the next one is underlined, and
+   after a wrong turn the app says how to undo it. When it is all right it says **Scrambled
+   correctly**. You can turn the picture and the colors off in the settings. The bar above opens the other pages, and **Light** or
    **Dark** switches the colors. **Settings** has every setting in one place. Before you connect a
    cube, the middle of the page shows how to do it.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
