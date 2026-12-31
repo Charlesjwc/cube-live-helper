@@ -163,6 +163,10 @@ thead .details {
   gap: 8px;
   line-height: 1.55;
 }
+/* No words in the middle: the room is for the name, such as "Skips left out". */
+.details-line-plain {
+  grid-template-columns: 1fr 0 auto;
+}
 .details-end {
   grid-column: 1 / -1;
   display: flex;

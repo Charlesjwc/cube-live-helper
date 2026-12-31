@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
 import { goToPage, goToSolve } from '../../app/page';
-import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText, rowDate } from '../../app/solveText';
+import {
+  STAGE_NAMES,
+  SUB_STAGES_OF,
+  ownTimeText,
+  rowDate,
+  stageTurnsText,
+} from '../../app/solveText';
 import { subSplitsOf } from '../../app/solveFacts';
 import { useTimer } from '../../app/timerStore';
-import { turnsText } from '../../app/words';
 import { STAGES } from '../../core/stages';
 import { averageOf, best } from '../../core/stats';
 import { formatResult, formatTime } from '../../core/timer';
-import { stageTime, type Splits, type SubSplits } from '../../core/timing';
+import { stageTime, type Splits } from '../../core/timing';
 import type { SavedSolve } from '../../data/solve';
 import { SplitParts } from '../shared/SplitParts';
 
@@ -67,7 +72,6 @@ function Average({ name, ms }: { name: string; ms: number | null }) {
 }
 
 function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
-  const sub = useMemo(() => subSplitsOf(solve), [solve]);
   return (
     <section className="card last-solve">
       <div className="card-head">
@@ -77,7 +81,7 @@ function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
         </button>
       </div>
       {solve.splits ? (
-        <StageBars splits={solve.splits} sub={sub} />
+        <StageBars solve={solve} splits={solve.splits} />
       ) : (
         <p>No cube: total time only</p>
       )}
@@ -85,8 +89,12 @@ function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
   );
 }
 
-/** Each stage with a bar, its time and its turns. The longest bar is the slowest stage. */
-function StageBars({ splits, sub }: { splits: Splits; sub: SubSplits | null }) {
+/**
+ * Each stage with a bar, its time and its turns; a PLL skip with its last U turn. The longest bar
+ * is the slowest stage.
+ */
+function StageBars({ solve, splits }: { solve: SavedSolve; splits: Splits }) {
+  const sub = useMemo(() => subSplitsOf(solve), [solve]);
   const times = STAGES.map((stage) => stageTime(splits, stage));
   const slowest = Math.max(...times.map((ms) => ms ?? 0));
   return STAGES.map((stage, i) => {
@@ -100,8 +108,10 @@ function StageBars({ splits, sub }: { splits: Splits; sub: SubSplits | null }) {
           <span>
             <span className="stage-bar" style={{ width: `${part * 100}%` }} />
           </span>
-          <strong className="stage-row-time">{ownTimeText(times[i], split)}</strong>
-          <span className="stage-turns">{split && turnsText(split.moves)}</span>
+          <strong className="stage-row-time">
+            {ownTimeText(stage, times[i], split, solve.resynced)}
+          </strong>
+          <span className="stage-turns">{stageTurnsText(solve, stage)}</span>
         </div>
         {/* Also when the stage wasn't finished, for the parts that were. */}
         {sub && parts.some((name) => sub[name]) && (

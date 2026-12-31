@@ -153,9 +153,13 @@ is called a turn.
 **Small splits** (Pair 1 to 4, OLL Edges and Corners) add up to F2L and OLL. They are worked out
 from the saved turns, never saved. A resynced solve has none, because its turns are incomplete.
 
+**Skips** (`isSkip`). A part of the solve is a skip when it has 0 moves and no time of its own. A PLL
+is one with 0 moves whatever its time, and with 1 move: after OLL a single face turn can only solve
+the cube when it is a U turn. A resynced solve has only the first kind, because its turns are incomplete.
+
 **Averages.** ao5 and ao12 drop the best and worst; more than one DNF makes the average DNF. The
-means of the splits leave out DNF solves, count only solves that reached the stage, and count a
-skip as 0.
+means of the splits and turns leave out DNF solves and skips, and count only solves that reached the
+stage. The time counts every solve, so the split means may not add up to it.
 
 ## 8. F2L
 

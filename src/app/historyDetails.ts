@@ -1,11 +1,11 @@
-import { moveMeans, subSplitMeans } from '../core/stats';
+import { moveMeans, skipCounts, subSplitMeans } from '../core/stats';
 import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
 import { NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
 import { reviewSteps } from './solveReview';
 import { STAGE_NAMES, SUB_STAGES_OF } from './solveText';
-import { crossReviewOf, subSplitsOf } from './solveFacts';
+import { afterSkip, crossReviewOf, subSplitsOf } from './solveFacts';
 import { turnsText, uncapitalize } from './words';
 
 /** What a row of the History page shows when you open it: a block for each main step. */
@@ -34,7 +34,10 @@ export function solveDetails(solve: SavedSolve): DetailBlock[] {
     return {
       name: STAGE_NAMES[stage],
       turns: split ? turnsText(split.moves) : '—',
-      rows: stage === 'cross' ? shortestRow(solve) : stepRows(steps, stage),
+      rows:
+        stage === 'cross'
+          ? shortestRow(solve)
+          : [...stepRows(steps, stage), ...(stage === 'pll' ? thenRow(solve) : [])],
     };
   });
 }
@@ -44,6 +47,14 @@ function shortestRow(solve: SavedSolve): DetailRow[] {
   if (!review) return [];
   const words = [{ text: turnsText(review.shortest.length), wrong: false }];
   return [{ name: 'Shortest', words, time: '' }];
+}
+
+/** What came after a PLL skip: the last U turn and its time. */
+function thenRow(solve: SavedSolve): DetailRow[] {
+  const after = afterSkip(solve);
+  if (!after) return [];
+  const words = after.turn ? [{ text: after.turn, wrong: false }] : [];
+  return [{ name: 'Then', words, time: after.time }];
 }
 
 /** A row for each pair, OLL step or the PLL: its last try, when it was done more than once. */
@@ -82,8 +93,8 @@ function caseWords(tries: ReviewStep[]): DetailRow['words'] {
 const meansOf = new WeakMap<readonly SavedSolve[], Map<number | undefined, DetailBlock[]>>();
 
 /**
- * The blocks of a row of means, over the newest `n` solves or all: the turns of each main step and
- * the times of the pairs and OLL steps.
+ * The blocks of a row of means, over the newest `n` solves or all: the turns of each main step,
+ * the times of the pairs and OLL steps, and how many skips are left out.
  */
 export function meanDetails(solves: readonly SavedSolve[], n?: number): DetailBlock[] {
   const known = meansOf.get(solves) ?? new Map<number | undefined, DetailBlock[]>();
@@ -95,6 +106,7 @@ export function meanDetails(solves: readonly SavedSolve[], n?: number): DetailBl
 
 function workOutMeans(solves: readonly SavedSolve[]): DetailBlock[] {
   const moves = moveMeans(solves);
+  const skips = skipCounts(solves);
   // A DNF counts nowhere, so its pairs aren't needed.
   const withSub = solves
     .filter((solve) => !solve.penalty.dnf)
@@ -103,10 +115,15 @@ function workOutMeans(solves: readonly SavedSolve[]): DetailBlock[] {
   return STAGES.map((stage) => ({
     name: STAGE_NAMES[stage],
     turns: moves[stage] === null ? '—' : `${moves[stage].toFixed(1)} turns`,
-    rows: SUB_STAGES_OF[stage].map((part) => ({
-      name: PART_NAMES[part],
-      words: [],
-      time: times[part] === null ? '—' : formatTime(times[part]),
-    })),
+    rows: [
+      ...SUB_STAGES_OF[stage].map((part) => ({
+        name: PART_NAMES[part],
+        words: [],
+        time: times[part] === null ? '—' : formatTime(times[part]),
+      })),
+      ...(skips[stage] > 0
+        ? [{ name: 'Skips left out', words: [], time: String(skips[stage]) }]
+        : []),
+    ],
   }));
 }

@@ -100,9 +100,10 @@ this also stops the timer, and the solve is marked "Resynced".
      than 12.
    - **Mean of all:** the same, starting from all your solves.
    - DNF solves are left out of every column, the time and the splits. Times include +2s.
-   - Each split column counts only the solves that reached that stage, and a skip counts as 0.
+   - Each split column counts only the solves that reached that stage, and skips are left
+     out, so they say how fast you do the stage. They may not add up to the average time.
    - The arrow opens the average turns of each stage and the average time of each F2L pair and OLL
-     step. The pairs and steps leave out resynced solves.
+     step, and how many skips were left out. The pairs and steps leave out resynced solves.
 
 6. Solves are kept in this browser on this computer only. In the settings, press **Export** now and
    then to download them as a file, as a backup. **Import** reads such a file back: it adds the
@@ -113,7 +114,8 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
 
 - During the solve the stages fill in as you finish the cross, F2L, OLL and PLL. After it, **Last
   solve** shows the time and turns of each; the longest bar is the slowest stage. "skip" means a
-  stage was already done when the one before it finished.
+  stage was already done when the one before it finished. A PLL that only needs a last U turn is a
+  skip too: the turn and its time are then next to it, such as "U 0.45".
 - Under F2L are the pairs, 1 to 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
   Older solves have them too. A resynced solve doesn't show them, because a turn is missing.

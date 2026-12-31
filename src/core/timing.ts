@@ -6,6 +6,7 @@
  * - computeSplits: when each stage was first done, and how many moves it took.
  * - computeSubSplits: the same for each F2L pair and both OLL steps.
  * - groupMoves: the turns of each move, counted the same way.
+ * - isSkip: whether a part of the solve was skipped.
  * - solveEnds: where each stage and pair ended, shared with the F2L review (f2lReview.ts) so it
  *   lists and counts exactly what the splits do.
  */
@@ -150,7 +151,7 @@ function splitAt(
 /**
  * The split of each stage. A stage's split is taken the first time it is reached, so a stage
  * broken and rebuilt keeps its first time. A stage reached at the same turn as the one before it
- * gets the same time and 0 moves (a "skip"); a stage already done at the start gets 0 and 0.
+ * gets the same time and 0 moves (a skip, see isSkip); a stage already done at the start gets 0 and 0.
  */
 export function computeSplits(input: SplitsInput): Splits {
   const { startDone, turns, times } = input;
@@ -188,6 +189,22 @@ export function stageTime(splits: Splits, stage: Stage): number | null {
     }
   }
   return split.at - before;
+}
+
+/**
+ * Whether a part of the solve was a skip: 0 moves and no time of its own, or a PLL with at most
+ * one move, whatever its time. After OLL one move can only solve the cube when it is a U turn. The
+ * turns of a resynced solve are incomplete, so its PLL has no such rule.
+ */
+export function isSkip(
+  part: Stage | SubStage,
+  own: number | null,
+  split: StageSplit | null,
+  resynced: boolean,
+): boolean {
+  if (own === null || split === null) return false;
+  if (own === 0 && split.moves === 0) return true;
+  return part === 'pll' && !resynced && split.moves <= 1;
 }
 
 /** The cube after each turn. */

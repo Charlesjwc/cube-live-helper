@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, best, effectiveMs, moveMeans, splitMeans, subSplitMeans } from './stats';
+import {
+  averageOf,
+  best,
+  effectiveMs,
+  moveMeans,
+  skipCounts,
+  splitMeans,
+  subSplitMeans,
+} from './stats';
 import { NO_PENALTY } from './timer';
 
-const ok = (s: number) => ({ timeMs: s * 1000, penalty: NO_PENALTY });
+const ok = (s: number) => ({ timeMs: s * 1000, penalty: NO_PENALTY, resynced: false });
 const dnf = (s: number) => ({ timeMs: s * 1000, penalty: { plus2s: 0, dnf: true } });
 const plus2 = (s: number) => ({ timeMs: s * 1000, penalty: { plus2s: 1, dnf: false } });
 
@@ -76,7 +84,7 @@ describe('splitMeans', () => {
       time: 17500,
       cross: 3000,
       f2l: 9000,
-      oll: 1500,
+      oll: 3000, // the skip is left out
       pll: 4000,
     });
   });
@@ -125,6 +133,39 @@ describe('splitMeans', () => {
   });
 });
 
+describe('skips in the means', () => {
+  const solve = (oll: number, ollMoves: number, pll: number, pllMoves: number) => ({
+    ...ok(20),
+    splits: {
+      cross: { at: 2000, moves: 8 },
+      f2l: { at: 10000, moves: 20 },
+      oll: { at: 10000 + oll, moves: ollMoves },
+      pll: { at: 10000 + oll + pll, moves: pllMoves },
+    },
+  });
+
+  it('leaves out a PLL that only needed a U turn, in time and turns', () => {
+    const list = [solve(3000, 7, 5000, 14), solve(0, 0, 450, 1), solve(2000, 9, 0, 0)];
+    expect(splitMeans(list)).toMatchObject({ time: 20000, oll: 2500, pll: 5000 });
+    expect(moveMeans(list)).toMatchObject({ oll: 8, pll: 14 });
+    expect(skipCounts(list)).toEqual({ cross: 0, f2l: 0, oll: 1, pll: 2 });
+    expect(skipCounts(list, 1).pll).toBe(0);
+  });
+
+  it('has nothing to average with only skips', () => {
+    const list = [solve(3000, 7, 450, 1)];
+    expect(splitMeans(list).pll).toBeNull();
+    expect(moveMeans(list).pll).toBeNull();
+  });
+
+  it('counts the U turn of a resynced solve, and no skips of a DNF', () => {
+    const skip = solve(3000, 7, 450, 1);
+    expect(splitMeans([{ ...skip, resynced: true }]).pll).toBe(450);
+    expect(skipCounts([{ ...skip, resynced: true }]).pll).toBe(0);
+    expect(skipCounts([{ ...skip, penalty: { plus2s: 0, dnf: true } }]).pll).toBe(0);
+  });
+});
+
 describe('moveMeans', () => {
   const split = (moves: number) => ({ at: 1000, moves });
   const solve = {
@@ -132,10 +173,10 @@ describe('moveMeans', () => {
     splits: { cross: split(8), f2l: split(20), oll: split(7), pll: split(5) },
   };
 
-  it("averages each stage's moves over the solves that reached it, a skip as 0", () => {
+  it("averages each stage's moves over the solves that reached it, without skips", () => {
     const stopped = {
       ...ok(9),
-      splits: { ...solve.splits, cross: split(4), oll: split(0), pll: null },
+      splits: { ...solve.splits, cross: split(4), oll: { at: 1000, moves: 0 }, pll: null },
     };
     const dnf = {
       ...solve,
@@ -143,7 +184,7 @@ describe('moveMeans', () => {
       penalty: { plus2s: 0, dnf: true },
     };
     const list = [solve, stopped, dnf, { ...ok(9), splits: null }];
-    expect(moveMeans(list)).toEqual({ cross: 6, f2l: 20, oll: 3.5, pll: 5 });
+    expect(moveMeans(list)).toEqual({ cross: 6, f2l: 20, oll: 7, pll: 5 });
     expect(moveMeans(list, 1)).toEqual({ cross: 8, f2l: 20, oll: 7, pll: 5 });
     expect(moveMeans([])).toEqual({ cross: null, f2l: null, oll: null, pll: null });
   });
@@ -176,13 +217,13 @@ describe('subSplitMeans', () => {
     ollCorners: c,
   });
 
-  it("averages each part's own time, a skip as 0", () => {
+  it("averages each part's own time, without skips", () => {
     // Pair 2 goes in with pair 1, and the edges are skipped.
     const skips = {
       ...solve,
       sub: { ...sub, pair2: split(3000, 0), ollEdges: split(10000, 0) },
     };
-    expect(subSplitMeans([solve, skips])).toEqual(means(1000, 1000, 3000, 3000, 1000, 2000));
+    expect(subSplitMeans([solve, skips])).toEqual(means(1000, 2000, 3000, 3000, 2000, 2000));
   });
 
   it('leaves out DNFs, and solves with no sub splits', () => {

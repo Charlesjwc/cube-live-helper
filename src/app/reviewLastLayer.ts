@@ -1,8 +1,9 @@
 import { caseState, findAlgorithm, type Algorithm } from '../core/algorithms';
 import { preAuf } from '../core/cases';
-import { parseFaceTurn, type FaceTurn } from '../core/cube';
-import { COLOR_NAMES, LL_FRAMES, U_TEXT, parseAlg, withUFirst, type Frame } from '../core/moves';
+import type { FaceTurn } from '../core/cube';
+import { COLOR_NAMES, LL_FRAMES, parseAlg, withUFirst, type Frame } from '../core/moves';
 import {
+  isSkip,
   stageTime,
   statesAfter,
   subStageTime,
@@ -10,10 +11,17 @@ import {
   type SubStage,
 } from '../core/timing';
 import type { SavedLook, SavedSolve } from '../data/solve';
-import { lookResult, moveText, savedStartAndTurns, subSplitsOf, yourMoves } from './solveFacts';
+import {
+  afterSkip,
+  lookResult,
+  moveText,
+  savedStartAndTurns,
+  subSplitsOf,
+  yourMoves,
+} from './solveFacts';
 import { ownTimeText } from './solveText';
 import { plural, turnsText } from './words';
-import { NOT_FINISHED, type ReviewStep, isSkip, mainStep } from './reviewMain';
+import { NOT_FINISHED, type ReviewStep, mainStep } from './reviewMain';
 
 /** The OLL steps and PLL on the solve page. */
 
@@ -41,7 +49,7 @@ export function ollSteps(solve: SavedSolve): ReviewStep[] {
     );
   const own = { 'oll-edges': 'ollEdges', 'oll-corners': 'ollCorners' } as const;
   const timeOf = (part: SubStage) =>
-    sub ? ownTimeText(subStageTime(solve.splits!, sub, part), sub[part]) : '';
+    sub ? ownTimeText(part, subStageTime(solve.splits!, sub, part), sub[part], false) : '';
 
   const rows = looks.map((look) => {
     const part = own[look.step as keyof typeof own];
@@ -52,13 +60,13 @@ export function ollSteps(solve: SavedSolve): ReviewStep[] {
   const rest = (step: keyof typeof own): ReviewStep[] => {
     const split = sub?.[own[step]];
     if (!split || finisher(step, split)) return [];
-    const skipped = isSkip(subStageTime(solve.splits!, sub!, own[step]), split);
+    const skipped = isSkip(own[step], subStageTime(solve.splits!, sub!, own[step]), split, false);
     return [
       {
         name: LOOK_NAMES[step].row,
         stage: 'oll',
         row: LOOK_NAMES[step].row,
-        caseName: skipped ? 'Skipped' : 'Not known',
+        caseName: skipped ? 'Skip' : 'Not known',
         main: false,
         time: timeOf(own[step]),
         marks: [],
@@ -92,22 +100,17 @@ export function pllSteps(solve: SavedSolve): ReviewStep[] {
     if (last && looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
     return last ? rows : [step];
   }
-  const verdict = pllWithoutLook(solve, split);
-  const caseName = verdict === noCaseText(solve) ? 'Not known' : verdict;
-  return [...rows, { ...step, caseName, verdict }];
+  if (!isSkip('pll', stageTime(solve.splits!, 'pll'), split, solve.resynced)) {
+    return [...rows, { ...step, caseName: 'Not known', verdict: noCaseText(solve) }];
+  }
+  return [...rows, { ...step, caseName: 'Skip', verdict: skipText(solve) }];
 }
 
-/** A PLL with no case of its own: skipped, perhaps with a last U turn, or not saved. */
-function pllWithoutLook(solve: SavedSolve, split: StageSplit): string {
-  if (isSkip(stageTime(solve.splits!, 'pll'), split)) return 'Skipped';
-  const { oll } = solve.splits!;
-  const after = solve.turns.filter((t) => oll && t.at > oll.at).map((t) => parseFaceTurn(t.turn));
-  // Your U is our D.
-  if (split.moves === 1 && after.length > 0 && after.every((t) => t?.face === 'D')) {
-    const amount = after.reduce((sum, t) => sum + t!.amount, 0);
-    return `Skipped, last turn ${U_TEXT[amount % 4]}`;
-  }
-  return noCaseText(solve);
+/** "Skipped, then U, 0.45", or only "Skipped" when nothing came after it. */
+function skipText(solve: SavedSolve): string {
+  const after = afterSkip(solve);
+  if (!after) return 'Skipped';
+  return after.turn ? `Skipped, then ${after.turn}, ${after.time}` : `Skipped, ${after.time}`;
 }
 
 const noCaseText = (solve: SavedSolve) =>
