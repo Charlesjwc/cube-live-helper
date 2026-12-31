@@ -72,17 +72,15 @@ const notFinished = ({ marks, verdict }: ReviewStep) => ({ marks, verdict });
 export function pllSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
   const step: ReviewStep = { ...mainStep(solve, t), row: 'Case' };
   const { looks } = t;
-  const failed = failedLook(t);
+  if (t.mistake) return failedPll(solve, t, step);
   const ended = looks.filter((look) => !lookResult(solve, look).notFinished);
-  const finisher = t.split && !t.mistake ? ended.at(-1) : undefined;
+  const finisher = t.split ? ended.at(-1) : undefined;
   const rows = looks.map((look): ReviewStep => ({
-    ...lookStep(solve, look, look === finisher || look === failed ? step.time : ''),
-    ...(look === failed ? { ...failedCase(solve, t), marks: step.marks } : {}),
+    ...lookStep(solve, look, look === finisher ? step.time : ''),
     main: true,
     title: step.title,
   }));
-  if (finisher || failed) return rows;
-  if (t.mistake) return [...rows, step];
+  if (finisher) return rows;
   if (!t.split) {
     // The case was done but not the cube, such as without the last U turn: that isn't finished.
     const last = rows.at(-1);
@@ -93,6 +91,17 @@ export function pllSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
     return [...rows, { ...step, caseName: 'Not known', verdict: noCaseText(solve) }];
   }
   return [...rows, { ...step, caseName: 'Skip', verdict: skipText(solve, t) }];
+}
+
+/** A PLL with a mistake: the case that went wrong, and under it every case when there were more. */
+function failedPll(solve: SavedSolve, t: StepTry, step: ReviewStep): ReviewStep[] {
+  const failed = failedLook(t);
+  const main = { ...step, ...failedCase(solve, t) };
+  if (failed && t.looks.length === 1) return [{ ...main, caseName: main.about }];
+  const parts = t.looks.map((look) =>
+    look === failed ? failedStep(solve, t, look, step.time) : lookStep(solve, look, ''),
+  );
+  return [{ ...main, row: undefined }, ...parts];
 }
 
 /** "Skipped, then U, 0.45", or only "Skipped" when nothing came after it. */
@@ -165,7 +174,8 @@ function failedStep(solve: SavedSolve, t: StepTry, look: TryLook, time: string):
   const failed = { title: `${step.title}, mistake`, verdict: redoneText(t), marks: [NOT_FINISHED] };
   const yours = yourLookMoves(solve, look);
   if (!yours) return { ...step, ...failed };
-  const right = yourMoves(solve, yours.from, yours.to - 1, yours.frame).at(-1);
+  // As written above it: a wrong turn of the same side as the one before is one turn with it.
+  const right = yours.moves.at(-2);
   const where = right ? `Wrong turn after ${right}` : 'The first turn was wrong';
   return {
     ...step,

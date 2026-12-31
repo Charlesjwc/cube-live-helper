@@ -30,6 +30,7 @@ import {
   tryTimeText,
   tryTurnsText,
 } from './solveText';
+import { makeSolve } from '../data/testSolve.fixture';
 import { record } from './recordSolve.fixture';
 import {
   crossReviewOf,
@@ -512,6 +513,19 @@ describe('whole guided solves with undone turns', () => {
     expect(joined).toBeGreaterThan(10);
     expect(exact).toBeGreaterThan(100);
   });
+});
+
+it('copies the time after a PLL skip also when the turns are not known', () => {
+  const solve = makeSolve(0, {
+    timeMs: 10450,
+    splits: {
+      cross: { at: 2000, moves: 6 },
+      f2l: { at: 6000, moves: 30 },
+      oll: { at: 10000, moves: 12 },
+      pll: { at: 10450, moves: 1 },
+    },
+  });
+  expect(solveText(solve, 1)).toMatch(/^PLL +skip +\(10\.45\) +0\.45$/m);
 });
 
 describe('a try as text', () => {

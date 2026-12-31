@@ -2,6 +2,7 @@ import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { isSkip, stageTime, type StageSplit, type SubStage } from '../core/timing';
 import type { TimedPart, TimedTry } from '../core/timedTries';
+import type { FaceTurn } from '../core/cube';
 import { findAlgorithm } from '../core/algorithms';
 import { PAIR_NAMES, type CaseStatus } from '../core/f2l';
 import { withUFirst } from '../core/moves';
@@ -58,19 +59,21 @@ export function partTimeText({ part, start, end, moves, failed }: TimedPart): st
 /** "15 turns" for a try; for a PLL skip its last U turn and time instead, "U 0.45". */
 export function tryTurnsText(t: TimedTry): string {
   if (t.end === null) return '';
-  const own = t.end - t.start;
-  const skipped = t.stage === 'pll' && tryTimeText(t) === 'skip' && (own > 0 || t.moves > 0);
-  return skipped ? `${uTurnsText(t.turns)} ${formatTime(own)}`.trim() : turnsText(t.moves);
+  const skipped = t.stage === 'pll' && tryTimeText(t) === 'skip';
+  return skipped ? skipEndText(t.turns, t.end - t.start, t.moves) : turnsText(t.moves);
 }
+
+/** What came after a PLL skip: "U 0.45", or "0 turns" when nothing did. */
+const skipEndText = (turns: FaceTurn[], own: number, moves: number): string =>
+  own > 0 || moves > 0 ? `${uTurnsText(turns)} ${formatTime(own)}`.trim() : turnsText(0);
 
 /** "15 turns" for a stage; for a PLL skip its last U turn and time instead, "U 0.45". */
 export function stageTurnsText(solve: SavedSolve, stage: Stage): string {
   const split = solve.splits?.[stage];
   if (!split) return '';
-  const last = triesOf(solve)!.at(-1)!;
-  // With a mistake in it, the split is more than the last try.
-  const skipped = stage === 'pll' && last.stage === 'pll' && last.moves === split.moves;
-  return skipped ? tryTurnsText(last) : turnsText(split.moves);
+  const own = stageTime(solve.splits!, stage)!;
+  if (stage !== 'pll' || !isSkip(stage, own, split, solve.resynced)) return turnsText(split.moves);
+  return skipEndText(triesOf(solve)!.at(-1)!.turns, own, split.moves);
 }
 
 /** "Dec 17, 5:37 PM" */

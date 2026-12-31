@@ -257,7 +257,7 @@ was missed", and is not marked.
 because a saved look can go on into the step you redo: they are followed again from the start of each
 try. A cross done again is compared with the shortest one from right after the turn that broke it. A
 pair is compared from where the cross was whole again, or from the end of the pair before it. The last
-right turn is the one before the turn where the try ended. In History a mistake marks the split its
+right turn is the one before the turn where the try ended, as "Yours" writes them. In History a mistake marks the split its
 time is in: that of the first stage that wasn't done yet.
 
 **Marked as wrong:** a mistake, a cross or pair with one or more extra moves, an OLL step or PLL with a

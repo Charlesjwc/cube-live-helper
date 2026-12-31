@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { algorithmFor } from '../core/algorithms';
 import { bestCross } from '../core/cross';
 import { parseFaceTurn } from '../core/cube';
 import { recognizePairs } from '../core/f2l';
 import { seededRandom, turnsOf } from '../core/f2l.fixture';
 import { CROSS, F2L, OLL, PLL } from '../core/knownSolve.fixture';
-import { withUFirst } from '../core/moves';
+import { LL_FRAMES, withUFirst } from '../core/moves';
 import { newSolver, randomTurns } from '../core/solver.fixture';
 import type { SavedSolve } from '../data/solve';
 import { extraInfo } from './extraInfo';
@@ -140,6 +141,36 @@ it('counts the tries: two mistakes are followed by a third OLL', () => {
   ]);
 });
 
+it('shows the OLL case that went wrong when one came back during PLL', () => {
+  // The algorithm of the H case by accident at the PLL, and then the case after it goes wrong.
+  const random = seededRandom(2);
+  const solver = newSolver(random);
+  solver.solveF2l();
+  solver.solveTo(3);
+  solver.play(turnsOf(algorithmFor('oll-corners', 'H').alg, LL_FRAMES[0]));
+  solver.play([...solver.nextStep().slice(0, 3), ...randomTurns(random, 6)]);
+  solver.solveF2l();
+  solver.solveTo(4);
+  const solve = record(solver.all, solver.start);
+  const steps = reviewSteps(solve);
+  const at = steps.findIndex((s) => s.title === 'PLL, mistake');
+  expect(steps.slice(0, at).filter((s) => s.marks.some((m) => m.text === 'Not finished'))).toEqual(
+    [],
+  );
+  const [pll, ...parts] = steps.slice(at, at + 3);
+  expect(parts.map((s) => [s.title, s.main])).toEqual([
+    ['PLL', false],
+    ['OLL corners, mistake', false],
+  ]);
+  expect(pll.lines).toEqual(parts[1].lines);
+  expect(pll.lines[1].label).toMatch(/^Yours, stopped after /);
+  const names = extraNames(solve);
+  const wrong = names.indexOf('OLL corners, mistake');
+  expect(names[wrong - 1]).toBe('PLL');
+  const block = solveDetails(solve).find((b) => b.name === 'PLL, mistake')!;
+  expect(block.rows.map((r) => r.name)).toEqual(['Case', 'Corners']);
+});
+
 it('puts turns after the cube was solved on a line of their own', () => {
   const solve = solveOf(CROSS, F2L, SLIP, OLL, PLL);
   const late = { turn: 'D', at: solve.timeMs + 100 };
@@ -234,6 +265,13 @@ describe('random mistakes', () => {
       'pll Wrong | F2L',
       'pll Wrong | The cross and F2L',
     ]);
+  });
+
+  it('name a last right turn that is in your turns, right before the wrong one', () => {
+    for (const step of mistakes.flatMap(reviewSteps)) {
+      const right = /^Wrong turn after (.+)\. /.exec(step.verdict)?.[1];
+      if (right) expect(step.lines[1].moves.at(-2)).toBe(right);
+    }
   });
 
   it('give every step done again its case and its time', () => {

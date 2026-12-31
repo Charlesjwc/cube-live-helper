@@ -36,7 +36,7 @@ export interface StepTry {
   parts: TimedPart[];
   /** Its first and last turn in the solve; null when the turns aren't known, or it wasn't reached. */
   range: { from: number; to: number } | null;
-  /** For OLL and PLL: the cases you had. */
+  /** For OLL and PLL: the cases you had. In a PLL that went wrong, an OLL case can be one of them. */
   looks: TryLook[];
 }
 
@@ -148,9 +148,9 @@ function looksOfTries(
     // One that starts at the last turn belongs to the next try.
     const own = recorder.finish().filter((l) => l.startTurn < to || i === tries.length - 1);
     for (const look of withLastTurn(own, to)) {
-      // An OLL case that came back during PLL goes with the OLL before it.
+      // An OLL case that came back during PLL goes with the OLL before it, unless it went wrong there.
       let at = i;
-      while (at > 0 && tries[at].stage !== stageOf(look)) at--;
+      while (!t.mistake && at > 0 && tries[at].stage !== stageOf(look)) at--;
       looks[at].push(look);
     }
   });
@@ -160,11 +160,11 @@ function looksOfTries(
 const stateAfter = (start: CubeState, states: CubeState[], turn: number) =>
   turn < 0 ? start : states[turn];
 
-/** The look that went wrong in a try with a mistake. */
-export const failedLook = (t: StepTry): TryLook | undefined =>
-  t.mistake
-    ? t.looks.filter((l) => l.endTurn === null && l.startTurn < t.range!.to).at(-1)
-    : undefined;
+/** The look that went wrong in a try with a mistake: the last one, which wasn't finished. */
+export function failedLook(t: StepTry): TryLook | undefined {
+  const last = t.looks.at(-1);
+  return t.mistake && last?.endTurn === null ? last : undefined;
+}
 
 // ---- the cross and the pairs -------------------------------------------------------------------
 
