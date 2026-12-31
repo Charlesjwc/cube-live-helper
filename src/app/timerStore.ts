@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { INITIAL_STATE, type StartWay, type StopWay, type TimerState } from '../core/timer';
 import type { ScrambleProgress } from '../core/scrambleProgress';
-import type { Splits, SubSplits } from '../core/timing';
+import type { TimedTry } from '../core/timedTries';
 import {
   beepsSetting,
   colorScrambleSetting,
@@ -49,12 +49,8 @@ export interface TimerStore {
   openRow: OpenRow | null;
   /** Practice is open: the steps without the timer. Not remembered. */
   practice: boolean;
-  /** The splits of the solve being timed; null when the cube isn't followed. */
-  liveSplits: Splits | null;
-  /** After a PLL that only needed a U turn, that turn, such as "U2"; otherwise empty. */
-  livePllTurn: string;
-  /** The pairs and OLL steps of the solve being timed; null after a resync. */
-  liveSubSplits: SubSplits | null;
+  /** Every try of the solve being timed; null when the cube isn't followed. */
+  liveTries: TimedTry[] | null;
   /** The cube button's menu in the top bar is open. */
   cubeMenu: boolean;
   /** Finished turns of the scramble become green (saved). */
@@ -85,9 +81,7 @@ export const useTimer = create<TimerStore>(() => ({
   returnToPlace: false,
   openRow: null,
   practice: false,
-  liveSplits: null,
-  livePllTurn: '',
-  liveSubSplits: null,
+  liveTries: null,
   cubeMenu: false,
   colorScramble: colorScrambleSetting.load(),
   scramblePicture: scramblePictureSetting.load(),

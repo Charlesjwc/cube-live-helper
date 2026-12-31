@@ -1,10 +1,11 @@
+import { SUB_STAGES_OF } from '../core/timing';
 import { moveMeans, skipCounts, subSplitMeans } from '../core/stats';
 import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
 import { NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
 import { reviewSteps } from './solveReview';
-import { STAGE_NAMES, SUB_STAGES_OF } from './solveText';
+import { STAGE_NAMES } from './solveText';
 import { afterSkip, crossReviewOf, subSplitsOf } from './solveFacts';
 import { turnsText, uncapitalize } from './words';
 

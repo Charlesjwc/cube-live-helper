@@ -1,18 +1,11 @@
 import { useMemo } from 'react';
 import { goToPage, goToSolve } from '../../app/page';
-import {
-  STAGE_NAMES,
-  SUB_STAGES_OF,
-  ownTimeText,
-  rowDate,
-  stageTurnsText,
-} from '../../app/solveText';
-import { subSplitsOf } from '../../app/solveFacts';
+import { STAGE_NAMES, rowDate, tryTimeText, tryTurnsText } from '../../app/solveText';
+import { triesOf } from '../../app/solveFacts';
 import { useTimer } from '../../app/timerStore';
-import { STAGES } from '../../core/stages';
 import { averageOf, best } from '../../core/stats';
 import { formatResult, formatTime } from '../../core/timer';
-import { stageTime, type Splits } from '../../core/timing';
+import { stagesLeft, type TimedTry } from '../../core/timedTries';
 import type { SavedSolve } from '../../data/solve';
 import { SplitParts } from '../shared/SplitParts';
 
@@ -72,6 +65,7 @@ function Average({ name, ms }: { name: string; ms: number | null }) {
 }
 
 function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
+  const tries = useMemo(() => triesOf(solve), [solve]);
   return (
     <section className="card last-solve">
       <div className="card-head">
@@ -80,44 +74,47 @@ function LastSolve({ solve, idle }: { solve: SavedSolve; idle: boolean }) {
           Review
         </button>
       </div>
-      {solve.splits ? (
-        <StageBars solve={solve} splits={solve.splits} />
-      ) : (
-        <p>No cube: total time only</p>
-      )}
+      {tries ? <TryBars tries={tries} /> : <p>No cube: total time only</p>}
     </section>
   );
 }
 
 /**
- * Each stage with a bar, its time and its turns; a PLL skip with its last U turn. The longest bar
- * is the slowest stage.
+ * Each try with a bar, its time and its turns; a PLL skip with its last U turn. A mistake has that word
+ * and no bar. The longest bar is the slowest of the others.
  */
-function StageBars({ solve, splits }: { solve: SavedSolve; splits: Splits }) {
-  const sub = useMemo(() => subSplitsOf(solve), [solve]);
-  const times = STAGES.map((stage) => stageTime(splits, stage));
-  const slowest = Math.max(...times.map((ms) => ms ?? 0));
-  return STAGES.map((stage, i) => {
-    const split = splits[stage];
-    const part = slowest > 0 ? (times[i] ?? 0) / slowest : 0;
-    const parts = SUB_STAGES_OF[stage];
-    return (
-      <div key={stage} className="stage-row">
-        <div className="stage-bar-box">
-          <strong>{STAGE_NAMES[stage]}</strong>
-          <span>
-            <span className="stage-bar" style={{ width: `${part * 100}%` }} />
-          </span>
-          <strong className="stage-row-time">
-            {ownTimeText(stage, times[i], split, solve.resynced)}
-          </strong>
-          <span className="stage-turns">{stageTurnsText(solve, stage)}</span>
+function TryBars({ tries }: { tries: TimedTry[] }) {
+  const ownTime = (t: TimedTry) => (t.end === null || t.mistake ? 0 : t.end - t.start);
+  const slowest = Math.max(1, ...tries.map(ownTime));
+  return (
+    <div className="stage-rows">
+      {tries.map((t, i) => (
+        <div key={i} className="stage-row">
+          <div className="stage-bar-box">
+            <strong>{STAGE_NAMES[t.stage]}</strong>
+            {t.mistake ? (
+              <strong className="mistake-text">mistake</strong>
+            ) : (
+              <span>
+                <span className="stage-bar" style={{ width: `${(ownTime(t) / slowest) * 100}%` }} />
+              </span>
+            )}
+            <strong className="stage-row-time">{tryTimeText(t)}</strong>
+            <span className="stage-turns">{tryTurnsText(t)}</span>
+          </div>
+          {/* Also when the step wasn't finished, for the parts that were. */}
+          {t.parts.some((part) => part.end !== null) && <SplitParts of={t} />}
         </div>
-        {/* Also when the stage wasn't finished, for the parts that were. */}
-        {sub && parts.some((name) => sub[name]) && (
-          <SplitParts parts={parts} splits={splits} sub={sub} />
-        )}
-      </div>
-    );
-  });
+      ))}
+      {stagesLeft(tries).map((stage) => (
+        <div key={stage} className="stage-row">
+          <div className="stage-bar-box">
+            <strong>{STAGE_NAMES[stage]}</strong>
+            <span />
+            <strong className="stage-row-time">—</strong>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }

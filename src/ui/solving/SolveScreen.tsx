@@ -1,12 +1,12 @@
-import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText } from '../../app/solveText';
+import { uTurnsText } from '../../app/solveFacts';
+import { STAGE_NAMES, tryTimeText } from '../../app/solveText';
 import { setPractice } from '../../app/timerController';
 import { useHelper } from '../../app/helperStore';
 import { cubeKnown, useApp } from '../../app/store';
 import { useTimer } from '../../app/timerStore';
 import { isSolved } from '../../core/cube';
-import { STAGES } from '../../core/stages';
+import { stagesLeft, type TimedTry } from '../../core/timedTries';
 import { formatTime } from '../../core/timer';
-import { stageTime, type Splits, type SubSplits } from '../../core/timing';
 import { CurrentStep } from './CurrentStep';
 import { PressSpace } from './PressSpace';
 import { InspectionBand } from './InspectionBand';
@@ -41,15 +41,14 @@ export function InspectionScreen() {
 /** The time and the stages. Apart from the step, because only these are drawn again every frame. */
 function SolveTop({ startedAt, pressSpace }: { startedAt: number; pressSpace: boolean }) {
   const elapsed = useTimer((s) => s.now) - startedAt;
-  const splits = useTimer((s) => s.liveSplits);
-  const sub = useTimer((s) => s.liveSubSplits);
+  const tries = useTimer((s) => s.liveTries);
   const hideTime = useTimer((s) => s.hideTime);
   // Hidden, the stages show that the solve is on; without them, a word does.
-  const time = !hideTime ? formatTime(elapsed) : splits ? null : 'Solving';
+  const time = !hideTime ? formatTime(elapsed) : tries ? null : 'Solving';
   return (
     <div className="solve-top">
       {time && <div className="solve-time">{time}</div>}
-      {splits && <Stages splits={splits} sub={sub} elapsed={elapsed} hideTime={hideTime} />}
+      {tries && <Stages tries={tries} elapsed={elapsed} hideTime={hideTime} />}
       {pressSpace && <PressSpace />}
     </div>
   );
@@ -69,58 +68,99 @@ export function PracticeScreen() {
 }
 
 interface StagesProps {
-  splits: Splits;
-  sub: SubSplits | null;
+  tries: TimedTry[];
   elapsed: number;
   /** Only "skip" shows, no times. */
   hideTime: boolean;
 }
 
-/** The four stages with their times; the one you are on counts up. */
-function Stages({ splits, sub, elapsed, hideTime }: StagesProps) {
-  const pllTurn = useTimer((s) => s.livePllTurn);
-  const current = STAGES.findIndex((stage) => splits[stage] === null);
+/** More boxes than this go on a second line. */
+const BOXES_ON_A_LINE = 7;
+
+/**
+ * A box for each try with its time, and one for each step still to come. The one you are on counts
+ * up. Without a mistake these are the four stages.
+ */
+function Stages({ tries, elapsed, hideTime }: StagesProps) {
+  const left = stagesLeft(tries);
+  const mistakes = tries.some((t) => t.mistake);
+  const count = tries.length + left.length;
+  let columns: string | undefined;
+  if (mistakes) {
+    // The step you are on gets the room its parts need.
+    const now = 'minmax(max-content, 1.5fr)';
+    columns =
+      count > BOXES_ON_A_LINE
+        ? `repeat(${BOXES_ON_A_LINE}, minmax(0, 1fr))`
+        : [
+            ...tries.slice(1).map(() => 'minmax(0, 1fr)'),
+            now,
+            ...left.map(() => 'minmax(0, 0.8fr)'),
+          ].join(' ');
+  }
   return (
-    <div className="stages">
-      {STAGES.map((stage, i) => {
-        const split = splits[stage];
-        const start = i === 0 ? 0 : splits[STAGES[i - 1]]?.at;
-        // A solved cube and a running timer: the last step goes on until you press space.
-        const untilSpace = stage === 'pll' && split !== null;
-        const state = i === current || untilSpace ? 'now' : split ? 'done' : 'later';
-        let time = '';
-        if (split) {
-          // After a resync there are no pairs and OLL steps.
-          const own = untilSpace ? elapsed - (start ?? 0) : stageTime(splits, stage);
-          time = ownTimeText(stage, own, split, sub === null);
-        } else if (state === 'now') time = formatTime(elapsed - (start ?? 0));
-        const skipped = time === 'skip';
-        if (hideTime && !skipped) time = '';
-        const parts = SUB_STAGES_OF[stage];
-        return (
-          <div key={stage} className={`stage stage-${state}`}>
-            <div className="stage-box">
-              <span>{STAGE_NAMES[stage]}</span> <span className="stage-time">{time}</span>
-            </div>
-            {untilSpace && skipped && (!hideTime || pllTurn) && (
-              <div className="split-parts">
-                <span className="split-part">
-                  {pllTurn} {!hideTime && formatTime(elapsed - (start ?? 0))}
-                </span>
-              </div>
-            )}
-            {sub && parts.length > 0 && state !== 'later' && (
-              <SplitParts
-                parts={parts}
-                splits={splits}
-                sub={sub}
-                elapsed={elapsed}
-                hideTime={hideTime}
-              />
-            )}
+    <div
+      className={`stages ${mistakes ? 'stages-tries' : ''} ${count > BOXES_ON_A_LINE ? 'stages-two-lines' : ''}`}
+      style={{ gridTemplateColumns: columns }}
+    >
+      {tries.map((t, i) => (
+        <TryBox
+          key={i}
+          of={t}
+          now={i === tries.length - 1}
+          // After a mistake there is only room for the parts of the step you are on.
+          parts={!mistakes || i === tries.length - 1}
+          elapsed={elapsed}
+          hideTime={hideTime}
+        />
+      ))}
+      {left.map((stage) => (
+        <div key={stage} className="stage stage-later">
+          <div className="stage-box">
+            <span>{STAGE_NAMES[stage]}</span>
           </div>
-        );
-      })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface TryBoxProps {
+  of: TimedTry;
+  /** The step you are on, or a solved cube with the timer still running: it counts up. */
+  now: boolean;
+  parts: boolean;
+  elapsed: number;
+  hideTime: boolean;
+}
+
+function TryBox({ of, now, parts, elapsed, hideTime }: TryBoxProps) {
+  // The last step goes on until you press space.
+  const time =
+    now && of.end === null
+      ? formatTime(elapsed - of.start)
+      : tryTimeText(of, now ? elapsed : of.end);
+  const skipped = time === 'skip';
+  const uTurn = now && skipped ? uTurnsText(of.turns) : '';
+  return (
+    <div className={`stage stage-${of.mistake ? 'mistake' : now ? 'now' : 'done'}`}>
+      <div className="stage-box">
+        <span>{STAGE_NAMES[of.stage]}</span>{' '}
+        <span className="stage-time">{hideTime && !skipped ? '' : time}</span>
+      </div>
+      {now && skipped && (!hideTime || uTurn) && (
+        <div className="split-parts">
+          <span className="split-part">
+            {uTurn} {!hideTime && formatTime(elapsed - of.start)}
+          </span>
+        </div>
+      )}
+      {of.mistake && (
+        <div className="split-parts">
+          <span className="split-part mistake-text">mistake</span>
+        </div>
+      )}
+      {parts && of.parts.length > 0 && <SplitParts of={of} elapsed={elapsed} hideTime={hideTime} />}
     </div>
   );
 }

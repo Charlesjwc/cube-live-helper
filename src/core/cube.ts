@@ -83,6 +83,18 @@ function multiply(a: CubeState, b: CubeState): CubeState {
   };
 }
 
+/** What the turns between two states do, as a state: the same turns take SOLVED there. */
+export function between(from: CubeState, to: CubeState): CubeState {
+  const corner = to.cp.map((piece) => from.cp.indexOf(piece));
+  const edge = to.ep.map((piece) => from.ep.indexOf(piece));
+  return {
+    cp: corner,
+    co: corner.map((slot, i) => (to.co[i] - from.co[slot] + 3) % 3),
+    ep: edge,
+    eo: edge.map((slot, i) => (to.eo[i] + from.eo[slot]) % 2),
+  };
+}
+
 /** A face turn: the face and how many clockwise quarter turns (1 = R, 2 = R2, 3 = R'). */
 export interface FaceTurn {
   face: Face;

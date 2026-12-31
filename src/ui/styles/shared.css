@@ -236,6 +236,9 @@ button.selected {
   text-align: center;
   white-space: nowrap;
 }
+.mistake-text {
+  color: var(--wrong);
+}
 .split-part-name {
   margin-right: 4px;
   color: var(--muted);

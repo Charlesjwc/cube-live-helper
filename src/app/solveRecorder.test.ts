@@ -9,10 +9,11 @@ import {
 } from '../core/cube';
 import { invertTurns } from '../core/moves';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
+import type { TimedTry } from '../core/timedTries';
 import { NO_PENALTY, type Result } from '../core/timer';
 import { makeSolve } from '../data/testSolve.fixture';
 import { SolveRecorder } from './solveRecorder';
-import { subSplitsOf } from './solveFacts';
+import { triesOf } from './solveFacts';
 
 const SOLUTION = [CROSS, F2L, OLL, PLL].join(' ');
 const scrambled = applyAlg(SOLVED, SCRAMBLE);
@@ -53,13 +54,18 @@ const result = (extra: Partial<Result>): Result => ({
   ...extra,
 });
 
+/** Where each step of these tries ended, as in the saved splits. */
+const ends = (tries: TimedTry[]) =>
+  Object.fromEntries(
+    tries.map(({ stage, end, moves }) => [stage, end === null ? null : { at: end, moves }]),
+  );
+
 describe('SolveRecorder', () => {
   it('fills in live splits as stages are reached', () => {
     const { results } = play(SOLUTION);
-    expect(results[0]!.splits.cross).toEqual({ at: 100, moves: 1 });
-    expect(results[0]!.splits.f2l).toBeNull();
-    expect(results[3]!.splits.f2l).toEqual({ at: 400, moves: 3 });
-    expect(results.at(-1)!.splits).toEqual({
+    expect(ends(results[0]!.tries)).toEqual({ cross: { at: 100, moves: 1 }, f2l: null });
+    expect(ends(results[3]!.tries).f2l).toEqual({ at: 400, moves: 3 });
+    expect(ends(results.at(-1)!.tries)).toEqual({
       cross: { at: 100, moves: 1 },
       f2l: { at: 400, moves: 3 },
       oll: { at: 1100, moves: 7 },
@@ -70,12 +76,12 @@ describe('SolveRecorder', () => {
   it('gives live pairs and OLL steps that agree with the saved solve', () => {
     const { recorder, results } = play(SOLUTION);
     // Three pairs are home when the cross finishes; the fourth is not in yet.
-    expect(results[0]!.subSplits!.pair3).toEqual({ at: 100, moves: 0 });
-    expect(results[0]!.subSplits!.pair4).toBeNull();
-    const last = results.at(-1)!.subSplits;
-    expect(last!.ollCorners).toEqual({ at: 1100, moves: 7 });
+    expect(results[0]!.tries[1].parts[2]).toMatchObject({ part: 'pair3', end: 100, moves: 0 });
+    expect(results[0]!.tries[1].parts[3]).toMatchObject({ part: 'pair4', start: 100, end: null });
+    const last = results.at(-1)!.tries;
+    expect(last[2].parts[1]).toMatchObject({ part: 'ollCorners', end: 1100, moves: 7 });
     const fields = recorder.finish(result({ stoppedBy: 'cube' }), SOLVED)!;
-    expect(subSplitsOf(makeSolve(0, fields))).toEqual(last);
+    expect(triesOf(makeSolve(0, fields))).toEqual(last);
   });
 
   it('gives no pairs and OLL steps after a resync', () => {
@@ -88,8 +94,8 @@ describe('SolveRecorder', () => {
       cubeTime: null,
       state: applyTurn(state, turn),
     })!;
-    expect(r.subSplits).toBeNull();
-    expect(r.splits.cross).toEqual({ at: 100, moves: 1 });
+    expect(r.tries.flatMap((t) => t.parts)).toEqual([]);
+    expect(ends(r.tries).cross).toEqual({ at: 100, moves: 1 });
   });
 
   it('reports the solving turn time, and only on that turn', () => {
@@ -177,18 +183,16 @@ describe('SolveRecorder', () => {
       });
       const uAfter = applyAlg(SOLVED, invert(`${withoutPll} D2`));
       const { recorder, results, state } = play(`${withoutPll} D D`, uAfter);
-      expect(results.at(-2)!.pllTurn).toBe('');
-      expect(results.at(-1)!.pllTurn).toBe('U2');
+      expect(results.at(-1)!.tries.at(-1)!.turns.map(formatFaceTurn)).toEqual(['D', 'D']);
       expect(recorder.finish(result({}), state)!.splits!.pll).toEqual({ at: 5000, moves: 1 });
     });
 
     it('fills in the stages of a missed last turn, and still ends at the press', () => {
       const { recorder } = play(SOLUTION.split(' ').slice(0, -1).join(' '));
       recorder.resync(SOLVED);
-      expect(recorder.live()).toMatchObject({
-        splits: { oll: { at: 1100 }, pll: { at: 2400, moves: 0 } },
-        subSplits: null,
-        pllTurn: '',
+      expect(ends(recorder.live())).toMatchObject({
+        oll: { at: 1100 },
+        pll: { at: 2400, moves: 0 },
       });
       const { splits, timeMs, penalty } = recorder.finish(result({}), SOLVED)!;
       expect({ timeMs, penalty }).toEqual({ timeMs: 5000, penalty: NO_PENALTY });
@@ -212,7 +216,7 @@ describe('SolveRecorder', () => {
       const { recorder } = play(SOLUTION.split(' ').slice(0, -1).join(' '));
       recorder.resync(SOLVED);
       expect(recorder.markSolved(9000)).toBe(3400);
-      expect(recorder.live().splits.pll).toEqual({ at: 2400, moves: 0 });
+      expect(ends(recorder.live()).pll).toEqual({ at: 2400, moves: 0 });
     });
   });
 
@@ -469,7 +473,7 @@ describe('SolveRecorder', () => {
       try {
         const r = recorder.turn({ turn, hostTime: STARTED_AT + 200, cubeTime: null, state: s });
         expect(r).not.toBeNull();
-        expect(r!.splits.cross).toEqual({ at: 100, moves: 1 });
+        expect(ends(r!.tries).cross).toEqual({ at: 100, moves: 1 });
       } finally {
         console.error = original;
       }

@@ -239,6 +239,13 @@ export function solveEnds(start: CubeState, turns: FaceTurn[], states: CubeState
 /** The parts of F2L (the pairs, in the order they go in) and of OLL. */
 export const SUB_STAGES = ['pair1', 'pair2', 'pair3', 'pair4', 'ollEdges', 'ollCorners'] as const;
 export type SubStage = (typeof SUB_STAGES)[number];
+/** The parts shown under a stage: the pairs under F2L, the two steps under OLL. */
+export const SUB_STAGES_OF: Record<Stage, readonly SubStage[]> = {
+  cross: [],
+  f2l: ['pair1', 'pair2', 'pair3', 'pair4'],
+  oll: ['ollEdges', 'ollCorners'],
+  pll: [],
+};
 /** Same meaning as Splits: `at` is since the timer started, `moves` is that part's own. */
 export type SubSplits = Record<SubStage, StageSplit | null>;
 

@@ -1,6 +1,7 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { isSkip, stageTime, type StageSplit, type SubStage } from '../core/timing';
+import type { TimedTry } from '../core/timedTries';
 import { findAlgorithm } from '../core/algorithms';
 import { PAIR_NAMES, type CaseStatus } from '../core/f2l';
 import { withUFirst } from '../core/moves';
@@ -14,6 +15,7 @@ import {
   inWithCross,
   lookResult,
   tookNoTurns,
+  uTurnsText,
   yourCrossMoves,
   yourPairMoves,
 } from './solveFacts';
@@ -27,14 +29,6 @@ export const STAGE_NAMES: Record<Stage, string> = {
   pll: 'PLL',
 };
 
-/** The parts shown under a stage: the pairs under F2L, the two steps under OLL. */
-export const SUB_STAGES_OF: Record<Stage, readonly SubStage[]> = {
-  cross: [],
-  f2l: ['pair1', 'pair2', 'pair3', 'pair4'],
-  oll: ['ollEdges', 'ollCorners'],
-  pll: [],
-};
-
 /** A part's own time as text: "skip" when it was skipped (isSkip), a dash when not reached. */
 export function ownTimeText(
   part: Stage | SubStage,
@@ -44,6 +38,20 @@ export function ownTimeText(
 ): string {
   if (own === null || split === null) return '—';
   return isSkip(part, own, split, resynced) ? 'skip' : formatTime(own);
+}
+
+/** A try's own time as text; `end` is now while you are on it. */
+export function tryTimeText(t: TimedTry, end = t.end): string {
+  if (end === null) return '—';
+  return ownTimeText(t.stage, end - t.start, { at: end, moves: t.moves }, !t.turnsKnown);
+}
+
+/** "15 turns" for a try; for a PLL skip its last U turn and time instead, "U 0.45". */
+export function tryTurnsText(t: TimedTry): string {
+  if (t.end === null) return '';
+  const own = t.end - t.start;
+  const skipped = t.stage === 'pll' && tryTimeText(t) === 'skip' && (own > 0 || t.moves > 0);
+  return skipped ? `${uTurnsText(t.turns)} ${formatTime(own)}`.trim() : turnsText(t.moves);
 }
 
 /** "15 turns" for a stage; for a PLL skip its last U turn and time instead, "U 0.45". */
