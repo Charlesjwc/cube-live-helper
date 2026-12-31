@@ -105,7 +105,7 @@ function WrongTurn() {
   const undo = useProgress()?.undo ?? [];
   if (undo.length === 0) return null;
   return (
-    <span className="scramble-wrong" role="alert">
+    <span className={`scramble-wrong ${undo.length > 3 ? 'scramble-wrong-long' : ''}`} role="alert">
       Wrong turn, undo with <strong>{undo.map(formatFaceTurn).join(' ')}</strong>
     </span>
   );

@@ -56,6 +56,16 @@
   margin-left: 6px;
   font: 600 26px / 1 var(--alg-font);
 }
+/* Many turns go under the words, in the same height. */
+.scramble-wrong-long {
+  line-height: 22px;
+}
+.scramble-wrong-long strong {
+  display: block;
+  margin: 0;
+  font-size: 20px;
+  line-height: 22px;
+}
 .scramble {
   margin: 0;
   line-height: 1.15;

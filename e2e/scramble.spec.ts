@@ -86,8 +86,12 @@ test('the colors can be turned off, and the scramble keeps its size', async ({ p
   await play(page, "D2 B' U2");
   await expect(green(page)).toHaveCount(3);
   expect(await textSize(page)).toBe(size);
-  await play(page, 'F');
-  await expect(wrong(page)).toBeVisible();
+  const card = page.locator('.scramble-card');
+  const before = await card.boundingBox();
+  await play(page, 'F2 R2 F2 R2 F2 R2 F2 R2', 20);
+  await expect(wrong(page)).toHaveText('Wrong turn, undo with R2 F2 R2 F2 R2 F2 R2 F2');
+  // The most turns there can be: still no taller.
+  expect(await card.boundingBox()).toEqual(before);
 
   await page.getByRole('link', { name: 'Settings' }).click();
   const setting = page.getByRole('group', { name: 'Color the scramble as you go' });
@@ -95,7 +99,7 @@ test('the colors can be turned off, and the scramble keeps its size', async ({ p
   await page.getByRole('link', { name: 'Timer' }).click();
   await expect(green(page).or(next(page)).or(wrong(page))).toHaveCount(0);
   // "Scrambled correctly" stays.
-  await setScramble(page, "D2 B' U2 F");
+  await setScramble(page, "D2 B' U2 F2 R2 F2 R2 F2 R2 F2 R2");
   await expect(right(page)).toBeVisible();
   await page.reload();
   await page.getByRole('link', { name: 'Settings' }).click();
