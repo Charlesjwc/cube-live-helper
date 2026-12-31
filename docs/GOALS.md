@@ -6,9 +6,8 @@ starts, and remove it when it is finished.
 ## v1.2 Timer and mistakes
 
 What it is: [PLAN.md](PLAN.md#v20-full-cfop-helper-with-a-nice-ui). Six pull requests, built in this
-order:
+order (the finished ones are removed from the list):
 
-1. [Skips](specs/v1.2-1-skips.md)
 2. [Green scramble turns](specs/v1.2-2-scramble-turns.md)
 3. [Starting and stopping](specs/v1.2-3-start-and-stop.md)
 4. [Hidden time and beeps](specs/v1.2-4-hidden-time-and-beeps.md)

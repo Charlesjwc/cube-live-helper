@@ -159,7 +159,7 @@ the cube when it is a U turn. A resynced solve has only the first kind, because 
 
 **Averages.** ao5 and ao12 drop the best and worst; more than one DNF makes the average DNF. The
 means of the splits and turns leave out DNF solves and skips, and count only solves that reached the
-stage. The time counts every solve, so the split means may not add up to it.
+stage. The mean time counts every turn, skips too, so the split means may not add up to it.
 
 ## 8. F2L
 
