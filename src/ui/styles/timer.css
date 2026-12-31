@@ -139,7 +139,8 @@
 .digits-holding {
   color: var(--wrong);
 }
-.digits-ready {
+.digits-ready,
+.digits-tapped {
   color: var(--accent);
 }
 .hint {

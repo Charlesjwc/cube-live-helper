@@ -1,12 +1,14 @@
+import { applyTurn, type CubeState } from '../core/cube';
+import { invertTurns } from '../core/moves';
 import { step, type TimerEffect, type TimerEvent } from '../core/timer';
 import { addSolve } from '../data/db';
 import type { SavedSolve } from '../data/solve';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
 import { followScramble } from './scrambleFollower';
-import { session } from './session';
+import { session, type TurnEvent } from './session';
 import { SolveRecorder } from './solveRecorder';
-import { useApp } from './store';
+import { cubeKnown, useApp } from './store';
 import { useTimer } from './timerStore';
 import { backToHistory, reason, reloadSolves, setOpenRow } from './savedSolves';
 
@@ -84,37 +86,61 @@ export function startTimerController(): () => void {
 
 /** Follow the cube's turns, to record a solve and stop it on the solving turn. */
 function listenToCube(): () => void {
-  const stopTurns = session.onTurn((e) => {
-    if (useTimer.getState().timer.type !== 'running') return;
+  const record = (e: TurnEvent) => {
     const r = recorder.turn(e);
     if (!r) return;
-    useTimer.setState({ liveSplits: r.splits, liveSubSplits: r.subSplits });
+    showLive(r);
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
+  };
+  const running = () => useTimer.getState().timer.type === 'running';
+  const stopTurns = session.onTurn((e) => {
+    if (running()) return record(e);
+    if (useTimer.getState().timer.type === 'idle') return;
+    // A DNF during inspection, or the turn that starts the solve. That one is recorded too, from
+    // the cube before it.
+    const before = e.state && invertTurns([e.turn]).reduce(applyTurn, e.state);
+    send({ type: 'turn', at: e.hostTime ?? performance.now() }, before);
+    if (running()) record(e);
   });
   const stopResync = session.onResync((cause) => {
     // The recorded turns are incomplete from here on, so the pairs and OLL steps are unknown.
     useTimer.setState({ liveSubSplits: null });
-    const running = useTimer.getState().timer.type === 'running';
     if (cause === 'marked') {
       // You said the cube is solved: the app had lost track, so a running solve always ends.
-      if (running) send({ type: 'cubeSolved', at: recorder.markSolved(performance.now()) });
+      if (running()) {
+        send({ type: 'cubeSolved', at: recorder.markSolved(performance.now()), marked: true });
+      }
       return;
     }
     // The turns made while disconnected have no times, so a cube solved after a reconnect does
     // not stop the timer: you stop it with space.
     const stopIfSolved = cause !== 'reconnect';
     const solvedAt = recorder.resync(useApp.getState().cube, stopIfSolved);
-    if (solvedAt !== null && running) send({ type: 'cubeSolved', at: solvedAt });
+    if (solvedAt === null || !running()) return;
+    // The stages of the missed turn, for when the timer goes on until you press space.
+    showLive(recorder.live());
+    send({ type: 'cubeSolved', at: solvedAt });
   });
   // You disconnected, or reconnecting was given up: Practice needs a cube.
-  const stopStatus = useApp.subscribe(({ status }) => {
-    if (status === 'disconnected' && useTimer.getState().practice) setPractice(false);
+  const stopStatus = useApp.subscribe((app) => {
+    const { practice, timer } = useTimer.getState();
+    if (app.status === 'disconnected' && practice) setPractice(false);
+    if (timer.type === 'tapped' && !cubeKnown(app)) send({ type: 'cubeLost' });
   });
   return () => {
     stopTurns();
     stopResync();
     stopStatus();
   };
+}
+
+/** Show the stages so far; without them, only the time. */
+function showLive(live: ReturnType<SolveRecorder['live']> | null): void {
+  useTimer.setState({
+    liveSplits: live?.splits ?? null,
+    liveSubSplits: live?.subSplits ?? null,
+    livePllTurn: live?.pllTurn ?? '',
+  });
 }
 
 function typingInTextField(e: KeyboardEvent): boolean {
@@ -126,18 +152,23 @@ function typingInTextField(e: KeyboardEvent): boolean {
   return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color'].includes(type);
 }
 
-/** Give the timer one event and act on what comes out. */
-export function send(event: TimerEvent): void {
-  const { timer, inspection } = useTimer.getState();
-  const { state, effect } = step(timer, event, { inspection });
+/**
+ * Give the timer one event and act on what comes out. `cube` is the cube a solve starts from, when
+ * this event starts one.
+ */
+export function send(event: TimerEvent, cube = useApp.getState().cube): void {
+  const { timer, inspection, startWay, stopWay } = useTimer.getState();
+  // A turn can only start the timer when the app sees the turns.
+  const start = cubeKnown(useApp.getState()) ? startWay : 'hold';
+  const { state, effect } = step(timer, event, { inspection, start, stop: stopWay });
   useTimer.setState({ timer: state, now: performance.now() });
-  if (effect) void onEffect(effect);
+  if (effect) void onEffect(effect, cube, event.type === 'turn');
   keepAnimating();
 }
 
 /** While the timer is moving, send a tick every frame so the digits redraw. */
 function keepAnimating(): void {
-  const moving = ['holding', 'inspecting', 'ready', 'running'].includes(
+  const moving = ['holding', 'inspecting', 'ready', 'tapped', 'running'].includes(
     useTimer.getState().timer.type,
   );
   if (!moving || frame !== undefined) return;
@@ -148,7 +179,11 @@ function keepAnimating(): void {
   frame = requestAnimationFrame(loop);
 }
 
-async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
+async function onEffect(
+  effect: NonNullable<TimerEffect>,
+  cube: CubeState | null,
+  byTurn: boolean,
+): Promise<void> {
   switch (effect.type) {
     case 'solveStarted':
       started = {
@@ -156,14 +191,9 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
         date: Date.now(),
         inspection: useTimer.getState().inspection,
       };
-      {
-        const { status, cube } = useApp.getState();
-        const live = recorder.start(effect.startedAt, status === 'connected', cube);
-        useTimer.setState({
-          liveSplits: live?.splits ?? null,
-          liveSubSplits: live?.subSplits ?? null,
-        });
-      }
+      showLive(
+        recorder.start(effect.startedAt, useApp.getState().status === 'connected', cube, byTurn),
+      );
       return;
     case 'solveFinished': {
       const { result } = effect;
@@ -213,7 +243,7 @@ async function onEffect(effect: NonNullable<TimerEffect>): Promise<void> {
     case 'solveCancelled':
       started = null;
       recorder.stop();
-      useTimer.setState({ liveSplits: null, liveSubSplits: null });
+      showLive(null);
       return;
     case 'inspectionStarted':
       return;

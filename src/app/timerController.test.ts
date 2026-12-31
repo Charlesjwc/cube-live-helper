@@ -4,7 +4,7 @@ import { SOLVED, applyAlg, parseFaceTurn, toFacelets } from '../core/cube';
 import type { SavedSolve } from '../data/solve';
 import type { CubeConnection, CubeEvent } from '../device/types';
 
-// "My cube is solved" during a solve, with a fake cube, a fake clock and a fake database.
+// "My cube is solved" during a solve, and starting with a tap, with a fake cube, a fake clock and a fake database.
 
 const SCRAMBLE = "R U F' L D2 B";
 let events = new Subject<CubeEvent>();
@@ -58,7 +58,7 @@ async function setUp(scramble = SCRAMBLE) {
   return { session, useTimer, connect, start, turn, press };
 }
 
-describe('"My cube is solved" during a solve', () => {
+describe('the timer with a cube', () => {
   beforeEach(() => {
     events = new Subject<CubeEvent>();
     now = 0;
@@ -142,5 +142,37 @@ describe('"My cube is solved" during a solve', () => {
     void session.markSolved();
     expect(useTimer.getState().timer).toEqual({ type: 'idle', last: null });
     expect(saved).toEqual([]);
+  });
+
+  it('starts at the first turn after a tap, from the cube before it', async () => {
+    const { session, useTimer, connect, turn } = await setUp("L D L' F2");
+    const { send } = await import('./timerController');
+    useTimer.setState({ startWay: 'tap' });
+    // Without the cube a tap is the start of a hold.
+    send({ type: 'spaceDown', now: 0 });
+    expect(useTimer.getState().timer.type).toBe('holding');
+    send({ type: 'spaceUp', now: 100 });
+
+    await connect();
+    send({ type: 'spaceDown', now: 200 });
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    await session.disconnect();
+    expect(useTimer.getState().timer.type).toBe('idle');
+
+    await connect();
+    send({ type: 'spaceDown', now: 300 });
+    turn('F2', 5000); // the cross
+    expect(useTimer.getState()).toMatchObject({
+      timer: { type: 'running', startedAt: 5000 },
+      liveSplits: { cross: { at: 0, moves: 1 }, f2l: null },
+    });
+    for (const [i, text] of ['L', "D'", "L'"].entries()) turn(text, 6000 + i * 500);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      timeMs: 2000,
+      stoppedBy: 'cube',
+      startFacelets: toFacelets(applyAlg(SOLVED, "L D L' F2")),
+      turns: [{ turn: 'F2', at: 0 }, { at: 1000 }, { at: 1500 }, { at: 2000 }],
+    });
   });
 });
