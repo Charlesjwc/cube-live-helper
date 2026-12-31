@@ -13,8 +13,9 @@ rule here only with Charles agreeing.
 | [5. How the cube is held](#5-how-the-cube-is-held) | `moves.ts`, `cases.ts`, `tracker.ts`, `view.ts` |
 | [6. Following a last-layer algorithm](#6-following-a-last-layer-algorithm) | `follow.ts`, `tracker.ts` |
 | [7. Timer, times and splits](#7-timer-times-and-splits) | `timer.ts`, `timing.ts`, `stats.ts` |
-| [8. F2L](#8-f2l) | `f2l.ts`, `f2lTracker.ts`, `f2lReview.ts` |
+| [8. F2L](#8-f2l) | `f2l.ts`, `f2lTracker.ts` |
 | [9. Shortest cross](#9-shortest-cross) | `cross.ts` |
+| [10. Reviewing a solve](#10-reviewing-a-solve) | `f2lReview.ts`, `cross.ts`, and `solveReview.ts` outside core |
 
 ## 1. Cube state and colors
 
@@ -189,22 +190,6 @@ the pair whose path it lands on. No algorithm is special, so this also works for
 - "A stuck piece came out" is checked only before starting and when off, because algorithms
   themselves lift stuck pieces out partway.
 
-**Review after the solve.** Worked out from the saved turns; nothing extra is saved. Entry *n*
-belongs to the "Pair *n*" split, so there are at most four and nothing after F2L is first done.
-Its **starting point** is the end of the split before; its case is the pair's case there. The
-user's moves and the standard algorithm are counted with the one counting rule. If another pair
-had a shorter standard algorithm at the starting point, that is shown as the shorter choice. Resynced
-solves have no review.
-
-For a pair that was stuck, the standard is the way to take it out and then its case. This is the
-same search as above, but for that pair, also when another pair could be inserted: the fewest moves
-for the inserts and the case together. When its corner and edge are stuck in two different slots it
-takes two inserts, never more. Your moves and a shorter choice are compared with all of it together.
-
-**Review of OLL and PLL.** A step you finished without following the shown algorithm is "your own
-way". The turn where you left the algorithm for good is then not a wrong turn; earlier ones, where
-you went off and came back, still are.
-
 ## 9. Shortest cross
 
 Only the 4 white edges matter, which gives 190,080 positions: few enough to measure them all.
@@ -217,7 +202,41 @@ Only the 4 white edges matter, which gives 190,080 positions: few enough to meas
   gives the same cross. It is written for white down, green in front.
 - **Live:** after each turn, the rest of the shown cross is kept while it is still a shortest one;
   otherwise a new one is picked. There is no progress, undo or "off".
-- **Review:** the shortest cross from the solve's start, next to the user's own moves.
 - **Not made smaller on purpose:** using symmetry or a search (IDA*) would save memory for much
   trickier code. They are for bigger searches, such as an X-cross. Other cross colors (v1.6) can
   reuse this table by turning the cube first.
+
+## 10. Reviewing a solve
+
+The cross and the pairs are worked out from the saved turns alone. For OLL and PLL each look is saved
+with the solve: its case, its wrong turns and whether you followed the algorithm. Moves are counted
+with the one counting rule (section 7).
+
+**A resynced solve** has no review of the cross and the pairs, because turns are missing. Its OLL and
+PLL looks are still shown, and can be marked. A step whose end the app missed says "Not known, a turn
+was missed", and is not marked.
+
+**Marked as wrong:** a cross or pair with one or more extra moves, an OLL step or PLL with a wrong
+turn, and a step that was not finished. Not marked: your own way, a pair that was stuck, and a
+shorter pair you could have inserted.
+
+**Cross.** The shortest cross from the solve's start, next to the user's own moves.
+
+**F2L pairs.** Entry *n* belongs to the "Pair *n*" split, so there are at most four and nothing after
+F2L is first done. Its **starting point** is the end of the split before; its case is the pair's
+case there. If another pair had a shorter standard algorithm at the starting point, that is shown
+as the shorter choice.
+
+For a pair that was stuck, the standard is the way to take it out and then its case. This is the
+same search as in section 8, but for that pair, also when another pair could be inserted: the
+fewest moves for the inserts and the case together. When its corner and edge are stuck in two
+different slots it takes two inserts, never more. Your moves and a shorter choice are compared with
+all of it together.
+
+**OLL and PLL.** A step you finished without following the shown algorithm is "your own way". The
+turn where you left the algorithm for good is then not a wrong turn; earlier ones, where you went
+off and came back, still are.
+
+"Yours" is the shown algorithm after your own first U turn when you followed it without a wrong
+turn, because the cube reports wide and slice turns as other faces. Otherwise it is the reported
+turns, in the hold of the step.

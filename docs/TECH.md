@@ -63,14 +63,18 @@ src/
     historyDetails.ts     What an opened row of the History page shows
     f2lText.ts            Words for F2L pairs and stuck pieces
   ui/       The React components, their styles and pictures. App.tsx starts the controllers and
-            shows TopBar and the page (TimerPage, HistoryPage, SolvePage for
-            one solve, SettingsPage or DebugPage). TimerPage has ConnectCard until there is a cube, and RecentSolves on
-            the right. During a solve and in Practice TimerPage shows SolveScreen: the time,
-            the stages and CurrentStep, which picks CrossView, F2lView or LastLayerView. They
-            choose what goes in the one StepCard. During inspection InspectionBand is above the
-            step. AlgLine shows every algorithm and scramble on one line; CubePicture draws the
-            cube as you hold it, CubeNet the unfolded cube after the scramble. App colors are only at the top of styles.css, sticker colors in
-            stickerColors.ts
+            shows TopBar and the page:
+    TimerPage             The scramble and the time. ConnectCard until there is a cube, RecentSolves
+                          on the right, ScramblePicture (with CubeNet, the unfolded cube)
+    SolveScreen           Instead of it during a solve, inspection (InspectionBand) and Practice:
+                          the time, the stages and CurrentStep
+    CurrentStep           Picks CrossView, F2lView or LastLayerView, which fill in the one StepCard
+    HistoryPage, SolvePage   Every solve, and one solve
+    SettingsPage, DebugPage
+    Shared                AlgLine (every algorithm and scramble, on one line), CubePicture (the cube
+                          as you hold it), CubeView (the live 3D cube, with toKPattern.ts),
+                          SplitParts (the pairs and OLL steps), SolveFiles (Export and Import)
+    styles.css, stickerColors.ts   The app's colors are only at the top of styles.css
 e2e/        Browser tests, one file per area
 vendor/     The Bluetooth library's built copy
 start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start
@@ -79,6 +83,14 @@ start-windows.bat   Double-click starter: installs when package-lock.json change
 **The rules:** `core` imports only from `core`; `device` and `data` import only from `core`; `app`
 never imports from `ui`. This keeps the cube logic testable by itself and lets us change the
 screen or library without touching it.
+
+**On the screen:**
+
+- App colors and sticker colors are separate: an app color never stands for a side of the cube.
+- An algorithm or scramble never wraps; it gets smaller. Only the full list of a solve's turns may wrap.
+- The timer page and the solve screen don't scroll in a window of 1280×640 or larger.
+- An on/off choice is a button that lights up, not a small checkbox.
+- The app says "turn", never "move". In the code a move is what `countMoves` counts.
 
 **How a turn flows:** `device` → `session.ts` (updates the state) → the timer controller (with the
 recorder) and the helper controller → their stores → React.

@@ -107,8 +107,8 @@ and the designer settles it with Charles and updates the spec.
 ### Regular cleanup
 
 Charles wants the project clean and cheap for agents to read. Do a cleanup **at the end of every
-major version** (v2.0, v3.0, ...), before the next one starts, and sooner when files or docs get
-messy. Check, show Charles what you found, and change things only once he agrees:
+version** (v1.2, v1.3, ...), before the next one starts, and sooner when files or docs get messy.
+Check, show Charles what you found, and change things only once he agrees:
 
 1. **File structure:** every file is in the folder TECH.md section 3 says, with a name that says
    what it does. Split folders or files that have grown to hold several things.

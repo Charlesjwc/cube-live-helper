@@ -2,7 +2,7 @@
  * The F2L review of a solve: the pair behind each "Pair n" split, with its case at its starting
  * point, whether your turns were exactly the standard algorithm, and the pair that was shorter to
  * insert there. Worked out from the saved turns; nothing new is saved (docs/CUBE_LOGIC.md
- * section 8).
+ * section 10).
  */
 
 import type { CubeState, FaceTurn } from './cube';
