@@ -3,8 +3,8 @@ import { Alg } from 'cubing/alg';
 import { cube3x3x3 } from 'cubing/puzzles';
 import { experimentalSolve3x3x3IgnoringCenters } from 'cubing/search';
 import { TwistyPlayer } from 'cubing/twisty';
-import { formatFaceTurn, isSolved, type CubeState } from '../core/cube';
-import { session, type ViewEvent } from '../app/session';
+import { formatFaceTurn, isSolved, type CubeState } from '../../core/cube';
+import { session, type ViewEvent } from '../../app/session';
 import { toKPattern } from './toKPattern';
 
 /**

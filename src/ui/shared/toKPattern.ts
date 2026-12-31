@@ -1,5 +1,5 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle';
-import type { CubeState } from '../core/cube';
+import type { CubeState } from '../../core/cube';
 
 /**
  * Converts our cube state to cubing.js's own state object ("KPattern"), so the 3D cube can show

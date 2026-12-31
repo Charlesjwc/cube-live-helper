@@ -1,19 +1,20 @@
 import { useMemo, type CSSProperties } from 'react';
-import { setHelper } from '../app/helperController';
-import { useHelper } from '../app/helperStore';
-import { useApp } from '../app/store';
-import { makeScramble, setInspection, setPractice } from '../app/timerController';
-import { useTimer } from '../app/timerStore';
-import { sameState, scrambledState } from '../core/cube';
-import { display } from '../core/timer';
-import { AlgLine } from './AlgLine';
+import { setHelper } from '../../app/helperController';
+import { useHelper } from '../../app/helperStore';
+import { useApp } from '../../app/store';
+import { makeScramble, setPractice } from '../../app/timerController';
+import { setInspection } from '../../app/savedSolves';
+import { useTimer } from '../../app/timerStore';
+import { sameState, scrambledState } from '../../core/cube';
+import { display } from '../../core/timer';
+import { AlgLine } from '../shared/AlgLine';
 import { ConnectCard } from './ConnectCard';
-import { CubeView } from './CubeView';
-import { HOLD_TEXT } from './InspectionBand';
+import { CubeView } from '../shared/CubeView';
+import { HOLD_TEXT } from '../solving/InspectionBand';
 import { RecentSolves } from './RecentSolves';
 import { ScramblePicture } from './ScramblePicture';
-import { InspectionScreen, PracticeScreen, SolveScreen } from './SolveScreen';
-import { useCubeHere } from './useCubeHere';
+import { InspectionScreen, PracticeScreen, SolveScreen } from '../solving/SolveScreen';
+import { useCubeHere } from '../shared/useCubeHere';
 
 /**
  * The timer page: scramble, hold-space timer, the live cube, the last solve and the newest ones.

@@ -1,23 +1,17 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { extraInfo } from '../app/extraInfo';
-import { currentSolve, onPageChange, replaceWithHistory } from '../app/page';
-import {
-  firstOpen,
-  missingText,
-  reviewSteps,
-  type ReviewLine,
-  type ReviewPicture,
-  type ReviewStep,
-} from '../app/solveReview';
-import { rowDate, solveText } from '../app/solveText';
-import { backToHistory, changePenalty, removeSolve } from '../app/timerController';
-import { useTimer } from '../app/timerStore';
-import { COLOR_NAMES } from '../core/moves';
-import { formatResult, type Penalty } from '../core/timer';
-import { f2lMask, heldStickers } from '../core/view';
-import type { SavedSolve } from '../data/solve';
-import { AlgLine } from './AlgLine';
-import { CubePicture } from './CubePicture';
+import { extraInfo } from '../../app/extraInfo';
+import { currentSolve, onPageChange, replaceWithHistory } from '../../app/page';
+import { firstOpen, missingText, reviewSteps } from '../../app/solveReview';
+import type { ReviewLine, ReviewPicture, ReviewStep } from '../../app/reviewMain';
+import { rowDate, solveText } from '../../app/solveText';
+import { backToHistory, changePenalty, removeSolve } from '../../app/savedSolves';
+import { useTimer } from '../../app/timerStore';
+import { COLOR_NAMES } from '../../core/moves';
+import { formatResult, type Penalty } from '../../core/timer';
+import { f2lMask, heldStickers } from '../../core/view';
+import type { SavedSolve } from '../../data/solve';
+import { AlgLine } from '../shared/AlgLine';
+import { CubePicture } from '../shared/CubePicture';
 
 /** The page of one solve: its steps on the left, and the chosen one on the right. */
 export function SolvePage() {

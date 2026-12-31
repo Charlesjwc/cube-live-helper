@@ -1,6 +1,6 @@
-import { session } from '../app/session';
-import { useApp } from '../app/store';
-import { webBluetoothAvailable } from '../device/connect';
+import { session } from '../../app/session';
+import { useApp } from '../../app/store';
+import { webBluetoothAvailable } from '../../device/connect';
 import { ScramblePicture } from './ScramblePicture';
 
 /** In the middle of the timer page before there is a cube: how to connect it. */

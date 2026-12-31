@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { restartHelper } from '../app/helperController';
-import { session } from '../app/session';
-import { useApp } from '../app/store';
-import { capitalize } from '../app/words';
-import type { Face } from '../core/cube';
-import { COLOR_NAMES } from '../core/moves';
-import { AlgLine, type Move } from './AlgLine';
-import { holdColors } from './stickerColors';
+import { restartHelper } from '../../app/helperController';
+import { session } from '../../app/session';
+import { useApp } from '../../app/store';
+import { capitalize } from '../../app/words';
+import type { Face } from '../../core/cube';
+import { COLOR_NAMES } from '../../core/moves';
+import { AlgLine, type Move } from '../shared/AlgLine';
+import { holdColors } from '../shared/stickerColors';
 
 interface Props {
   title: string;

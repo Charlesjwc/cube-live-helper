@@ -1,21 +1,18 @@
-import { step, type Penalty, type TimerEffect, type TimerEvent } from '../core/timer';
-import { addSolve, deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
-import { exportFileName, exportText } from '../data/export';
-import { parseImport } from '../data/import';
-import { inspectionSetting, scramblePictureSetting } from '../data/settings';
+import { step, type TimerEffect, type TimerEvent } from '../core/timer';
+import { addSolve } from '../data/db';
 import type { SavedSolve } from '../data/solve';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
 import { session } from './session';
 import { SolveRecorder } from './solveRecorder';
-import { importText } from './solveText';
 import { useApp } from './store';
-import { useTimer, type OpenRow } from './timerStore';
+import { useTimer } from './timerStore';
+import { backToHistory, reason, reloadSolves, setOpenRow } from './savedSolves';
 
 /**
  * Runs the timer: turns key presses into timer events, keeps the digits moving with an animation
- * loop, acts on what the timer says happened (save a solve, new scramble), and does the history
- * actions. It runs on every page; the keys act on the timer only on the timer page.
+ * loop, and acts on what the timer says happened (save a solve, new scramble). It runs on every page;
+ * the keys act on the timer only on the timer page. What you do with saved solves is in savedSolves.ts.
  */
 
 /** The scramble, date and inspection setting at the moment the solve started. */
@@ -237,31 +234,6 @@ export async function makeScramble(): Promise<void> {
   }
 }
 
-async function reloadSolves(): Promise<void> {
-  try {
-    useTimer.setState({ solves: await listSolves() });
-  } catch (err) {
-    console.error('Loading the solves failed', err);
-  }
-  useTimer.setState({ solvesLoaded: true });
-}
-
-export function setInspection(on: boolean): void {
-  inspectionSetting.save(on);
-  useTimer.setState({ inspection: on });
-}
-
-/** Show the cube after the scramble on the timer page, and remember the choice. */
-export function setScramblePicture(on: boolean): void {
-  scramblePictureSetting.save(on);
-  useTimer.setState({ scramblePicture: on });
-}
-
-/** Open the details of a row of the History page, and close the ones that were open. */
-export function setOpenRow(openRow: OpenRow | null): void {
-  useTimer.setState({ openRow });
-}
-
 /** Open or close Practice: the steps without the timer. It needs a connected cube. */
 export function setPractice(on: boolean): void {
   const ready =
@@ -272,69 +244,4 @@ export function setPractice(on: boolean): void {
 /** Open or close the cube button's menu in the top bar. */
 export function setCubeMenu(open: boolean): void {
   useTimer.setState({ cubeMenu: open });
-}
-
-export async function changePenalty(id: number, penalty: Penalty): Promise<void> {
-  await setPenalty(id, penalty);
-  await reloadSolves();
-}
-
-/** From a solve's page to History, at the place where you had scrolled to. */
-export function backToHistory(): void {
-  useTimer.setState({ returnToPlace: true });
-  goToPage('history');
-}
-
-/** Its page then goes back to History by itself, to the same place. */
-export async function removeSolve(id: number): Promise<void> {
-  await deleteSolve(id);
-  useTimer.setState({ returnToPlace: true });
-  if (useTimer.getState().openRow === id) setOpenRow(null);
-  await reloadSolves();
-}
-
-/** Download every solve as a JSON file. */
-export function exportSolves(): void {
-  useTimer.setState({ importMessage: null });
-  const now = new Date();
-  const blob = new Blob([exportText(useTimer.getState().solves, now)], {
-    type: 'application/json',
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = exportFileName(now);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Add the solves of an export file that aren't here yet, and say what happened. */
-export async function importFile(file: File): Promise<void> {
-  useTimer.setState({ importMessage: null });
-  const show = (text: string, error: boolean) =>
-    useTimer.setState({ importMessage: { text, error } });
-  try {
-    const parsed = parseImport(await file.text());
-    if (!parsed.ok) {
-      const why =
-        parsed.reason === 'newer'
-          ? 'this file comes from a newer version of the app'
-          : "this isn't a file exported by this app";
-      show(`Couldn't import: ${why}.`, true);
-      return;
-    }
-    const { added, alreadyHere } = await importSolves(parsed.solves);
-    await reloadSolves();
-    show(importText(added, alreadyHere), false);
-  } catch (err) {
-    console.error('Importing the solves failed', err);
-    show(`Couldn't import: ${reason(err)}.`, true);
-  }
-}
-
-function reason(err: unknown): string {
-  const text = err instanceof Error ? err.message : String(err);
-  return text.replace(/\.$/, '');
 }

@@ -1,6 +1,6 @@
-import { useHelper } from '../app/helperStore';
-import { useApp } from '../app/store';
-import { useTimer } from '../app/timerStore';
+import { useHelper } from '../../app/helperStore';
+import { useApp } from '../../app/store';
+import { useTimer } from '../../app/timerStore';
 import { CrossView } from './CrossView';
 import { F2lView } from './F2lView';
 import { LastLayerView } from './LastLayerView';

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { scrambledState, toFacelets, type Face } from '../core/cube';
-import { GREY_STICKER, STICKER_COLORS, STICKER_LINE } from './stickerColors';
+import { scrambledState, toFacelets, type Face } from '../../core/cube';
+import { GREY_STICKER, STICKER_COLORS, STICKER_LINE } from '../shared/stickerColors';
 
 /** Each side in the order of toFacelets, and where it is: its column and row in the picture. */
 const SIDES = [

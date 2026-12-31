@@ -1,4 +1,4 @@
-import { useApp } from '../app/store';
+import { useApp } from '../../app/store';
 
 /** Whether there is a cube to help with; one that is reconnecting counts. */
 export const useCubeHere = () =>

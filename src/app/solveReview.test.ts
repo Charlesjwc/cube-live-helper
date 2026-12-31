@@ -15,7 +15,9 @@ import { CROSS, F2L, OLL, PLL } from '../core/knownSolve.fixture';
 import { LL_FRAMES, invertTurns, withUFirst } from '../core/moves';
 import { groupMoves } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { firstOpen, missingText, reviewSteps, yourLookMoves, type ReviewStep } from './solveReview';
+import { firstOpen, missingText, reviewSteps } from './solveReview';
+import { yourLookMoves } from './reviewLastLayer';
+import type { ReviewStep } from './reviewMain';
 import { record } from './recordSolve.fixture';
 
 /** Green in front, yellow up. */

@@ -4,7 +4,7 @@ import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
 import { NO_PENALTY, type Result } from '../core/timer';
 import { makeSolve } from '../data/testSolve.fixture';
 import { SolveRecorder } from './solveRecorder';
-import { subSplitsOf } from './solveText';
+import { subSplitsOf } from './solveFacts';
 
 const SOLUTION = [CROSS, F2L, OLL, PLL].join(' ');
 const scrambled = applyAlg(SOLVED, SCRAMBLE);

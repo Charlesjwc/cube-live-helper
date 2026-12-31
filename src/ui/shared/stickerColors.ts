@@ -1,6 +1,6 @@
-import type { Face } from '../core/cube';
+import type { Face } from '../../core/cube';
 
-/** The colors of the cube pictures. All other colors are variables in styles.css. */
+/** The colors of the cube pictures. All other colors are variables in styles/shared.css. */
 export const STICKER_COLORS: Record<Face, string> = {
   U: '#f4f6f7', // white
   D: '#ffd21a', // yellow

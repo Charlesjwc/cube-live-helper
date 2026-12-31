@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cube3x3x3 } from 'cubing/puzzles';
-import { SOLVED, applyAlg } from '../core/cube';
+import { SOLVED, applyAlg } from '../../core/cube';
 import { toKPattern } from './toKPattern';
 
 // cubing.js has its own, independent cube model. If our move tables or the conversion had a

@@ -1,0 +1,240 @@
+/* What several pages use: the colors, text, buttons, cards, algorithms and cube pictures. */
+
+/* The app's colors. No other place writes a color, except the sticker colors. */
+:root {
+  color-scheme: dark;
+  --bg: #11161b; /* page */
+  --surface: #1b2229; /* cards, top bar */
+  --raised: #27313a; /* buttons, selected rows */
+  --line: #36424d; /* lines, borders */
+  --text: #eef2f5;
+  --muted: #a5b2bd; /* less important text */
+  --accent: #5fd4c6; /* chosen, done, good */
+  --on-accent: #06211e; /* text on it */
+  --wrong: #ff86b0; /* wrong, slow, penalty */
+  --on-wrong: #33081a; /* text on it */
+  --notice: #245b58; /* inspection at 8 s */
+  --stage: #1d4646; /* splits: Cross, F2L, OLL, PLL */
+  --part: #1e3036; /* splits: Pair 1 to 4, Edges, Corners */
+  --text-font: Barlow, 'Segoe UI', system-ui, sans-serif;
+  --alg-font: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e9edef;
+  --surface: #ffffff;
+  --raised: #e3e9ec;
+  --line: #c3cdd3;
+  --text: #141b21;
+  --muted: #52606b;
+  --accent: #0a6f68;
+  --on-accent: #ffffff;
+  --wrong: #a81a55;
+  --on-wrong: #ffffff;
+  --notice: #a9d9d4;
+  --stage: #b4deda;
+  --part: #e0f1ef;
+}
+:root {
+  font-family: var(--text-font);
+  /* Every digit equally wide, so times don't jump. */
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--bg);
+  accent-color: var(--accent);
+}
+a {
+  color: var(--accent);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 16px;
+}
+h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+[hidden] {
+  display: none !important;
+}
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 6px 8px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+button {
+  padding: 7px 14px;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Buttons ---- */
+/* The size of most buttons. */
+.theme-button,
+.cube-box button,
+.timer-page button,
+.history-top button,
+.solve-head button,
+.details button,
+.step-foot button,
+.practice-top button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+button.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* ---- Cards, titles and short texts ---- */
+.panel {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 16px;
+}
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bad {
+  color: var(--wrong);
+  font-weight: 600;
+}
+.card {
+  box-sizing: border-box;
+  padding: 16px 24px;
+  background: var(--surface);
+  border-radius: 14px;
+}
+.card h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-title {
+  margin: 0;
+  font-size: 30px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+.error-line {
+  color: var(--wrong);
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+.review-wrong {
+  color: var(--wrong);
+}
+
+/* ---- Algorithms and cube pictures ---- */
+/* An algorithm, a scramble or a row of turns on one line (AlgLine.tsx sets the size). */
+.alg-line {
+  /* The text can't make its box wider: it is made smaller instead. */
+  contain: inline-size;
+  white-space: nowrap;
+  font-family: var(--alg-font);
+  font-weight: 500;
+}
+.alg-line > span {
+  display: inline-block;
+  /* Here and not on the box, so the spaces get smaller with the text. */
+  word-spacing: 0.2em;
+}
+.cube-picture {
+  flex: none;
+  display: block;
+  width: 120px;
+  height: 132px;
+}
+.cube-view {
+  flex: 1;
+  min-height: 380px;
+}
+.step-picture {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+.step-picture .cube-picture {
+  width: 230px;
+  height: 253px;
+}
+@media (max-width: 900px) {
+  .step-picture {
+    align-self: flex-start;
+  }
+}
+
+/* ---- The pairs and OLL steps under their stage (SplitParts.tsx) ---- */
+.split-parts {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+.split-part {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--part);
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+.split-part-name {
+  margin-right: 4px;
+  color: var(--muted);
+}

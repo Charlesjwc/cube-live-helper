@@ -25,7 +25,7 @@ export function collectErrors(page: Page): string[] {
 }
 
 /** Presses Connect cube, and waits until the app knows the cube. */
-export async function pressConnect(page: Page) {
+async function pressConnect(page: Page) {
   await page.getByRole('button', { name: 'Connect cube' }).click();
   await expect(page.getByRole('button', { name: 'Cube connected' })).toBeVisible();
   await expect(page.getByText('Waiting for the cube…')).toHaveCount(0);

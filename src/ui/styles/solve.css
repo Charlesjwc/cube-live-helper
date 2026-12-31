@@ -1,0 +1,228 @@
+/* The page of one solve. */
+
+.solve-page {
+  box-sizing: border-box;
+  max-width: none;
+  min-height: calc(100dvh - 64px);
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.solve-page p {
+  margin: 0;
+}
+.solve-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.solve-result {
+  font-size: 44px;
+  line-height: 1;
+}
+.solve-date {
+  color: var(--muted);
+}
+.solve-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.solve-about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.solve-review {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 20px;
+}
+.review-steps {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.review-row {
+  display: grid;
+  grid-template-columns: 1fr auto 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 3px solid transparent;
+  text-align: left;
+}
+.review-main {
+  background: var(--stage);
+  font-size: 18px;
+  font-weight: 600;
+}
+.review-part {
+  margin-left: 20px;
+  padding: 5px 12px;
+  background: var(--part);
+  font-size: 16px;
+}
+.review-row:not([aria-current]):hover {
+  border-color: var(--line);
+}
+.review-row[aria-current] {
+  border-color: var(--accent);
+}
+.review-marks {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+}
+.review-time {
+  text-align: right;
+}
+.review-step {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px;
+}
+.review-step h3 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.review-about {
+  font-size: 19px;
+  color: var(--muted);
+}
+.review-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+/* Only a list: at the top, under the title. */
+.review-body:not(:has(.step-picture)) {
+  align-items: flex-start;
+}
+.review-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.review-line > p:first-child {
+  color: var(--muted);
+}
+.review-line .alg-line {
+  line-height: 1.2;
+  font-weight: 600;
+}
+.review-verdict {
+  font-size: 21px;
+  font-weight: 600;
+}
+.review-parts {
+  align-self: flex-start;
+  border-collapse: collapse;
+  font-size: 19px;
+}
+.review-parts th,
+.review-parts td {
+  padding: 6px 28px 6px 0;
+  text-align: right;
+}
+.review-parts th {
+  text-align: left;
+}
+.extra-button {
+  margin-left: 12px;
+}
+.extra-info {
+  padding: 18px 24px;
+}
+.extra-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 36px;
+  color: var(--muted);
+}
+.extra-facts strong {
+  color: var(--text);
+}
+.extra-info h2 {
+  margin: 12px 0 6px;
+}
+.extra-line {
+  display: grid;
+  grid-template-columns: 200px 210px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+/* The steps are not known: one list over the full width. */
+.extra-line > :first-child:empty {
+  display: none;
+}
+.extra-line:has(> :first-child:empty) {
+  grid-template-columns: 100px minmax(0, 1fr);
+}
+.extra-about {
+  color: var(--muted);
+}
+.extra-moves {
+  font-family: var(--alg-font);
+  font-size: 19px;
+  font-weight: 500;
+  word-spacing: 0.16em;
+}
+@media (max-width: 900px) {
+  .extra-line {
+    grid-template-columns: 1fr auto;
+  }
+  .extra-moves {
+    grid-column: 1 / -1;
+  }
+}
+/* A small laptop: less room around things, so the whole solve is in view. */
+@media (max-height: 839px) {
+  .solve-page {
+    padding: 12px 32px;
+    gap: 10px;
+  }
+  .review-steps {
+    padding: 10px 16px;
+  }
+  .review-row {
+    padding: 1px 12px;
+  }
+  .review-step {
+    gap: 10px;
+    padding: 16px 28px;
+  }
+  .review-lines {
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .solve-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

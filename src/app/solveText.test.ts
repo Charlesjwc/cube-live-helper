@@ -20,19 +20,15 @@ import type { PairReview } from '../core/f2lReview';
 import { D, applyTurns, casePosition, seededRandom, turnsOf } from '../core/f2l.fixture';
 import { bestCross, crossDistance } from '../core/cross';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
+import { crossLine, f2lLine, importText, solveText, standardText } from './solveText';
 import {
-  crossLine,
   crossReviewOf,
-  f2lLine,
   f2lReviews,
-  importText,
-  solveText,
   moveText,
   subSplitsOf,
   yourCrossMoves,
   yourPairMoves,
-  standardText,
-} from './solveText';
+} from './solveFacts';
 
 const TURN_TEXTS = ['U', 'R', 'F', 'D', 'L', 'B'].flatMap((f) => [f, `${f}'`, `${f}2`]);
 

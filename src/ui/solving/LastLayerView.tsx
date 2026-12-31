@@ -1,9 +1,9 @@
-import type { Algorithm, Step } from '../core/algorithms';
-import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../core/moves';
-import type { Tracker, Wrong } from '../core/tracker';
-import { heldStickers } from '../core/view';
-import { AlgLine } from './AlgLine';
-import { CubePicture } from './CubePicture';
+import type { Algorithm, Step } from '../../core/algorithms';
+import { COLOR_NAMES, U_TEXT, parseAlg, userTurnText, type Frame } from '../../core/moves';
+import type { Tracker, Wrong } from '../../core/tracker';
+import { heldStickers } from '../../core/view';
+import { AlgLine } from '../shared/AlgLine';
+import { CubePicture } from '../shared/CubePicture';
 import { StepCard, firstTurn } from './StepCard';
 
 const STEP_NAMES: Record<Step, string> = {

@@ -1,0 +1,10 @@
+/* The app's styles: what the pages share, then one file per page. The order matters: when two rules
+   are equally specific, the later file wins. */
+@import './shared.css';
+@import './top-bar.css';
+@import './timer.css';
+@import './settings.css';
+@import './debug.css';
+@import './history.css';
+@import './solving.css';
+@import './solve.css';

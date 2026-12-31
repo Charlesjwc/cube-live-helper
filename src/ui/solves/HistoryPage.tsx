@@ -9,20 +9,20 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { splitMeans } from '../core/stats';
-import { STAGES, type Stage } from '../core/stages';
-import { formatResult, formatTime } from '../core/timer';
-import { stageTime } from '../core/timing';
-import type { SavedSolve } from '../data/solve';
-import { meanDetails, solveDetails, type DetailBlock } from '../app/historyDetails';
-import { STAGE_NAMES, ownTimeText, rowDate } from '../app/solveText';
-import { goToSolve, solveLink } from '../app/page';
-import { missingText } from '../app/solveReview';
-import { setOpenRow } from '../app/timerController';
-import { useTimer, type OpenRow } from '../app/timerStore';
-import { uncapitalize } from '../app/words';
-import { AlgLine } from './AlgLine';
-import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
+import { splitMeans } from '../../core/stats';
+import { STAGES, type Stage } from '../../core/stages';
+import { formatResult, formatTime } from '../../core/timer';
+import { stageTime } from '../../core/timing';
+import type { SavedSolve } from '../../data/solve';
+import { meanDetails, solveDetails, type DetailBlock } from '../../app/historyDetails';
+import { STAGE_NAMES, ownTimeText, rowDate } from '../../app/solveText';
+import { goToSolve, solveLink } from '../../app/page';
+import { missingText } from '../../app/solveReview';
+import { setOpenRow } from '../../app/savedSolves';
+import { useTimer, type OpenRow } from '../../app/timerStore';
+import { uncapitalize } from '../../app/words';
+import { AlgLine } from '../shared/AlgLine';
+import { ExportButton, ImportButton, ImportMessage } from '../shared/SolveFiles';
 
 const HELP_REST =
   'Times include +2s. Each split column counts only the solves that reached that stage, and a ' +

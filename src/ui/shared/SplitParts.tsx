@@ -1,7 +1,7 @@
-import type { Splits, SubSplits, SubStage } from '../core/timing';
-import { SUB_STAGES, subStageTime } from '../core/timing';
-import { formatTime } from '../core/timer';
-import { ownTimeText } from '../app/solveText';
+import type { Splits, SubSplits, SubStage } from '../../core/timing';
+import { SUB_STAGES, subStageTime } from '../../core/timing';
+import { formatTime } from '../../core/timer';
+import { ownTimeText } from '../../app/solveText';
 
 const NAMES: Record<SubStage, string> = {
   pair1: '1',

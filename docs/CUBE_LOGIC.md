@@ -15,7 +15,7 @@ rule here only with Charles agreeing.
 | [7. Timer, times and splits](#7-timer-times-and-splits) | `timer.ts`, `timing.ts`, `stats.ts` |
 | [8. F2L](#8-f2l) | `f2l.ts`, `f2lTracker.ts` |
 | [9. Shortest cross](#9-shortest-cross) | `cross.ts` |
-| [10. Reviewing a solve](#10-reviewing-a-solve) | `f2lReview.ts`, `cross.ts`, and `solveReview.ts` outside core |
+| [10. Reviewing a solve](#10-reviewing-a-solve) | `f2lReview.ts`, `cross.ts`, and `solveFacts.ts` and `solveReview.ts` outside core |
 
 ## 1. Cube state and colors
 

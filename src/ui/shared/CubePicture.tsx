@@ -1,5 +1,5 @@
-import type { Face } from '../core/cube';
-import type { View } from '../core/view';
+import type { Face } from '../../core/cube';
+import type { View } from '../../core/view';
 import { GREY_STICKER, STICKER_COLORS, STICKER_LINE } from './stickerColors';
 
 type Point = readonly [x: number, y: number];

@@ -1,0 +1,47 @@
+/* The settings. */
+
+.settings-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+.settings h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting-text {
+  flex: 1 1 200px;
+}
+.setting-text .small {
+  font-size: 15px;
+}
+.setting-buttons {
+  display: flex;
+  gap: 8px;
+}
+.setting-buttons button {
+  min-height: 44px;
+  font-weight: 600;
+}
+/* The import message, on its own line under the row. */
+.setting > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .settings-cards {
+    grid-template-columns: 1fr;
+  }
+}
