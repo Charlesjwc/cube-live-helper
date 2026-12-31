@@ -40,7 +40,7 @@ import {
 /**
  * What the solve page shows: the steps of a saved solve with their times and marks, and for each
  * the case, the picture, the algorithms and one line that says what they mean. The page only draws
- * it (docs/CUBE_LOGIC.md section 8 for the pairs).
+ * it (docs/CUBE_LOGIC.md section 10).
  */
 
 /** An algorithm with the words above it. */

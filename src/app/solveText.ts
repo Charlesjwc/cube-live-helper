@@ -138,7 +138,7 @@ export const endMissed = (solve: SavedSolve, stage: Stage): boolean =>
 /**
  * How a look went, and its wrong turns. When you finished the step without following the algorithm,
  * the turn where you left it for good doesn't count: that is your own way, not a mistake
- * (docs/CUBE_LOGIC.md section 8). */
+ * (docs/CUBE_LOGIC.md section 10). */
 export function lookResult(solve: SavedSolve, look: SavedLook) {
   const finished = look.endTurn !== null;
   if (!finished && endMissed(solve, look.step === 'pll' ? 'pll' : 'oll')) {
