@@ -316,8 +316,24 @@ describe('the last layer', () => {
     const last = (solve: SavedSolve) => reviewSteps(solve).at(-1)!;
     expect(last(record([...START, ...SUNE]))).toMatchObject({ time: 'skip', verdict: 'Skipped' });
     const withU = last(record([...START, ...SUNE, ...D(3)]));
-    expect(withU).toMatchObject({ time: '0.10', verdict: "Skipped, last turn U'", lines: [] });
+    expect(withU).toMatchObject({ time: 'skip', verdict: "Skipped, then U', 0.10", lines: [] });
     expect(withU.picture).toBeUndefined();
+    // Two quarter turns are one turn.
+    expect(last(record([...START, ...SUNE, ...D(1), ...D(1)])).verdict).toBe(
+      'Skipped, then U2, 0.20',
+    );
+  });
+
+  it('says only the time after a PLL skip without a turn', () => {
+    const solve = record([...START, ...SUNE]);
+    const { oll } = solve.splits!;
+    const later = { ...solve, splits: { ...solve.splits!, pll: { at: oll!.at + 800, moves: 0 } } };
+    expect(reviewSteps(later).at(-1)).toMatchObject({ time: 'skip', verdict: 'Skipped, 0.80' });
+  });
+
+  it('shows the time of a last U turn after a resync, because turns are missing', () => {
+    const solve = { ...record([...START, ...SUNE, ...D(1)]), resynced: true };
+    expect(reviewSteps(solve).at(-1)).toMatchObject({ time: '0.10', caseName: 'Not known' });
   });
 });
 

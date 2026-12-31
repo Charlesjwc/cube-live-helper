@@ -30,7 +30,7 @@ export function SplitParts({ parts, splits, sub, elapsed }: Props) {
     return sub[SUB_STAGES[SUB_STAGES.indexOf(part) - 1]]?.at ?? null;
   };
   const time = (part: SubStage) => {
-    if (sub[part]) return ownTimeText(subStageTime(splits, sub, part), sub[part]);
+    if (sub[part]) return ownTimeText(part, subStageTime(splits, sub, part), sub[part], false);
     if (elapsed === undefined) return '—';
     const start = startOf(part);
     return start === null ? '' : formatTime(elapsed - start);

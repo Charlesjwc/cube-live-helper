@@ -1,9 +1,18 @@
 import type { Stage } from '../core/stages';
-import { computeSubSplits, groupMoves, statesAfter, type SubSplits } from '../core/timing';
+import {
+  computeSubSplits,
+  groupMoves,
+  isSkip,
+  solveEnds,
+  stageTime,
+  statesAfter,
+  type SubSplits,
+} from '../core/timing';
+import { formatTime } from '../core/timer';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
 import { pairFrame } from '../core/f2l';
-import { userTurnText, type Frame } from '../core/moves';
+import { LL_FRAMES, userTurnText, type Frame } from '../core/moves';
 import { reviewF2l, type PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 import { plural } from './words';
@@ -96,6 +105,27 @@ export function moveText(move: FaceTurn[], frame: Frame): string {
   const amount = move.reduce((sum, turn) => sum + turn.amount, 0) % 4;
   if (amount === 0) return `(${move.map((turn) => userTurnText(turn, frame)).join(' ')})`;
   return userTurnText({ face: move[0].face, amount: amount as 1 | 2 | 3 }, frame);
+}
+
+/**
+ * What came after a PLL skip: the last U turn (empty when there was none) and the time. Null when
+ * the PLL wasn't skipped, or nothing came after it.
+ */
+export function afterSkip(solve: SavedSolve): { turn: string; time: string } | null {
+  const { splits, resynced } = solve;
+  const pll = splits?.pll;
+  if (!splits || !pll) return null;
+  const own = stageTime(splits, 'pll');
+  if (!isSkip('pll', own, pll, resynced) || (own === 0 && pll.moves === 0)) return null;
+  const saved = pll.moves > 0 ? savedStartAndTurns(solve) : null;
+  let turn = '';
+  if (saved) {
+    const { stages } = solveEnds(saved.start, saved.turns, statesAfter(saved.start, saved.turns));
+    const [, , oll, end] = stages;
+    // U is the same turn in every last-layer hold.
+    if (oll !== null && end !== null) turn = yourMoves(solve, oll + 1, end, LL_FRAMES[0]).join(' ');
+  }
+  return { turn, time: formatTime(own!) };
 }
 
 /** Your moves in turns `from` to `to`, one text per move. */

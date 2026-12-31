@@ -7,6 +7,7 @@ import { STAGES, type Stage } from './stages';
 import type { Penalty } from './timer';
 import {
   SUB_STAGES,
+  isSkip,
   stageTime,
   subStageTime,
   type Splits,
@@ -48,6 +49,7 @@ export function averageOf(list: readonly Timed[], n: number): number | null {
 
 export interface WithSplits extends Timed {
   splits: Splits | null;
+  resynced: boolean;
 }
 
 /** Mean time and stage times over some solves; null where there is nothing to average. */
@@ -70,15 +72,26 @@ function mean(values: (number | null)[]): number | null {
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
 }
 
+const skipped = ({ splits, resynced }: WithSplits, stage: Stage) =>
+  splits !== null && isSkip(stage, stageTime(splits, stage), splits[stage], resynced);
+
+/** How many of the solves in splitMeans skipped each stage, and so are not in its mean. */
+export function skipCounts(list: readonly WithSplits[], n?: number): Record<Stage, number> {
+  const solves = counted(list, n);
+  const counts = {} as Record<Stage, number>;
+  for (const stage of STAGES) counts[stage] = solves.filter((s) => skipped(s, stage)).length;
+  return counts;
+}
+
 /**
  * Plain means (nothing dropped, unlike ao12) over the solves, newest first; with `n`, only the
  * newest `n`. DNF solves are left out of every column. Each stage's mean is over the solves that
- * reached it (a skip counts as 0).
+ * reached it and didn't skip it.
  */
 export function splitMeans(list: readonly WithSplits[], n?: number): SplitMeans {
   const solves = counted(list, n);
   const stageMean = (stage: Stage) =>
-    mean(solves.map((s) => (s.splits ? stageTime(s.splits, stage) : null)));
+    mean(solves.map((s) => (skipped(s, stage) || !s.splits ? null : stageTime(s.splits, stage))));
   return {
     time: mean(solves.map((s) => effectiveMs(s.timeMs, s.penalty))),
     cross: stageMean('cross'),
@@ -93,7 +106,9 @@ export function moveMeans(list: readonly WithSplits[], n?: number): Record<Stage
   const solves = counted(list, n);
   const means = {} as Record<Stage, number | null>;
   for (const stage of STAGES)
-    means[stage] = mean(solves.map((s) => s.splits?.[stage]?.moves ?? null));
+    means[stage] = mean(
+      solves.map((s) => (skipped(s, stage) ? null : (s.splits?.[stage]?.moves ?? null))),
+    );
   return means;
 }
 
@@ -107,11 +122,14 @@ export function subSplitMeans(
   n?: number,
 ): Record<SubStage, number | null> {
   const solves = counted(list, n);
+  const ownTime = ({ splits, sub, resynced }: WithSubSplits, stage: SubStage) => {
+    if (!splits || !sub) return null;
+    const own = subStageTime(splits, sub, stage);
+    return isSkip(stage, own, sub[stage], resynced) ? null : own;
+  };
   const means = {} as Record<SubStage, number | null>;
   for (const stage of SUB_STAGES) {
-    means[stage] = mean(
-      solves.map((s) => (s.splits && s.sub ? subStageTime(s.splits, s.sub, stage) : null)),
-    );
+    means[stage] = mean(solves.map((s) => ownTime(s, stage)));
   }
   return means;
 }

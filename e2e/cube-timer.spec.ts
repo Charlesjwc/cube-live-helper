@@ -156,20 +156,57 @@ test('the pairs and OLL steps have splits, also in History', async ({ page }) =>
   await page.getByRole('button', { name: 'Details of solve 1' }).click();
   await expect(lines).toHaveText([
     /^Shortest\d turns?$/,
-    ...Array(3).fill(/^Pair \dSkipped$/),
+    ...Array(3).fill(/^Pair \dSkip$/),
     `Pair 4Case 1${partTimes[3]}`,
-    'EdgesSkipped',
+    'EdgesSkip',
     `CornersSune${partTimes[5]}`,
     'CaseT',
   ]);
-  // One solve, so its mean is its own time (a skip is 0).
+  // One solve, so its mean is its own time. Skips are left out.
   await page.getByRole('button', { name: 'Details of mean of all' }).click();
   await expect(lines).toHaveText([
-    ...[1, 2, 3].map((n) => `Pair ${n}0.00`),
+    ...[1, 2, 3].map((n) => `Pair ${n}—`),
     `Pair 4${partTimes[3]}`,
-    'Edges0.00',
+    'Edges—',
     `Corners${partTimes[5]}`,
   ]);
 
+  expect(errors).toEqual([]);
+});
+
+test('a PLL that only needs a U turn is a skip, and is left out of the means', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const errors = collectErrors(page);
+  await openWithCube(page);
+  // The yellow side, which is your U.
+  await play(page, 'D', 20);
+  await startSolve(page);
+  await play(page, "D'", 20);
+  await expectSolves(page, 1);
+  const pll = page.locator('.last-solve .stage-bar-box').last();
+  await expect(pll.locator('.stage-row-time')).toHaveText('skip');
+  const turns = pll.locator('.stage-turns');
+  await expect(turns).toHaveText(/^U' \d+\.\d\d$/);
+  const time = (await turns.innerText()).split(' ')[1];
+  // On one line, like the other stages.
+  const heights = await page
+    .locator('.last-solve .stage-bar-box')
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+  expect(new Set(heights).size).toBe(1);
+
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.locator('.solve-tr .stage-cell').last()).toHaveText('skip');
+  await expect(page.locator('.mean-row .stage-cell').last()).toHaveText('—');
+  const block = page.locator('.details-block').last();
+  await page.getByRole('button', { name: 'Details of solve 1' }).click();
+  await expect(block.locator('p')).toHaveText(['PLL1 turn', 'CaseSkip', `ThenU'${time}`]);
+  await page.getByRole('button', { name: 'Details of mean of all' }).click();
+  await expect(block.locator('p')).toHaveText(['PLL—', 'Skips left out1']);
+
+  await page.locator('.solve-tr').click();
+  const row = page.locator('.review-row').last();
+  await expect(row).toHaveText('PLLskip');
+  await row.click();
+  await expect(page.locator('.review-verdict')).toHaveText(`Skipped, then U', ${time}`);
   expect(errors).toEqual([]);
 });

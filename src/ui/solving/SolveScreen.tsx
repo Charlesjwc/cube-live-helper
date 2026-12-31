@@ -71,8 +71,10 @@ function Stages(props: { splits: Splits; sub: SubSplits | null; elapsed: number 
         const start = i === 0 ? 0 : splits[STAGES[i - 1]]?.at;
         const state = split ? 'done' : i === current ? 'now' : 'later';
         let time = '';
-        if (split) time = ownTimeText(stageTime(splits, stage), split);
-        else if (state === 'now') time = formatTime(elapsed - (start ?? 0));
+        if (split) {
+          // After a resync there are no pairs and OLL steps.
+          time = ownTimeText(stage, stageTime(splits, stage), split, sub === null);
+        } else if (state === 'now') time = formatTime(elapsed - (start ?? 0));
         const parts = SUB_STAGES_OF[stage];
         return (
           <div key={stage} className={`stage stage-${state}`}>

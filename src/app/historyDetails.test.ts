@@ -34,12 +34,12 @@ describe('the details of a solve', () => {
       ['Cross, 1 turn', 'Shortest | 1 turn | '],
       [
         'F2L, 3 turns',
-        'Pair 1 | Skipped | ',
-        'Pair 2 | Skipped | ',
-        'Pair 3 | Skipped | ',
+        'Pair 1 | Skip | ',
+        'Pair 2 | Skip | ',
+        'Pair 3 | Skip | ',
         'Pair 4 | Case 1 | 0.30',
       ],
-      ['OLL, 7 turns', 'Edges | Skipped | ', 'Corners | Sune | 0.70'],
+      ['OLL, 7 turns', 'Edges | Skip | ', 'Corners | Sune | 0.70'],
       ['PLL, 14 turns', 'Case | T | '],
     ]);
   });
@@ -69,16 +69,17 @@ describe('the details of a solve', () => {
   });
 
   it('says how a skipped PLL ended, and where you stopped', () => {
-    expect(stage(record([...START, ...SUNE]), 3)).toEqual(['PLL, 0 turns', 'Case | Skipped | ']);
+    expect(stage(record([...START, ...SUNE]), 3)).toEqual(['PLL, 0 turns', 'Case | Skip | ']);
     expect(stage(record([...START, ...SUNE, ...D(3)]), 3)).toEqual([
       'PLL, 1 turn',
-      "Case | Skipped, last turn U' | ",
+      'Case | Skip | ',
+      "Then | U' | 0.10",
     ]);
     const start = applyTurns(SOLVED, invertTurns([...SUNE, ...T_PERM]));
     const stopped = record(SUNE.slice(0, 3), start);
     expect(stage(stopped, 2)).toEqual([
       'OLL, —',
-      'Edges | Skipped | ',
+      'Edges | Skip | ',
       'Corners | *Sune*, *not finished* | ',
     ]);
     expect(stage(stopped, 3)).toEqual(['PLL, —', 'Case | Not reached | ']);
@@ -127,13 +128,16 @@ describe('the details of the means', () => {
     const means = meanDetails(solves);
     expect(texts(means)).toEqual([
       ['Cross, 1.0 turns'],
-      ['F2L, 3.0 turns', ...[1, 2, 3].map((n) => `Pair ${n} |  | 0.00`), 'Pair 4 |  | 0.30'],
-      ['OLL, 7.0 turns', 'Edges |  | 0.00', 'Corners |  | 0.70'],
-      ['PLL, 7.0 turns'],
+      ['F2L, 3.0 turns', ...[1, 2, 3].map((n) => `Pair ${n} |  | —`), 'Pair 4 |  | 0.30'],
+      ['OLL, 7.0 turns', 'Edges |  | —', 'Corners |  | 0.70'],
+      ['PLL, 14.0 turns', 'Skips left out |  | 1'],
     ]);
     // Worked out once for each list.
     expect(meanDetails(solves)).toBe(means);
     expect(texts(meanDetails(solves, 1))[3]).toEqual(['PLL, 14.0 turns']);
+    // Only a skip: nothing to average.
+    const skip = record([...START, ...SUNE, ...D(1)]);
+    expect(texts(meanDetails([skip]))[3]).toEqual(['PLL, —', 'Skips left out |  | 1']);
     expect(texts(meanDetails([]))[2]).toEqual(['OLL, —', 'Edges |  | —', 'Corners |  | —']);
   });
 });

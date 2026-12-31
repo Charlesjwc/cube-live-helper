@@ -25,8 +25,8 @@ import { AlgLine } from '../shared/AlgLine';
 import { ExportButton, ImportButton, ImportMessage } from '../shared/SolveFiles';
 
 const HELP_REST =
-  'Times include +2s. Each split column counts only the solves that reached that stage, and a ' +
-  'skip counts as 0. The arrow at the end of the row opens the turns of each stage and the time ' +
+  'Times include +2s. Each split column counts only the solves that reached that stage, and ' +
+  'skips are left out. The arrow at the end of the row opens the turns of each stage and the time ' +
   'of each pair and OLL step; the pairs and steps leave out resynced solves.';
 const HELP_LAST_12 =
   'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + HELP_REST;
@@ -220,7 +220,10 @@ function DetailsRow({ blocks, children }: { blocks: DetailBlock[]; children?: Re
                 <span className="details-name">{turns}</span>
               </p>
               {rows.map((row) => (
-                <p key={row.name} className="details-line">
+                <p
+                  key={row.name}
+                  className={`details-line ${row.words.length === 0 ? 'details-line-plain' : ''}`}
+                >
                   <span className="details-name">{row.name}</span>
                   <span>
                     {row.words.map(({ text, wrong }, i) => (
@@ -286,7 +289,7 @@ function StageCell({ solve, stage }: { solve: SavedSolve; stage: Stage }) {
   const split = splits?.[stage] ?? null;
   return (
     <td className="stage-cell" title={split ? `Total so far: ${formatTime(split.at)}` : undefined}>
-      {ownTimeText(splits && stageTime(splits, stage), split)}
+      {ownTimeText(stage, splits && stageTime(splits, stage), split, solve.resynced)}
     </td>
   );
 }

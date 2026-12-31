@@ -37,7 +37,7 @@ export function pairSteps(solve: SavedSolve): ReviewStep[] {
       stage: 'f2l',
       row: PART_NAMES[part],
       main: false,
-      time: sub ? ownTimeText(subStageTime(solve.splits!, sub, part), sub[part]) : '',
+      time: sub ? ownTimeText(part, subStageTime(solve.splits!, sub, part), sub[part], false) : '',
       marks: [],
       title: name,
       about: '',
@@ -53,7 +53,7 @@ export function pairSteps(solve: SavedSolve): ReviewStep[] {
       const withCross = inWithCross(reviews, i);
       return {
         ...step,
-        caseName: 'Skipped',
+        caseName: 'Skip',
         verdict: withCross
           ? 'Already in when the cross was done'
           : 'Went in together with the pair before',

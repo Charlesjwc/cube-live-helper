@@ -2,7 +2,7 @@ import { CROSS_HOLD, crossText } from '../core/cross';
 import type { CubeState } from '../core/cube';
 import { COLOR_NAMES, type Frame } from '../core/moves';
 import { STAGES, type Stage } from '../core/stages';
-import { stageTime, subStageTime, type StageSplit, type SubStage } from '../core/timing';
+import { isSkip, stageTime, subStageTime, type SubStage } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import {
   NOT_KNOWN,
@@ -76,7 +76,7 @@ export function mainStep(solve: SavedSolve, stage: Stage): ReviewStep {
     name: STAGE_NAMES[stage],
     stage,
     main: true,
-    time: ownTimeText(stageTime(solve.splits!, stage), split),
+    time: ownTimeText(stage, stageTime(solve.splits!, stage), split, solve.resynced),
     marks: stopped ? [NOT_FINISHED] : [],
     title: STAGE_NAMES[stage],
     about: '',
@@ -84,8 +84,6 @@ export function mainStep(solve: SavedSolve, stage: Stage): ReviewStep {
     verdict: missed ? NOT_KNOWN : stopped ? 'Not finished' : split ? '' : 'Not reached',
   };
 }
-
-export const isSkip = (own: number | null, split: StageSplit) => own === 0 && split.moves === 0;
 
 /** F2L or OLL: its time, its moves and its parts. */
 export function stageStep(
@@ -100,8 +98,10 @@ export function stageStep(
     const marked = parts.some((part) => part.marks.includes(NOT_FINISHED));
     return marked ? { ...step, marks: [] } : step;
   }
-  if (isSkip(stageTime(solve.splits!, stage), split)) return { ...step, verdict: 'Skipped' };
-  const sub = subSplitsOf(solve);
+  if (isSkip(stage, stageTime(solve.splits!, stage), split, solve.resynced)) {
+    return { ...step, verdict: 'Skipped' };
+  }
+  const sub = subSplitsOf(solve); // none after a resync
   return {
     ...step,
     about: `${step.time}, ${turnsText(split.moves)}`,
@@ -109,7 +109,7 @@ export function stageStep(
       const partSplit = sub?.[part];
       if (!partSplit) return [];
       const name = PART_NAMES[part];
-      const time = ownTimeText(subStageTime(solve.splits!, sub, part), partSplit);
+      const time = ownTimeText(part, subStageTime(solve.splits!, sub, part), partSplit, false);
       return [{ name, time, moves: turnsText(partSplit.moves) }];
     }),
   };
@@ -129,7 +129,8 @@ export function crossStep(solve: SavedSolve): ReviewStep {
   const review = crossReviewOf(solve);
   const saved = savedStartAndTurns(solve);
   const split = solve.splits!.cross;
-  if (split && isSkip(split.at, split)) return { ...step, verdict: 'Skipped' };
+  if (split && isSkip('cross', split.at, split, solve.resynced))
+    return { ...step, verdict: 'Skipped' };
   if (!review || !saved) return step;
   const yours = yourCrossMoves(solve);
   const extra = yours.length - review.shortest.length;

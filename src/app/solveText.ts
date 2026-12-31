@@ -1,6 +1,6 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
-import { stageTime, type StageSplit, type SubStage } from '../core/timing';
+import { isSkip, stageTime, type StageSplit, type SubStage } from '../core/timing';
 import { findAlgorithm } from '../core/algorithms';
 import { PAIR_NAMES, type CaseStatus } from '../core/f2l';
 import { withUFirst } from '../core/moves';
@@ -8,6 +8,7 @@ import type { PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 import { turnsText, uncapitalize } from './words';
 import {
+  afterSkip,
   crossReviewOf,
   f2lReviews,
   inWithCross,
@@ -34,10 +35,23 @@ export const SUB_STAGES_OF: Record<Stage, readonly SubStage[]> = {
   pll: [],
 };
 
-/** A part's own time as text: "skip" when it took no time and no moves, a dash when not reached. */
-export function ownTimeText(own: number | null, split: StageSplit | null): string {
+/** A part's own time as text: "skip" when it was skipped (isSkip), a dash when not reached. */
+export function ownTimeText(
+  part: Stage | SubStage,
+  own: number | null,
+  split: StageSplit | null,
+  resynced: boolean,
+): string {
   if (own === null || split === null) return '—';
-  return own === 0 && split.moves === 0 ? 'skip' : formatTime(own);
+  return isSkip(part, own, split, resynced) ? 'skip' : formatTime(own);
+}
+
+/** "15 turns" for a stage; for a PLL skip its last U turn and time instead, "U 0.45". */
+export function stageTurnsText(solve: SavedSolve, stage: Stage): string {
+  const split = solve.splits?.[stage];
+  if (!split) return '';
+  const after = stage === 'pll' ? afterSkip(solve) : null;
+  return after ? `${after.turn} ${after.time}`.trim() : turnsText(split.moves);
 }
 
 /** "Dec 17, 5:37 PM" */
@@ -68,8 +82,8 @@ export function solveText(solve: SavedSolve, number: number): string {
         lines.push(`${name}—`);
         continue;
       }
-      const ownText = ownTimeText(stageTime(splits, stage), split);
-      const moves = turnsText(split.moves);
+      const ownText = ownTimeText(stage, stageTime(splits, stage), split, solve.resynced);
+      const moves = stageTurnsText(solve, stage);
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
     const cross = crossReviewOf(solve);

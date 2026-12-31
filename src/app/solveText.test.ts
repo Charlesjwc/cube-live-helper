@@ -21,6 +21,7 @@ import { D, applyTurns, casePosition, seededRandom, turnsOf } from '../core/f2l.
 import { bestCross, crossDistance } from '../core/cross';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
 import { crossLine, f2lLine, importText, solveText, standardText } from './solveText';
+import { record } from './recordSolve.fixture';
 import {
   crossReviewOf,
   f2lReviews,
@@ -121,6 +122,24 @@ describe('solveText', () => {
     const lines = solveText(skipped, 1).split('\n');
     expect(lines[5]).toBe('OLL     skip   (11.50)  0 turns');
     expect(lines[6]).toBe('PLL     —');
+  });
+
+  it('writes the U turn after a PLL skip, also for a solve of format 1', () => {
+    const line = (after: FaceTurn[]) => {
+      const { lastLayer: _, ...solve } = record([
+        ...turnsOf("R U R' U R U2 R'", LL_FRAMES[0]),
+        ...after,
+      ]);
+      return solveText({ ...solve, format: 1 }, 1)
+        .split('\n')
+        .find((text) => text.startsWith('PLL'));
+    };
+    expect(line([])).toBe('PLL     skip   (0.70)   0 turns');
+    expect(line(D(1))).toBe('PLL     skip   (0.80)   U 0.10');
+    expect(line(D(3))).toBe("PLL     skip   (0.80)   U' 0.10");
+    expect(line(D(2))).toBe('PLL     skip   (0.80)   U2 0.10');
+    expect(line([...D(1), ...D(1)])).toBe('PLL     skip   (0.90)   U2 0.20');
+    expect(line(PLL.split(' ').map((turn) => parseFaceTurn(turn)!))).toContain('14 turns');
   });
 });
 

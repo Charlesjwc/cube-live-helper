@@ -15,6 +15,7 @@ import {
   countMoves,
   fitTimes,
   groupMoves,
+  isSkip,
   solveEnds,
   stageTime,
   statesAfter,
@@ -210,6 +211,28 @@ describe('computeSubSplits', () => {
     const { sub, own } = subPlay(start, turnsOf('R'));
     expect(Object.values(sub)).toEqual(Array(6).fill(null));
     expect(own).toEqual(Array(6).fill(null));
+  });
+});
+
+describe('isSkip', () => {
+  const split = (moves: number) => ({ at: 5000, moves });
+
+  it('is a part with no turns and no time', () => {
+    for (const part of ['cross', 'oll', 'pll', 'pair2', 'ollEdges'] as const) {
+      expect(isSkip(part, 0, split(0), false)).toBe(true);
+      expect(isSkip(part, 0, split(0), true)).toBe(true);
+      expect(isSkip(part, null, null, false)).toBe(false);
+    }
+    expect(isSkip('oll', 450, split(1), false)).toBe(false);
+    expect(isSkip('ollCorners', 450, split(0), false)).toBe(false);
+  });
+
+  it('is a PLL of at most one turn, unless turns are missing', () => {
+    expect(isSkip('pll', 800, split(0), false)).toBe(true);
+    expect(isSkip('pll', 450, split(1), false)).toBe(true);
+    expect(isSkip('pll', 450, split(2), false)).toBe(false);
+    expect(isSkip('pll', 800, split(0), true)).toBe(false);
+    expect(isSkip('pll', 450, split(1), true)).toBe(false);
   });
 });
 
