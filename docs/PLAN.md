@@ -63,13 +63,17 @@ Each one is designed in detail with Charles before it is coded.
 **v1.2 Timer and mistakes**
 
 - Tap-to-start: tap space, and the next turn starts the timer. With inspection on, the first tap
-  starts inspection and the second one arms the timer.
+  starts inspection and the second one arms the timer. Holding space stays the default.
+- A setting for how the timer stops: on the turn that solves the cube, as today, or when you press
+  space. With space, the last step runs until the press, also when it is a skip.
 - Turning during inspection is a DNF (WCA rule A3c1). The penalty can still be changed afterwards.
 - Settings, both off by default: hide the running time, and beep at 8 s and 12 s.
-- A setting that colors the turns of the scramble green as you make them, so you don't lose your place.
+- The turns of the scramble become green as you make them, so you don't lose your place, and a wrong
+  turn shows how to undo it. A setting turns it off.
 - A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
   (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
-  stage had to be redone.
+  stage had to be redone. In the splits and averages, the time a mistake costs counts on the stage
+  that failed.
 - A PLL skip that only needs a last U turn is a skip: PLL shows "skip, U 0.45". The turn's time still
   counts in the total. Solves saved before are shown this way too.
 - Skipped steps are left out of the split averages, so an average says how fast you do that step.
