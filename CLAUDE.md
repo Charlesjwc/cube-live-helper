@@ -81,6 +81,10 @@ and the designer settles it with Charles and updates the spec.
   with the exact steps to run it and what to do on the cube.
 - **Branch:** a new `claude/...` branch name for every PR. Reusing a merged branch's name gives
   Charles conflicts when he pulls it.
+- **No leftover branches:** GitHub deletes a branch only when its PR merges, and agents can't delete
+  one. So push only a branch that its own PR will merge. To back up work before its PR is open, push
+  it under the name that PR will use, and open the PR from that same branch: no `-draft` or backup
+  names. When a PR is closed without merging, ask Charles to delete its branch.
 - **Before review:** the coder runs an automatic code review on its own PR and fixes what it
   finds, and CI (tests, type check, lint) passes. The browser tests are not part of CI, so run
   them too when the PR touches the app.
@@ -119,7 +123,9 @@ Check, show Charles what you found, and change things only once he agrees:
    this file match the code, and are as short as they can be.
 5. **README:** someone who doesn't code can still follow it, step by step.
 6. **Code:** readable, commented, nothing written twice.
-7. **Outside the repo:** the plan doc, the project's shared files and Claude's project notes.
+7. **Outside the repo:** the plan doc, the project's shared files, Claude's project notes, and
+   GitHub branches without an open PR: check that nothing on them is missing from main, then give
+   Charles the list to delete.
 
 ### Parallel work
 
