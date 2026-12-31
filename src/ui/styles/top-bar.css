@@ -1,0 +1,88 @@
+/* The top bar, on every page. */
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 0 32px;
+  background: var(--surface);
+}
+.top-bar h1 {
+  margin: 0 20px 0 0;
+  font-size: 20px;
+}
+.top-bar nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+.top-bar nav a {
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 61px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.top-bar nav a:hover {
+  color: var(--text);
+}
+.top-bar nav a[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.top-bar nav a[aria-disabled='true'] {
+  opacity: 0.5;
+  color: var(--muted);
+}
+/* At the right, also when the bar wraps, so the cube menu fits on the screen. */
+.top-buttons {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.cube-box {
+  position: relative;
+}
+.cube-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cube-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.cube-menu .small {
+  margin: 0;
+  font-size: 15px;
+}
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--wrong);
+}
+.dot-connected {
+  background: var(--accent);
+}
+.dot-connecting,
+.dot-reconnecting {
+  background: var(--muted);
+}
+.connect-error {
+  padding: 0 32px;
+}

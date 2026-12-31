@@ -1,0 +1,318 @@
+/* During a solve and in Practice: the step to do now, the stages and the inspection. */
+
+/* ---- The step to do now (StepCard.tsx) ---- */
+.step-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 36px;
+  background: var(--surface);
+  border-radius: 14px;
+}
+.step-card p {
+  margin: 0;
+}
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.step-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+.step-about {
+  font-size: 20px;
+  color: var(--muted);
+}
+.step-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 24px 44px;
+}
+.step-do {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.step-line {
+  font-size: 24px;
+}
+.step-note {
+  font-size: 20px;
+}
+.step-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.step-block {
+  box-sizing: border-box;
+  min-width: 170px;
+  padding: 12px 24px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.step-block strong {
+  display: block;
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 700;
+}
+.step-front {
+  min-width: 210px;
+}
+.step-turn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.step-turn strong {
+  font-family: var(--alg-font);
+}
+.step-no-turn {
+  background: none;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.step-no-turn strong {
+  font-family: inherit;
+  font-size: 26px;
+  line-height: 52px;
+  font-weight: 600;
+}
+.step-alg {
+  font-weight: 600;
+  line-height: 1.16;
+}
+.step-alg .step-done {
+  color: var(--muted);
+}
+.step-alg .step-next {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+.step-wrong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 28px;
+  padding: 14px 24px;
+  background: var(--wrong);
+  color: var(--on-wrong);
+  border-radius: 10px;
+  font-size: 24px;
+}
+.step-wrong strong {
+  font-size: 30px;
+}
+.step-wrong .alg-line {
+  flex: 1 1 200px;
+  font-weight: 700;
+  line-height: 1;
+}
+.step-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.step-bottom {
+  flex: 1 1 380px;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+/* ---- The screen during a solve, and Practice ---- */
+.solve-screen {
+  box-sizing: border-box;
+  max-width: none;
+  /* All of the window under the top bar. */
+  min-height: calc(100dvh - 64px);
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.solve-screen .step-card {
+  flex: 1;
+}
+.solve-top {
+  display: flex;
+  align-items: center;
+  gap: 20px 32px;
+}
+.solve-time {
+  min-width: 250px;
+  font-size: 104px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* No step to show: only the time, large in the middle, and the stages. */
+.solve-screen-time .solve-top {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+.solve-screen-time .solve-time {
+  font-size: min(230px, 24vw);
+  text-align: center;
+}
+.solve-screen-time .stages {
+  flex: none;
+  width: 100%;
+  max-width: 1000px;
+}
+.practice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.practice-top h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.stages {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  /* F2L has the most parts. */
+  grid-template-columns: 1fr 1.5fr 1.1fr 1fr;
+  gap: 8px;
+}
+.stage-box {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px 8px;
+  background: var(--stage);
+  border-top: 6px solid var(--accent);
+  border-radius: 4px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.stage-now .stage-box {
+  border-top-color: var(--text);
+}
+.stage-later .stage-box {
+  background: var(--surface);
+  border-top-color: var(--line);
+  color: var(--muted);
+}
+/* ---- Inspection ---- */
+.inspection {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 186px;
+  padding: 0 34px;
+  /* Always there, so the band doesn't jump when space is held. */
+  border: 6px solid transparent;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.inspection-held {
+  border-color: var(--text);
+}
+.inspection-eight {
+  background: var(--notice);
+}
+.inspection-twelve {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.inspection-plus2 {
+  background: var(--wrong);
+  color: var(--on-wrong);
+}
+.inspection-seconds {
+  /* Smaller in a narrow window, so the number and the call stay next to each other. */
+  font-size: min(172px, 20vw);
+  /* As high as the digits. */
+  line-height: 0.8;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.inspection-words {
+  margin-left: auto;
+  text-align: right;
+}
+.inspection-call {
+  font-size: min(92px, 10vw);
+  line-height: 1;
+  font-weight: 700;
+}
+.inspection-line {
+  font-size: 24px;
+  line-height: 1.4;
+}
+/* A small laptop: less room around things, so every step fits without scrolling. */
+@media (max-height: 839px) {
+  .inspection {
+    /* As high as with a call, so nothing moves when the call comes or goes. */
+    min-height: 150px;
+  }
+  .solve-screen {
+    padding: 8px 32px;
+    gap: 8px;
+  }
+  .solve-screen .step-card {
+    gap: 8px;
+    padding: 12px 28px;
+  }
+  .solve-screen .step-do {
+    gap: 10px;
+  }
+  .solve-screen .step-block {
+    padding: 6px 20px 8px;
+  }
+  .solve-screen .step-wrong {
+    padding: 6px 20px;
+    gap: 0 20px;
+    font-size: 18px;
+  }
+  .solve-screen .step-foot {
+    padding-top: 8px;
+  }
+}
+/* The times of the parts need the full width here. */
+@media (max-width: 1200px) {
+  .solve-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .stages {
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  .step-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stages {
+    grid-template-columns: 1fr 1fr;
+  }
+}

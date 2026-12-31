@@ -10,7 +10,7 @@ import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import { applyTheme } from './app/theme';
 import { App } from './ui/App';
-import './ui/styles.css';
+import './ui/styles/index.css';
 
 applyTheme();
 

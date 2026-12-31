@@ -1,12 +1,12 @@
-import type { CubeState } from '../core/cube';
-import { PAIR_NAMES, type CaseStatus, type PairStatus, type StuckStatus } from '../core/f2l';
-import type { F2lTracker } from '../core/f2lTracker';
-import { U_TEXT, type Frame } from '../core/moves';
-import { f2lMask, heldStickers } from '../core/view';
-import { CubePicture } from './CubePicture';
+import type { CubeState } from '../../core/cube';
+import { PAIR_NAMES, type CaseStatus, type PairStatus, type StuckStatus } from '../../core/f2l';
+import type { F2lTracker } from '../../core/f2lTracker';
+import { U_TEXT, type Frame } from '../../core/moves';
+import { f2lMask, heldStickers } from '../../core/view';
+import { CubePicture } from '../shared/CubePicture';
 import { StepCard, firstTurn } from './StepCard';
-import { caseAbout, stuckShort, stuckWhere } from '../app/f2lText';
-import { capitalize } from '../app/words';
+import { caseAbout, stuckShort, stuckWhere } from '../../app/f2lText';
+import { capitalize } from '../../app/words';
 
 type Shown = Extract<F2lTracker, { kind: 'ready' | 'following' | 'off' }>;
 

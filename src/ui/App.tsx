@@ -4,10 +4,10 @@ import { currentPage, onPageChange } from '../app/page';
 import { session } from '../app/session';
 import { startTimerController } from '../app/timerController';
 import { DebugPage } from './DebugPage';
-import { HistoryPage } from './HistoryPage';
+import { HistoryPage } from './solves/HistoryPage';
 import { SettingsPage } from './SettingsPage';
-import { SolvePage } from './SolvePage';
-import { TimerPage } from './TimerPage';
+import { SolvePage } from './solves/SolvePage';
+import { TimerPage } from './timer/TimerPage';
 import { TopBar } from './TopBar';
 
 const PAGES = {

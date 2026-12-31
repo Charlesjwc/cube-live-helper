@@ -1,0 +1,203 @@
+/* The History page. */
+
+.history-page {
+  box-sizing: border-box;
+  max-width: none;
+  /* The table scrolls inside the window, so its first rows stay in view. */
+  height: calc(100dvh - 64px);
+  min-height: 420px;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.history-page > p {
+  margin: 0;
+}
+.history-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.history-top .page-title {
+  margin-right: 12px;
+}
+.history-files {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.history-table {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 20px 12px;
+  display: flex;
+}
+.history-table-scroll {
+  flex: 1;
+  overflow: auto;
+  /* The page keeps the place itself when details open and close. */
+  overflow-anchor: none;
+}
+.history-solves {
+  width: 100%;
+  /* Not collapsed: the lines would scroll away under the first rows. */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 17px;
+}
+.history-solves th,
+.history-solves td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.history-solves th:first-child,
+.history-solves td:first-child {
+  text-align: left;
+}
+.history-solves thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.history-solves thead th {
+  font-size: 15px;
+}
+.history-solves .mean-row {
+  background: var(--raised);
+  font-weight: 600;
+}
+.history-solves .stage-cell {
+  background: var(--stage);
+}
+/* The arrow at the end of a row, and the section it opens. */
+.history-solves .arrow-cell {
+  width: 44px;
+  padding: 2px 4px;
+}
+.row-arrow {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+.row-arrow:hover,
+.row-arrow[aria-expanded='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.mean-row .row-arrow:hover,
+.mean-row .row-arrow[aria-expanded='true'] {
+  background: var(--surface);
+}
+.row-arrow svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.row-arrow[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.history-solves .details-row > td {
+  padding: 0 22px 14px;
+  text-align: left;
+  white-space: normal;
+}
+.details {
+  /* As wide as the table, never the other way around. */
+  contain: inline-size;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 28px;
+  padding: 14px 20px;
+  border-radius: 0 0 12px 12px;
+  background: var(--raised);
+  font-size: 16px;
+}
+@media (max-width: 1100px) {
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The rows of means stay in view, so their section scrolls by itself in a small window. */
+thead .details {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.details p {
+  margin: 0;
+}
+.details-name {
+  color: var(--muted);
+}
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.details .details-head {
+  margin-bottom: 5px;
+}
+.details-line {
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  gap: 8px;
+  line-height: 1.55;
+}
+.details-end {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.details-scramble {
+  flex: 1;
+  min-width: 0;
+}
+.solve-tr {
+  cursor: pointer;
+}
+.solve-tr:hover > td {
+  background: var(--raised);
+}
+.solve-tr a {
+  color: inherit;
+  text-decoration: none;
+}
+.solve-tr-time {
+  font-weight: 600;
+}
+
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: help;
+  vertical-align: middle;
+}

@@ -1,4 +1,4 @@
-import { useTimer } from '../app/timerStore';
+import { useTimer } from '../../app/timerStore';
 import { CubeNet } from './CubeNet';
 
 /** The cube after the scramble, to check yours with; nothing when it is off in the settings. */

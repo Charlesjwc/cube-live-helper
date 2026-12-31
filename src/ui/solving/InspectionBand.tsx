@@ -1,5 +1,5 @@
-import { useTimer } from '../app/timerStore';
-import { display, type InspectionDisplay, type InspectionPhase } from '../core/timer';
+import { useTimer } from '../../app/timerStore';
+import { display, type InspectionDisplay, type InspectionPhase } from '../../core/timer';
 
 /** What to do with space while it is held. */
 export const HOLD_TEXT = { holding: 'Keep holding', ready: 'Let go to start' };

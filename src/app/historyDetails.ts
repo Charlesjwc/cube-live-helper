@@ -2,8 +2,10 @@ import { moveMeans, subSplitMeans } from '../core/stats';
 import { STAGES, type Stage } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
-import { NOT_FINISHED, PART_NAMES, reviewSteps, type ReviewStep } from './solveReview';
-import { STAGE_NAMES, SUB_STAGES_OF, crossReviewOf, subSplitsOf } from './solveText';
+import { NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
+import { reviewSteps } from './solveReview';
+import { STAGE_NAMES, SUB_STAGES_OF } from './solveText';
+import { crossReviewOf, subSplitsOf } from './solveFacts';
 import { turnsText, uncapitalize } from './words';
 
 /** What a row of the History page shows when you open it: a block for each main step. */

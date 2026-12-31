@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { exportSolves, importFile } from '../app/timerController';
-import { useTimer } from '../app/timerStore';
+import { exportSolves, importFile } from '../../app/savedSolves';
+import { useTimer } from '../../app/timerStore';
 
 // Saving the solves to a file and reading them back, in the settings and on the History page.
 

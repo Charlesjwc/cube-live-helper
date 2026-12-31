@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { themeSetting, type Theme } from '../data/settings';
 
-/** The dark or light colors: a small store, and `data-theme` on <html>, which styles.css reads. */
+/** The dark or light colors: a small store, and `data-theme` on <html>, which ui/styles/shared.css reads. */
 export const useTheme = create<{ theme: Theme }>(() => ({ theme: themeSetting.load() }));
 
 /** Put the theme on the page. Called once before React draws, so the page never flashes. */

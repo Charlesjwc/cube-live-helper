@@ -4,16 +4,19 @@ import { pairFrame } from '../core/f2l';
 import type { Frame } from '../core/moves';
 import { groupMoves, solveEnds, statesAfter } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import { LOOK_NAMES, inFront, missingText, pairName, yourLookMoves } from './solveReview';
+import { LOOK_NAMES, yourLookMoves } from './reviewLastLayer';
+import { inFront } from './reviewMain';
+import { missingText } from './solveReview';
+import { pairName } from './reviewPairs';
 import {
   crossReviewOf,
   f2lReviews,
-  inspectionText,
   moveText,
   savedStartAndTurns,
   tookNoTurns,
   yourMoves,
-} from './solveText';
+} from './solveFacts';
+import { inspectionText } from './solveText';
 import { turnsText } from './words';
 
 /** What "Extra info" shows on the page of a solve. */

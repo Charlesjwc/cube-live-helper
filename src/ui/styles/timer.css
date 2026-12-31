@@ -1,0 +1,310 @@
+/* The timer page. */
+
+.timer-page {
+  box-sizing: border-box;
+  max-width: none;
+  /* All of the window under the top bar. */
+  min-height: calc(100dvh - 64px);
+  padding: 24px 32px;
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) 360px;
+  gap: 20px;
+}
+.scramble-card {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.scramble-head,
+.scramble-head div {
+  display: flex;
+  align-items: center;
+  gap: 0 20px;
+}
+.scramble-head div {
+  flex: 1;
+  flex-wrap: wrap;
+}
+.scramble-head {
+  font-size: 17px;
+  color: var(--muted);
+}
+.scramble-head button {
+  white-space: nowrap;
+}
+.scrambled {
+  color: var(--accent);
+}
+.scramble {
+  margin: 0;
+  line-height: 1.15;
+}
+.scramble-wait {
+  color: var(--muted);
+}
+.error-line.scramble-error {
+  margin: 0;
+  font-size: 24px;
+}
+/* Your cube and the cube after the scramble, on both sides of the buttons. */
+.under-time {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 190px;
+  align-items: end;
+  gap: 12px;
+}
+.under-time-middle {
+  grid-column: 2;
+}
+.check-picture {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: var(--muted);
+}
+.cube-net {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.scramble-picture {
+  flex: none;
+  grid-column: 3;
+  width: 190px;
+}
+.your-cube {
+  grid-row: 1;
+  grid-column: 1;
+}
+.your-cube .cube-view {
+  width: 125px;
+  height: 136px;
+  min-height: 0;
+  margin: 0 auto;
+}
+.timer-box {
+  container: timer-box / inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+.digits-box {
+  width: 100%;
+  container-type: inline-size;
+}
+.digits {
+  /* As wide as the box, but at most 36% of the window's height. */
+  font-size: min(36dvh, 100cqw / var(--digits-width));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.digits-holding {
+  color: var(--wrong);
+}
+.digits-ready {
+  color: var(--accent);
+}
+.hint {
+  margin: 0;
+  font-size: 22px;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.connect-card {
+  display: flex;
+  /* The picture goes under the text when there is no room beside it. */
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 32px;
+  padding: 24px 48px;
+}
+.connect-text {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.connect-card h2 {
+  font-size: 40px;
+  line-height: 1.15;
+}
+.connect-card p {
+  margin: 0;
+  font-size: 21px;
+}
+.connect-card .connect-without {
+  font-size: 17px;
+  color: var(--muted);
+}
+.connect-card ol {
+  margin: 0;
+  padding-left: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 21px;
+}
+.connect-card button {
+  min-height: 56px;
+  padding: 0 32px;
+  font-size: 20px;
+}
+.timer-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.recent-solves {
+  flex: 1;
+}
+.last-solve p {
+  margin: 6px 0 0;
+}
+.stage-row {
+  margin-top: 6px;
+}
+.stage-bar-box {
+  display: grid;
+  grid-template-columns: 52px 1fr 58px 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: var(--stage);
+}
+.stage-bar {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.stage-row-time,
+.stage-turns {
+  text-align: right;
+}
+.stage-turns {
+  font-size: 15px;
+}
+.averages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 2px 0 4px;
+}
+.averages dt {
+  font-size: 15px;
+  color: var(--muted);
+}
+.averages dd {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.solve-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.solve-list .solve-row {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 0;
+  padding: 5px 8px;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+}
+.solve-list .solve-row:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--line);
+}
+.solve-row .time {
+  font-weight: 600;
+}
+.solve-row .n,
+.solve-row .date {
+  color: var(--muted);
+}
+/* A small laptop: the right side starts at the top, so everything fits without scrolling. */
+@media (max-height: 839px) and (min-width: 901px) {
+  .timer-page {
+    padding: 12px 32px;
+    gap: 12px 20px;
+  }
+  .scramble-card {
+    grid-column: 1;
+  }
+  .timer-side {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .timer-page {
+    grid-template: auto / minmax(0, 1fr);
+    align-content: start;
+    padding: 20px;
+  }
+  .scramble-card {
+    grid-column: 1;
+  }
+}
+/* Not much room: smaller pictures. */
+@media (max-width: 900px), (max-height: 839px) {
+  .under-time {
+    grid-template-columns: 150px minmax(0, 1fr) 150px;
+  }
+  .scramble-picture {
+    width: 150px;
+  }
+  .your-cube .cube-view {
+    width: 90px;
+    height: 98px;
+  }
+  .connect-card {
+    padding: 16px 32px;
+  }
+  .connect-text {
+    gap: 12px;
+  }
+  .hint {
+    font-size: 18px;
+  }
+  .switches {
+    margin-top: 10px;
+  }
+}
+/* No room beside the buttons: the two cubes go side by side under them. */
+@container timer-box (max-width: 540px) {
+  .under-time {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 20px 12px;
+  }
+  .under-time-middle {
+    order: -1;
+    flex: 0 0 100%;
+  }
+}

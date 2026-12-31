@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CORNER_TO_CUBING, EDGE_TO_CUBING } from '../src/ui/toKPattern';
+import { CORNER_TO_CUBING, EDGE_TO_CUBING } from '../src/ui/shared/toKPattern';
 import { collectErrors } from './demoCube';
 
 // Drives the connection test page with the simulated cube: turns, sticker checks, a dropped

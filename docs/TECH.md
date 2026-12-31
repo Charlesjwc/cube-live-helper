@@ -54,29 +54,32 @@ src/
     page.ts               Which page the address asks for: '#' timer, '#history', '#solve-12', '#settings', '#debug'
     theme.ts              The dark or light theme: a small store, and data-theme on <html>
     session.ts            The connection: tracked state, sticker checks, reconnecting. Writes store.ts
-    timerController.ts    Keys, the timer, saving and importing solves. Writes timerStore.ts
+    timerController.ts    Keys, the timer, saving a solve. Writes timerStore.ts
+    savedSolves.ts        Changing, deleting, exporting and importing solves; the timer page's settings
     solveRecorder.ts      Records a solve's turns, splits and last-layer cases
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
-    solveText.ts          Text, splits and moves worked out from a saved solve
-    solveReview.ts        What the solve page shows for each step
+    solveFacts.ts         Worked out from a saved solve: reviews, small splits, your moves
+    solveText.ts          The words for a saved solve, and the text to copy
+    solveReview.ts        The steps the solve page shows. Made in reviewMain.ts (the main steps),
+                          reviewPairs.ts and reviewLastLayer.ts
     extraInfo.ts          Its "Extra info": the numbers and every move of the solve
     historyDetails.ts     What an opened row of the History page shows
     f2lText.ts            Words for F2L pairs and stuck pieces
     words.ts              Small text helpers: "8 turns", a capital or small first letter
-  ui/       The React components, their styles and pictures. App.tsx starts the controllers and
-            shows TopBar and the page:
-    TimerPage             The scramble and the time. ConnectCard until there is a cube, RecentSolves
-                          on the right, ScramblePicture (with CubeNet, the unfolded cube)
-    SolveScreen           Instead of it during a solve, inspection (InspectionBand) and Practice:
-                          the time, the stages and CurrentStep
-    CurrentStep           Picks CrossView, F2lView or LastLayerView, which fill in the one StepCard
-    HistoryPage, SolvePage   Every solve, and one solve
-    SettingsPage, DebugPage
-    Shared                AlgLine (every algorithm and scramble, on one line), CubePicture (the cube
+  ui/       The React components and their styles. App.tsx starts the controllers and shows TopBar and
+            the page. SettingsPage and DebugPage are here, the rest is in folders:
+    timer/                TimerPage: the scramble and the time. ConnectCard until there is a cube,
+                          RecentSolves on the right, ScramblePicture (with CubeNet, the unfolded cube)
+    solving/              SolveScreen, instead of it during a solve, inspection (InspectionBand) and
+                          Practice: the time, the stages and CurrentStep, which picks CrossView,
+                          F2lView or LastLayerView. They fill in the one StepCard
+    solves/               HistoryPage and SolvePage: every solve, and one solve
+    shared/               AlgLine (every algorithm and scramble, on one line), CubePicture (the cube
                           as you hold it), CubeView (the live 3D cube, with toKPattern.ts),
                           SplitParts (the pairs and OLL steps), SolveFiles (Export and Import),
-                          useCubeHere (is there a cube to help with)
-    styles.css, stickerColors.ts   The app's colors are only at the top of styles.css
+                          useCubeHere (is there a cube to help with), stickerColors.ts
+    styles/               One file per page and shared.css, in the order of index.css. The app's
+                          colors are only at the top of shared.css
 e2e/        Browser tests, one file per area. demoCube.ts connects and turns the simulated cube
 vendor/     The Bluetooth library's built copy
 start-windows.bat   Double-click starter: installs when package-lock.json changed, then npm start

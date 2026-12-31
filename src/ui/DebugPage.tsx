@@ -3,7 +3,7 @@ import { isSolved } from '../core/cube';
 import { webBluetoothAvailable } from '../device/connect';
 import { loadMac, normalizeMac, saveMac } from '../device/mac';
 import { LIBRARY_NAMES } from '../device/types';
-import { CubeView } from './CubeView';
+import { CubeView } from './shared/CubeView';
 import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp, type AppState } from '../app/store';

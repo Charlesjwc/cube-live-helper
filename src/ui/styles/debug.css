@@ -1,0 +1,106 @@
+/* The debug page. */
+
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr 260px;
+  gap: 16px;
+}
+.cube-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.status {
+  font-weight: 600;
+}
+.status-connected {
+  color: var(--accent);
+}
+.status-reconnecting,
+.status-connecting {
+  color: var(--muted);
+}
+.status-disconnected {
+  color: var(--wrong);
+}
+.ok {
+  color: var(--accent);
+}
+.warning {
+  border: 1px solid var(--wrong);
+  padding: 10px;
+  border-radius: 8px;
+}
+.stats {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+.stats td {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stats td:last-child {
+  text-align: right;
+}
+.moves {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 560px;
+  overflow-y: auto;
+}
+.moves li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line);
+}
+.moves li.flag {
+  background: var(--raised);
+}
+.moves .n {
+  width: 36px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+}
+.moves .turn {
+  width: 32px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.cube-status p {
+  margin: 6px 0;
+  text-align: center;
+}
+.cube-status .buttons {
+  justify-content: center;
+}
+.log {
+  margin-top: 16px;
+}
+.log ul {
+  font-size: 13px;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

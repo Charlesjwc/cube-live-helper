@@ -5,9 +5,9 @@ import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp } from '../app/store';
 import { setTheme, useTheme } from '../app/theme';
-import { setInspection, setScramblePicture } from '../app/timerController';
+import { setInspection, setScramblePicture } from '../app/savedSolves';
 import { useTimer } from '../app/timerStore';
-import { ExportButton, ImportButton, ImportMessage } from './SolveFiles';
+import { ExportButton, ImportButton, ImportMessage } from './shared/SolveFiles';
 
 interface Row {
   name: string;
