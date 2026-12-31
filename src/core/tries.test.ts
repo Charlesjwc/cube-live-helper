@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ALGORITHMS, findAlgorithm } from './algorithms';
-import { finalAuf, holdAdvice, recognize } from './cases';
-import { bestCross } from './cross';
 import {
   FACES,
   SOLVED,
@@ -12,9 +10,10 @@ import {
   type CubeState,
   type FaceTurn,
 } from './cube';
-import { recognizePairs, suggestPair, takeOut } from './f2l';
+import { recognizePairs } from './f2l';
 import { D, applyTurns, seededRandom, turnsOf } from './f2l.fixture';
 import { CROSS, F2L, OLL, PLL } from './knownSolve.fixture';
+import { Solver, newSolver, randomTurns } from './solver.fixture';
 import { LL_FRAMES, invertTurns, turnU } from './moves';
 import { crossDone, f2lDone, ollEdgesDone, stagesDone } from './stages';
 import { stagesLeft, timedTries } from './timedTries';
@@ -58,60 +57,6 @@ const LOSE_CROSS = "F R B U' L F2 R'";
  * T, which also starts with L D L', is left at the fourth turn.
  */
 const SLIP = "L D L' D L' D' L2 D' L2 D2 L";
-
-/** Someone who solves the way the app shows, with room for mistakes. */
-class Solver {
-  all: FaceTurn[] = [];
-  states: CubeState[] = [];
-  constructor(
-    readonly start: CubeState,
-    public state = start,
-  ) {}
-
-  play(some: FaceTurn[]): void {
-    for (const turn of some) {
-      this.state = applyTurn(this.state, turn);
-      this.all.push(turn);
-      this.states.push(this.state);
-    }
-  }
-
-  solveF2l(): void {
-    this.play(bestCross(this.state));
-    while (!f2lDone(this.state)) {
-      const pairs = recognizePairs(this.state)!;
-      const pair = suggestPair(pairs);
-      const status = pair === null ? null : pairs[pair];
-      const next = status?.kind === 'case' ? status : takeOut(this.state, pairs)!;
-      this.play([...D(next.pre), ...turnsOf(next.alg, next.frame)]);
-    }
-  }
-
-  /** The turns of the next last-layer step. */
-  nextStep(): FaceTurn[] {
-    const rec = recognize(this.state)!;
-    if (!('name' in rec)) return D(finalAuf(this.state) ?? 0);
-    const algorithm = findAlgorithm(rec.step, rec.name)!;
-    const { auf, frame } = holdAdvice(this.state, algorithm, null);
-    return [...D(auf), ...turnsOf(algorithm.alg, frame)];
-  }
-
-  solveTo(stages: number): void {
-    while (stagesDone(this.state) < stages) this.play(this.nextStep());
-  }
-}
-
-function randomTurns(random: () => number, count: number): FaceTurn[] {
-  const out: FaceTurn[] = [];
-  while (out.length < count) {
-    const face = FACES[Math.floor(random() * 6)];
-    if (out.at(-1)?.face === face) continue;
-    out.push({ face, amount: (1 + Math.floor(random() * 3)) as 1 | 2 | 3 });
-  }
-  return out;
-}
-
-const newSolver = (random: () => number) => new Solver(applyTurns(SOLVED, randomTurns(random, 25)));
 
 /** Every turn up to the solving one is in one try, in order. */
 function expectCovered(tries: Try[], states: CubeState[]) {

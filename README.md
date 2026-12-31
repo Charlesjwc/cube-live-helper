@@ -100,7 +100,8 @@ this also stops the timer, and the solve is marked "Resynced".
 5. The **History** page is a full table of every solve's cross, F2L, OLL and PLL times with their
    averages. Click a solve to open its page. The arrow at the end of a row opens more about that solve
    right under it: the turns of each step, the case and time of each F2L pair and OLL step, the PLL and
-   the scramble. The arrow again, or Esc, closes it. **Export** and **Import** save your solves to a file and read them back. The newest
+   the scramble. The arrow again, or Esc, closes it. After a [mistake](#look-back-at-a-solve) it shows every
+   step you did again, and in the table the time with the mistake in it is pink. **Export** and **Import** save your solves to a file and read them back. The newest
    100 solves show first, and more as you scroll down; the averages always use them all. Esc
    goes back to the timer.
 
@@ -187,6 +188,10 @@ as you held it, the algorithm the app shows, your own turns, and a line that com
   pair that was **stuck** in a wrong slot, the standard first takes it out.
 - **OLL and PLL:** your wrong turns. **Your own way** means that you solved the case with another
   algorithm than the app shows, which is not a mistake.
+
+When an algorithm went wrong and you had to redo F2L, the list has every step in the order you did
+them. The one that went wrong is marked **Mistake**: it shows the case, your turns up to the wrong one
+and what you had to do again. **Copy** then also lists every step with its time.
 
 **Extra info** at the top shows the inspection time, how many turns you made and how many per second,
 and every turn of the solve, step by step. Each step is written the way you held the cube for it. Press

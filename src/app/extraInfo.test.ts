@@ -3,6 +3,8 @@ import { algorithmFor } from '../core/algorithms';
 import { SOLVED, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { D, applyTurns, randomCrossDone, seededRandom, turnsOf } from '../core/f2l.fixture';
 import { CROSS, F2L, OLL, PLL } from '../core/knownSolve.fixture';
+import { bestCross } from '../core/cross';
+import { newSolver, randomTurns } from '../core/solver.fixture';
 import { COLOR_NAMES, LL_FRAMES, invertTurns } from '../core/moves';
 import type { SavedSolve } from '../data/solve';
 import { makeSolve } from '../data/testSolve.fixture';
@@ -106,6 +108,29 @@ describe('all moves of a solve', () => {
       .flatMap((step) => step.lines)
       .filter((line) => line.label.startsWith('Yours'));
     expect(extraInfo(slip).lines.map((l) => l.moves)).toEqual(yours.map((l) => l.moves));
+  });
+
+  it('has every turn of solves with a mistake', () => {
+    const random = seededRandom(4);
+    let mistakes = 0;
+    for (let i = 0; i < 28; i++) {
+      const solver = newSolver(random);
+      if (i % 4 === 0) {
+        solver.play(bestCross(solver.state));
+        solver.play(randomTurns(random, 9)); // F2L can lose the cross too.
+      }
+      for (const stage of [2, 3]) {
+        solver.solveF2l();
+        solver.solveTo(stage);
+        solver.play([...solver.nextStep().slice(0, i % 7), ...randomTurns(random, 2 + (i % 11))]);
+      }
+      solver.solveF2l();
+      solver.solveTo(4);
+      const solve = record(solver.all, solver.start);
+      expectWhole(solve, solver.start, solver.all);
+      if (names(solve).some((name) => name.endsWith(', mistake'))) mistakes++;
+    }
+    expect(mistakes).toBeGreaterThan(15);
   });
 
   it('has every turn of messy solves', () => {

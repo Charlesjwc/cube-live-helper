@@ -2,26 +2,14 @@ import { caseState, findAlgorithm, type Algorithm } from '../core/algorithms';
 import { preAuf } from '../core/cases';
 import type { FaceTurn } from '../core/cube';
 import { COLOR_NAMES, LL_FRAMES, parseAlg, withUFirst, type Frame } from '../core/moves';
-import {
-  isSkip,
-  stageTime,
-  statesAfter,
-  subStageTime,
-  type StageSplit,
-  type SubStage,
-} from '../core/timing';
+import { formatTime } from '../core/timer';
+import { statesAfter } from '../core/timing';
 import type { SavedLook, SavedSolve } from '../data/solve';
-import {
-  afterSkip,
-  lookResult,
-  moveText,
-  savedStartAndTurns,
-  subSplitsOf,
-  yourMoves,
-} from './solveFacts';
-import { ownTimeText } from './solveText';
+import { lookResult, moveText, savedStartAndTurns, uTurnsText, yourMoves } from './solveFacts';
+import { partTimeText } from './solveText';
+import { failedLook, type StepTry, type TryLook } from './solveTries';
 import { plural, turnsText } from './words';
-import { NOT_FINISHED, type ReviewStep, mainStep } from './reviewMain';
+import { NOT_FINISHED, mainStep, redoneText, type ReviewStep } from './reviewMain';
 
 /** The OLL steps and PLL on the solve page. */
 
@@ -31,49 +19,47 @@ export const LOOK_NAMES: Record<SavedLook['step'], { row: string; title: string 
   pll: { row: 'PLL', title: 'PLL' },
 };
 
-/** The looks of these steps, with their index in the solve's list. */
-const looksOf = (solve: SavedSolve, steps: SavedLook['step'][]) =>
-  (solve.lastLayer ?? []).filter((look) => steps.includes(look.step));
+const PART_OF = { 'oll-edges': 'ollEdges', 'oll-corners': 'ollCorners' } as const;
 
-export function ollSteps(solve: SavedSolve): ReviewStep[] {
-  const sub = subSplitsOf(solve);
-  const looks = looksOf(solve, ['oll-edges', 'oll-corners']);
-  /** The look that finished a part: it ended on the turn of the split. */
-  const finisher = (step: SavedLook['step'], split: StageSplit | null | undefined) =>
-    looks.find(
+/** The OLL steps of a try: a row for each look, and for a part that had none. */
+export function ollSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
+  const failed = failedLook(t);
+  const partOf = (step: keyof typeof PART_OF) => t.parts.find((p) => p.part === PART_OF[step]);
+  /** The look that finished a part, or that went wrong in it. */
+  const lookOf = (step: keyof typeof PART_OF) => {
+    const part = partOf(step);
+    if (!part || part.end === null) return undefined;
+    if (part.failed) return failed;
+    return t.looks.find(
       (look) =>
-        look.step === step &&
-        look.endTurn !== null &&
-        split != null &&
-        solve.turns[look.endTurn]?.at === split.at,
+        look.step === step && look.endTurn !== null && solve.turns[look.endTurn]?.at === part.end,
     );
-  const own = { 'oll-edges': 'ollEdges', 'oll-corners': 'ollCorners' } as const;
-  const timeOf = (part: SubStage) =>
-    sub ? ownTimeText(part, subStageTime(solve.splits!, sub, part), sub[part], false) : '';
+  };
 
-  const rows = looks.map((look) => {
-    const part = own[look.step as keyof typeof own];
-    const finished = finisher(look.step, sub?.[part]) === look;
-    return lookStep(solve, look, finished ? timeOf(part) : '');
+  const rows = t.looks.map((look) => {
+    const step = (['oll-edges', 'oll-corners'] as const).find((s) => lookOf(s) === look);
+    const time = step ? partTimeText(partOf(step)!) : '';
+    return look === failed ? failedStep(solve, t, look, time) : lookStep(solve, look, time);
   });
   // A part without a look of its own: skipped, or its case isn't saved.
-  const rest = (step: keyof typeof own): ReviewStep[] => {
-    const split = sub?.[own[step]];
-    if (!split || finisher(step, split)) return [];
-    const skipped = isSkip(own[step], subStageTime(solve.splits!, sub!, own[step]), split, false);
+  const rest = (step: keyof typeof PART_OF): ReviewStep[] => {
+    const part = partOf(step);
+    if (!part || part.end === null || lookOf(step)) return [];
+    const time = partTimeText(part);
+    const { row, title } = LOOK_NAMES[step];
     return [
       {
-        name: LOOK_NAMES[step].row,
+        name: row,
         stage: 'oll',
-        row: LOOK_NAMES[step].row,
-        caseName: skipped ? 'Skip' : 'Not known',
+        row,
+        caseName: time === 'skip' ? 'Skip' : 'Not known',
         main: false,
-        time: timeOf(own[step]),
-        marks: [],
-        title: LOOK_NAMES[step].title,
+        time,
+        marks: part.failed ? [NOT_FINISHED] : [],
+        title: title + (part.failed ? ', mistake' : ''),
         about: '',
         lines: [],
-        verdict: skipped ? 'Skipped' : noCaseText(solve),
+        verdict: time === 'skip' ? 'Skipped' : part.failed ? redoneText(t) : noCaseText(solve),
       },
     ];
   };
@@ -83,34 +69,48 @@ export function ollSteps(solve: SavedSolve): ReviewStep[] {
 /** The marks and the words of a main step that has no end. */
 const notFinished = ({ marks, verdict }: ReviewStep) => ({ marks, verdict });
 
-export function pllSteps(solve: SavedSolve): ReviewStep[] {
-  const step: ReviewStep = { ...mainStep(solve, 'pll'), row: 'Case' };
-  const split = solve.splits!.pll;
-  const looks = looksOf(solve, ['pll']);
+export function pllSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
+  const step: ReviewStep = { ...mainStep(solve, t), row: 'Case' };
+  const { looks } = t;
+  const failed = failedLook(t);
   const ended = looks.filter((look) => !lookResult(solve, look).notFinished);
-  const finisher = split ? ended.at(-1) : undefined;
-  const rows = looks.map((look) => ({
-    ...lookStep(solve, look, look === finisher ? step.time : ''),
+  const finisher = t.split && !t.mistake ? ended.at(-1) : undefined;
+  const rows = looks.map((look): ReviewStep => ({
+    ...lookStep(solve, look, look === finisher || look === failed ? step.time : ''),
+    ...(look === failed ? { ...failedCase(solve, t), marks: step.marks } : {}),
     main: true,
+    title: step.title,
   }));
-  if (finisher) return rows;
-  if (!split) {
+  if (finisher || failed) return rows;
+  if (t.mistake) return [...rows, step];
+  if (!t.split) {
     // The case was done but not the cube, such as without the last U turn: that isn't finished.
     const last = rows.at(-1);
     if (last && looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
     return last ? rows : [step];
   }
-  if (!isSkip('pll', stageTime(solve.splits!, 'pll'), split, solve.resynced)) {
+  if (t.time !== 'skip') {
     return [...rows, { ...step, caseName: 'Not known', verdict: noCaseText(solve) }];
   }
-  return [...rows, { ...step, caseName: 'Skip', verdict: skipText(solve) }];
+  return [...rows, { ...step, caseName: 'Skip', verdict: skipText(solve, t) }];
 }
 
 /** "Skipped, then U, 0.45", or only "Skipped" when nothing came after it. */
-function skipText(solve: SavedSolve): string {
-  const after = afterSkip(solve);
+function skipText(solve: SavedSolve, t: StepTry): string {
+  const after = afterSkip(solve, t);
   if (!after) return 'Skipped';
   return after.turn ? `Skipped, then ${after.turn}, ${after.time}` : `Skipped, ${after.time}`;
+}
+
+/**
+ * What came after a PLL skip: the last U turn (empty when there was none) and the time. Null when
+ * the PLL wasn't skipped, or nothing came after it.
+ */
+export function afterSkip(solve: SavedSolve, t: StepTry): { turn: string; time: string } | null {
+  if (t.stage !== 'pll' || t.time !== 'skip' || (t.own === 0 && t.split!.moves === 0)) return null;
+  const turns = t.range ? savedStartAndTurns(solve)!.turns : [];
+  const turn = t.range ? uTurnsText(turns.slice(t.range.from, t.range.to + 1)) : '';
+  return { turn, time: formatTime(t.own!) };
 }
 
 const noCaseText = (solve: SavedSolve) =>
@@ -118,8 +118,8 @@ const noCaseText = (solve: SavedSolve) =>
     ? 'The case is not known'
     : 'The case is not known: this solve is from before the app saved them';
 
-/** One try at a last-layer step. */
-function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep {
+/** One look: a case and what you did. */
+function lookStep(solve: SavedSolve, look: TryLook, time: string): ReviewStep {
   const { row, title } = LOOK_NAMES[look.step];
   const algorithm = findAlgorithm(look.step, look.name);
   const { verdict, wrongTurns, notFinished } = lookResult(solve, look);
@@ -157,6 +157,33 @@ function lookStep(solve: SavedSolve, look: SavedLook, time: string): ReviewStep 
     }
   }
   return step;
+}
+
+/** The look that went wrong in a try: how far you got, and what you had to do again. */
+function failedStep(solve: SavedSolve, t: StepTry, look: TryLook, time: string): ReviewStep {
+  const step = lookStep(solve, look, time);
+  const failed = { title: `${step.title}, mistake`, verdict: redoneText(t), marks: [NOT_FINISHED] };
+  const yours = yourLookMoves(solve, look);
+  if (!yours) return { ...step, ...failed };
+  const right = yourMoves(solve, yours.from, yours.to - 1, yours.frame).at(-1);
+  const where = right ? `Wrong turn after ${right}` : 'The first turn was wrong';
+  return {
+    ...step,
+    ...failed,
+    lines: [
+      step.lines[0],
+      { label: `Yours, stopped after ${turnsText(yours.count)}`, moves: yours.moves },
+    ],
+    verdict: `${where}. ${failed.verdict}`,
+  };
+}
+
+/** What the main step shows after a mistake: that case. Null when there is no such case. */
+export function failedCase(solve: SavedSolve, t: StepTry): Partial<ReviewStep> | null {
+  const failed = failedLook(t);
+  if (!failed) return null;
+  const { about, picture, lines, verdict, note } = failedStep(solve, t, failed, '');
+  return { about, picture, lines, verdict, note, parts: undefined };
 }
 
 /** The moves of a written algorithm: turning the whole cube is not one. */
@@ -199,7 +226,7 @@ interface YourLook {
  * slice turns as other faces, so a look that was followed without a wrong turn is written as the
  * algorithm itself (`asStandard`), after your own first U turn.
  */
-export function yourLookMoves(solve: SavedSolve, look: SavedLook): YourLook | null {
+export function yourLookMoves(solve: SavedSolve, look: TryLook): YourLook | null {
   const saved = savedStartAndTurns(solve);
   const algorithm = findAlgorithm(look.step, look.name);
   if (!saved || !algorithm) return null;
@@ -218,10 +245,7 @@ export function yourLookMoves(solve: SavedSolve, look: SavedLook): YourLook | nu
       return { moves, count: algMoves(moves), asStandard: true, from, to: look.endTurn, frame };
     }
   }
-  // A look that was never finished ends where the next one starts, or with the solve.
-  const looks = solve.lastLayer ?? [];
-  const next = looks.find((other) => other.startTurn > look.startTurn);
-  const to = look.endTurn ?? next?.startTurn ?? saved.turns.length - 1;
+  const to = look.lastTurn;
   const moves = yourMoves(solve, from, to, frame);
   return { moves, count: moves.length, asStandard: false, from, to, frame };
 }

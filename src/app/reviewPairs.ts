@@ -1,18 +1,12 @@
 import { PAIR_NAMES, pairFrame } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { withUFirst } from '../core/moves';
-import { SUB_STAGES_OF, statesAfter, subStageTime } from '../core/timing';
+import { SUB_STAGES_OF, statesAfter } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { caseAbout, caseName, stuckWhere } from './f2lText';
-import {
-  f2lReviews,
-  inWithCross,
-  savedStartAndTurns,
-  subSplitsOf,
-  tookNoTurns,
-  yourPairMoves,
-} from './solveFacts';
-import { ownTimeText, standardText } from './solveText';
+import { savedStartAndTurns, tookNoTurns, yourPairMoves } from './solveFacts';
+import { partTimeText, standardText } from './solveText';
+import { pairsOf, type StepTry } from './solveTries';
 import { plural, turnsText } from './words';
 import { PART_NAMES, extraMark, inFront, type ReviewPicture, type ReviewStep } from './reviewMain';
 
@@ -22,22 +16,21 @@ import { PART_NAMES, extraMark, inFront, type ReviewPicture, type ReviewStep } f
 export const pairName = (index: number, review: PairReview): string =>
   `${PART_NAMES[SUB_STAGES_OF.f2l[index]]}, ${PAIR_NAMES[review.pair]}`;
 
-export function pairSteps(solve: SavedSolve): ReviewStep[] {
-  const reviews = f2lReviews(solve);
+export function pairSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
   const saved = savedStartAndTurns(solve);
-  if (!reviews || !saved) return [];
+  if (!saved) return [];
   const states = statesAfter(saved.start, saved.turns);
-  const sub = subSplitsOf(solve);
-  return reviews.map((review, i) => {
-    const part = SUB_STAGES_OF.f2l[i];
+  return pairsOf(solve, t).map(({ index, review, withCross }) => {
+    const part = SUB_STAGES_OF.f2l[index];
+    const timed = t.parts.find((p) => p.part === part);
     const state = review.fromTurn === 0 ? saved.start : states[review.fromTurn - 1];
-    const name = pairName(i, review);
+    const name = pairName(index, review);
     const step: ReviewStep = {
       name,
       stage: 'f2l',
       row: PART_NAMES[part],
       main: false,
-      time: sub ? ownTimeText(part, subStageTime(solve.splits!, sub, part), sub[part], false) : '',
+      time: timed ? partTimeText(timed) : '',
       marks: [],
       title: name,
       about: '',
@@ -50,7 +43,6 @@ export function pairSteps(solve: SavedSolve): ReviewStep[] {
       verdict: '',
     };
     if (tookNoTurns(review)) {
-      const withCross = inWithCross(reviews, i);
       return {
         ...step,
         caseName: 'Skip',

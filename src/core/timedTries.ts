@@ -30,9 +30,11 @@ export interface TimedTry extends Timed {
   /** You did this step before. */
   again: boolean;
   parts: TimedPart[];
+  /** The index of its first turn in the solve. */
+  from: number;
   /** Your turns in this try. */
   turns: FaceTurn[];
-  /** False after a resync: some turns are missing, and `turns` is empty. */
+  /** False after a resync: some turns are missing, `turns` is empty and `from` is 0. */
   turnsKnown: boolean;
 }
 
@@ -99,6 +101,7 @@ export function timedTries(input: {
       mistake,
       again,
       parts,
+      from: t.from,
       turns: turns.slice(t.from, t.to + 1),
       turnsKnown: true,
     };
@@ -146,7 +149,14 @@ export function splitsAsTries(splits: Splits): TimedTry[] {
   for (const stage of STAGES) {
     const split = splits[stage];
     const timed = { start, end: split?.at ?? null, moves: split?.moves ?? 0 };
-    const plain = { mistake: false, again: false, parts: [], turns: [], turnsKnown: false };
+    const plain = {
+      mistake: false,
+      again: false,
+      parts: [],
+      from: 0,
+      turns: [],
+      turnsKnown: false,
+    };
     tries.push({ ...timed, ...plain, stage });
     if (!split) break;
     start = split.at;

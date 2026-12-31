@@ -48,6 +48,7 @@ All modes record the same data. Only guided help exists today; the rest comes in
 | v0.5 | Shortest white cross |
 | v1.0 | The whole solve guided: help with stuck pieces, splits per F2L pair and OLL step, review of the cross and F2L, import |
 | v1.1 | A new look for every screen, dark or light: the current step in large type, the cube as you hold it, inspection warnings to read out of the corner of the eye, a button to start a step over, a check that you scrambled right, a page that reviews each step of a solve, and History rows that open |
+| v1.2 | Timer and mistakes: start with a tap and a turn, stop only with space, a hidden running time, beeps, scramble turns that become green, a DNF for turning during inspection, skips left out of the averages, and every try at a step after a mistake |
 
 ## Next versions
 
@@ -57,27 +58,8 @@ Each version ends with something Charles tries on his cube, and with a
 ### v2.0 Full CFOP helper with a nice UI
 
 The goal is a smooth experience: everything the user needs is on screen when they need it, and the
-app understands how they solve. It is built as six smaller versions (v1.1 is done) and a final check.
+app understands how they solve. It is built as six smaller versions (v1.1 and v1.2 are done) and a final check.
 Each one is designed in detail with Charles before it is coded.
-
-**v1.2 Timer and mistakes**
-
-- Tap-to-start: tap space, and the next turn starts the timer. With inspection on, the first tap
-  starts inspection and the second one arms the timer. Holding space stays the default.
-- A setting for how the timer stops: on the turn that solves the cube, as today, or when you press
-  space. With space, the last step runs until the press, also when it is a skip.
-- Turning during inspection is a DNF (WCA rule A3c1). The penalty can still be changed afterwards.
-- Settings, both off by default: hide the running time, and beep at 8 s and 12 s.
-- The turns of the scramble become green as you make them, so you don't lose your place, and a wrong
-  turn shows how to undo it. A setting turns it off.
-- A stage done more than once shows every attempt in order, for example white cross, F2L, OLL
-  (mistake), F2L, OLL, PLL. A stage is a mistake when it was started, not finished, and an earlier
-  stage had to be redone. In the splits and averages, the time a mistake costs counts on the stage
-  that failed.
-- A PLL skip that only needs a last U turn is a skip: PLL shows "skip, U 0.45". The turn's time still
-  counts in the total. Solves saved before are shown this way too.
-- Skipped steps are left out of the split averages, so an average says how fast you do that step.
-  The split averages may then not add up to the average time.
 
 **v1.3 Algorithms**
 

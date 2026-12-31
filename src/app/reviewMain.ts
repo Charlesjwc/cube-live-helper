@@ -1,18 +1,12 @@
 import { CROSS_HOLD, crossText } from '../core/cross';
 import type { CubeState } from '../core/cube';
 import { COLOR_NAMES, type Frame } from '../core/moves';
-import { STAGES, type Stage } from '../core/stages';
-import { SUB_STAGES_OF, isSkip, stageTime, subStageTime, type SubStage } from '../core/timing';
+import type { Stage } from '../core/stages';
+import type { SubStage } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
-import {
-  NOT_KNOWN,
-  crossReviewOf,
-  endMissed,
-  savedStartAndTurns,
-  subSplitsOf,
-  yourCrossMoves,
-} from './solveFacts';
-import { STAGE_NAMES, ownTimeText } from './solveText';
+import { NOT_KNOWN, endMissed, yourMoves } from './solveFacts';
+import { STAGE_NAMES, partTimeText } from './solveText';
+import { crossOf, tryTitle, type StepTry } from './solveTries';
 import { plural, turnsText } from './words';
 
 /** The main steps on the solve page, and what every step there is made of. */
@@ -64,54 +58,50 @@ export const inFront = (frame: Frame) => `${COLOR_NAMES[frame.F]} in front`;
 
 export const NOT_FINISHED = { text: 'Not finished', wrong: true };
 
-/** A main step with nothing but its name and time. */
-export function mainStep(solve: SavedSolve, stage: Stage): ReviewStep {
-  const split = solve.splits![stage];
-  const before = STAGES[STAGES.indexOf(stage) - 1];
-  // Where you stopped; the steps after it only have a dash.
+export const MISTAKE = { text: 'Mistake', wrong: true };
+
+/** "F2L broke and had to be redone" */
+export const redoneText = (t: StepTry) => `${t.redone} broke and had to be redone`;
+
+/** A main step with nothing but its name and time, and how it ended. */
+export function mainStep(solve: SavedSolve, t: StepTry): ReviewStep {
+  const { stage, split, time } = t;
   const missed = split === null && endMissed(solve, stage);
-  const stopped =
-    split === null && !missed && (stage === 'cross' || solve.splits![before] !== null);
-  return {
+  // Where you stopped; the steps after it only have a dash.
+  const stopped = t.stopped && !missed;
+  const step: ReviewStep = {
     name: STAGE_NAMES[stage],
     stage,
     main: true,
-    time: ownTimeText(stage, stageTime(solve.splits!, stage), split, solve.resynced),
+    time,
     marks: stopped ? [NOT_FINISHED] : [],
-    title: STAGE_NAMES[stage],
+    title: tryTitle(t),
     about: '',
     lines: [],
     verdict: missed ? NOT_KNOWN : stopped ? 'Not finished' : split ? '' : 'Not reached',
   };
+  return t.mistake ? { ...step, marks: [MISTAKE], verdict: redoneText(t) } : step;
 }
 
 /** F2L or OLL: its time, its moves and its parts. */
-export function stageStep(
-  solve: SavedSolve,
-  stage: 'f2l' | 'oll',
-  parts: ReviewStep[],
-): ReviewStep {
-  const step = mainStep(solve, stage);
-  const split = solve.splits![stage];
-  if (split === null) {
+export function stageStep(solve: SavedSolve, t: StepTry, parts: ReviewStep[]): ReviewStep {
+  const step = mainStep(solve, t);
+  if (t.split === null) {
     // An OLL step that wasn't finished has its own mark.
     const marked = parts.some((part) => part.marks.includes(NOT_FINISHED));
     return marked ? { ...step, marks: [] } : step;
   }
-  if (isSkip(stage, stageTime(solve.splits!, stage), split, solve.resynced)) {
-    return { ...step, verdict: 'Skipped' };
-  }
-  const sub = subSplitsOf(solve); // none after a resync
+  if (t.time === 'skip') return { ...step, verdict: 'Skipped' };
   return {
     ...step,
-    about: `${step.time}, ${turnsText(split.moves)}`,
-    parts: SUB_STAGES_OF[stage].flatMap((part) => {
-      const partSplit = sub?.[part];
-      if (!partSplit) return [];
-      const name = PART_NAMES[part];
-      const time = ownTimeText(part, subStageTime(solve.splits!, sub, part), partSplit, false);
-      return [{ name, time, moves: turnsText(partSplit.moves) }];
-    }),
+    about: `${step.time}, ${turnsText(t.split.moves)}`,
+    parts: t.parts
+      .filter((part) => part.end !== null)
+      .map((part) => ({
+        name: PART_NAMES[part.part] + (part.failed ? ', mistake' : ''),
+        time: partTimeText(part),
+        moves: turnsText(part.moves),
+      })),
   };
 }
 
@@ -124,26 +114,21 @@ export const PART_NAMES: Record<SubStage, string> = {
   ollCorners: 'Corners',
 };
 
-export function crossStep(solve: SavedSolve): ReviewStep {
-  const step = mainStep(solve, 'cross');
-  const review = crossReviewOf(solve);
-  const saved = savedStartAndTurns(solve);
-  const split = solve.splits!.cross;
-  if (split && isSkip('cross', split.at, split, solve.resynced))
-    return { ...step, verdict: 'Skipped' };
-  if (!review || !saved) return step;
-  const yours = yourCrossMoves(solve);
-  const extra = yours.length - review.shortest.length;
+export function crossStep(solve: SavedSolve, t: StepTry): ReviewStep {
+  const step = mainStep(solve, t);
+  if (t.time === 'skip') return { ...step, verdict: 'Skipped' };
+  const cross = crossOf(solve, t);
+  if (!cross) return step;
+  const { shortest, state, from, to } = cross;
+  const yours = yourMoves(solve, from, to, CROSS_HOLD);
+  const extra = yours.length - shortest.length;
   return {
     ...step,
     about: 'Shortest white cross',
     marks: extraMark(extra),
-    picture: { state: saved.start, frame: CROSS_HOLD },
+    picture: { state, frame: CROSS_HOLD },
     lines: [
-      {
-        label: `Shortest, ${turnsText(review.shortest.length)}`,
-        moves: crossText(review.shortest).split(' '),
-      },
+      { label: `Shortest, ${turnsText(shortest.length)}`, moves: crossText(shortest).split(' ') },
       { label: `Yours, ${turnsText(yours.length)}`, moves: yours },
     ],
     verdict: extra > 0 ? plural(extra, 'extra turn') : 'As short as possible',

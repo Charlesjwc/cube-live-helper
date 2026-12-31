@@ -517,7 +517,7 @@ describe('whole guided solves with undone turns', () => {
 describe('a try as text', () => {
   const pll: TimedTry = {
     ...{ stage: 'pll', mistake: false, again: false, parts: [], turnsKnown: true },
-    ...{ start: 1000, end: 2200, moves: 1, turns: [parseFaceTurn('D')!] },
+    ...{ start: 1000, end: 2200, moves: 1, from: 0, turns: [parseFaceTurn('D')!] },
   };
 
   it('is a skip for a PLL of one turn, but never for a mistake', () => {

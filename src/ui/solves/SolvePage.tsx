@@ -123,7 +123,7 @@ function ChosenStep({ step }: { step: ReviewStep }) {
         {about && <p className="review-about">{about}</p>}
       </div>
       <div className="review-body">
-        {picture && <StepPicture picture={picture} cross={title === 'Cross'} />}
+        {picture && <StepPicture picture={picture} cross={step.stage === 'cross'} />}
         <div className="review-lines">
           {lines.map((line) => (
             <Line key={line.label} line={line} />

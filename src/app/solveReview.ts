@@ -1,9 +1,9 @@
-import { STAGES } from '../core/stages';
 import type { SavedSolve } from '../data/solve';
 import { savedStartAndTurns } from './solveFacts';
+import { stepTries, type StepTry } from './solveTries';
 import { type ReviewStep, crossStep, stageStep } from './reviewMain';
 import { pairSteps } from './reviewPairs';
-import { ollSteps, pllSteps } from './reviewLastLayer';
+import { failedCase, ollSteps, pllSteps } from './reviewLastLayer';
 
 /**
  * What the solve page shows: the steps of a saved solve with their times and marks, and for each
@@ -23,15 +23,17 @@ export function missingText(solve: SavedSolve): string | null {
 }
 
 /** The steps of a solve, in order; none when it was timed without a cube. */
-export function reviewSteps(solve: SavedSolve): ReviewStep[] {
-  const { splits } = solve;
-  if (!splits) return [];
-  return STAGES.flatMap((stage) => {
-    const parts = stage === 'f2l' ? pairSteps(solve) : stage === 'oll' ? ollSteps(solve) : [];
-    if (stage === 'cross') return [crossStep(solve)];
-    if (stage === 'pll') return pllSteps(solve);
-    return [stageStep(solve, stage, parts), ...parts];
-  });
+export const reviewSteps = (solve: SavedSolve): ReviewStep[] =>
+  stepTries(solve).flatMap((t) => stepsOfTry(solve, t));
+
+/** The main step of a try, and its pairs or OLL steps. */
+export function stepsOfTry(solve: SavedSolve, t: StepTry): ReviewStep[] {
+  if (t.stage === 'cross') return [crossStep(solve, t)];
+  if (t.stage === 'pll') return pllSteps(solve, t);
+  const parts = t.stage === 'f2l' ? pairSteps(solve, t) : ollSteps(solve, t);
+  const step = stageStep(solve, t, parts);
+  // An OLL with a mistake shows the case that went wrong.
+  return [{ ...step, ...(t.stage === 'oll' ? failedCase(solve, t) : {}) }, ...parts];
 }
 
 /** The step that is open at first: the first one marked as wrong, otherwise the cross. */

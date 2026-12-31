@@ -464,7 +464,9 @@ describe('SolveRecorder', () => {
     it('a failure in following the last layer never stops the timing', () => {
       const { recorder } = play(CROSS);
       // A broken tracker value: trackTurn throws on it.
-      (recorder as unknown as { tracker: unknown }).tracker = { kind: 'following' };
+      (recorder as unknown as { looks: { tracker: unknown } }).looks.tracker = {
+        kind: 'following',
+      };
       const turn = parseFaceTurn('L')!;
       const s = applyTurn(applyAlg(scrambled, CROSS), turn);
       const errors: unknown[] = [];
@@ -527,9 +529,11 @@ describe('SolveRecorder', () => {
         recorder.turn({ turn, hostTime: at, cubeTime: null, state });
       });
       // The tracker and looks are private: read them for the test.
-      const inside = recorder as unknown as {
-        tracker: { kind: string };
-        looks: { name: string; endTurn: number | null; followed: boolean; wrongTurns: number }[];
+      const { looks: inside } = recorder as unknown as {
+        looks: {
+          tracker: { kind: string };
+          looks: { name: string; endTurn: number | null; followed: boolean; wrongTurns: number }[];
+        };
       };
       return { recorder, state, inside };
     }

@@ -1,7 +1,7 @@
 import type { TimedTry, TimedPart } from '../../core/timedTries';
 import type { SubStage } from '../../core/timing';
 import { formatTime } from '../../core/timer';
-import { ownTimeText } from '../../app/solveText';
+import { partTimeText } from '../../app/solveText';
 
 const NAMES: Record<SubStage, string> = {
   pair1: '1',
@@ -25,12 +25,11 @@ interface Props {
 export function SplitParts({ of, elapsed, hideTime = false }: Props) {
   // One or two pairs of an F2L done again: a number alone would say too little.
   const pairs = of.stage === 'f2l' && of.parts.length <= 2 ? 'Pair ' : '';
-  const time = ({ part, start, end, moves }: TimedPart) => {
-    if (start !== null && end !== null) {
-      const own = ownTimeText(part, end - start, { at: end, moves }, false);
-      return hideTime && own !== 'skip' ? '' : own;
-    }
-    if (elapsed === undefined) return '—';
+  const time = (part: TimedPart) => {
+    const { start, end } = part;
+    const own = partTimeText(part);
+    if (end !== null) return hideTime && own !== 'skip' ? '' : own;
+    if (elapsed === undefined) return own;
     return start === null || hideTime ? '' : formatTime(elapsed - start);
   };
   return (

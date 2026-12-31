@@ -17,6 +17,7 @@ import type { SavedSolve } from '../../data/solve';
 import { meanDetails, solveDetails, type DetailBlock } from '../../app/historyDetails';
 import { STAGE_NAMES, ownTimeText, rowDate } from '../../app/solveText';
 import { goToSolve, solveLink } from '../../app/page';
+import { splitHasMistake } from '../../app/solveFacts';
 import { missingText } from '../../app/solveReview';
 import { setOpenRow } from '../../app/savedSolves';
 import { useTimer, type OpenRow } from '../../app/timerStore';
@@ -213,10 +214,10 @@ function DetailsRow({ blocks, children }: { blocks: DetailBlock[]; children?: Re
     <tr className="details-row">
       <td colSpan={COLUMNS}>
         <div className="details">
-          {blocks.map(({ name, turns, rows }) => (
-            <div key={name} className="details-block">
+          {blocks.map(({ name, wrong, turns, rows }, i) => (
+            <div key={i} className="details-block">
               <p className="details-head">
-                <strong>{name}</strong>
+                <strong className={wrong ? 'mistake-text' : undefined}>{name}</strong>
                 <span className="details-name">{turns}</span>
               </p>
               {rows.map((row) => (
@@ -283,12 +284,17 @@ function useRowsAsYouScroll(count: number) {
   return { rows, addRows, box };
 }
 
-/** A stage's own time; hovering shows the time so far. */
+/** A stage's own time; hovering shows the time so far. A split with a mistake in it is marked. */
 function StageCell({ solve, stage }: { solve: SavedSolve; stage: Stage }) {
   const { splits } = solve;
   const split = splits?.[stage] ?? null;
+  const mistake = useMemo(() => split && splitHasMistake(solve, stage), [solve, split, stage]);
+  const total = split ? `Total so far: ${formatTime(split.at)}` : undefined;
   return (
-    <td className="stage-cell" title={split ? `Total so far: ${formatTime(split.at)}` : undefined}>
+    <td
+      className={`stage-cell ${mistake ? 'mistake-text' : ''}`}
+      title={mistake ? `Includes a mistake. ${total}` : total}
+    >
       {ownTimeText(stage, splits && stageTime(splits, stage), split, solve.resynced)}
     </td>
   );

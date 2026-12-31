@@ -253,16 +253,22 @@ with the one counting rule (section 7).
 PLL looks are still shown, and can be marked. A step whose end the app missed says "Not known, a turn
 was missed", and is not marked.
 
-**Marked as wrong:** a cross or pair with one or more extra moves, an OLL step or PLL with a wrong
-turn, and a step that was not finished. Not marked: your own way, a pair that was stuck, and a
+**After a mistake** every try (section 3) is reviewed on its own. The looks are then not the saved ones,
+because a saved look can go on into the step you redo: they are followed again from the start of each
+try. A cross done again is compared with the shortest one from right after the turn that broke it. A
+pair is compared from where the cross was whole again, or from the end of the pair before it. The last
+right turn is the one before the turn where the try ended. In History a mistake marks the split its
+time is in: that of the first stage that wasn't done yet.
+
+**Marked as wrong:** a mistake, a cross or pair with one or more extra moves, an OLL step or PLL with a
+wrong turn, and a step that was not finished. Not marked: your own way, a pair that was stuck, and a
 shorter pair you could have inserted.
 
 **Cross.** The shortest cross from the solve's start, next to the user's own moves.
 
-**F2L pairs.** Entry *n* belongs to the "Pair *n*" split, so there are at most four and nothing after
-F2L is first done. Its **starting point** is the end of the split before; its case is the pair's
-case there. If another pair had a shorter standard algorithm at the starting point, that is shown
-as the shorter choice.
+**F2L pairs.** Entry *n* belongs to the "Pair *n*" split, so there are at most four in a try.
+Its **starting point** is the end of the split before; its case is the pair's case there. If another
+pair had a shorter standard algorithm at the starting point, that is shown as the shorter choice.
 
 For a pair that was stuck, the standard is the way to take it out and then its case. This is the
 same search as in section 8, but for that pair, also when another pair could be inserted: the

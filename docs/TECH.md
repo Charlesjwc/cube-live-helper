@@ -58,9 +58,10 @@ src/
     scrambleFollower.ts   Follows the cube while you scramble. Writes timerStore.ts
     beep.ts               The beeps during inspection, made with the browser's Web Audio API
     savedSolves.ts        Changing, deleting, exporting and importing solves; the timer page's settings
-    solveRecorder.ts      Records a solve's turns, splits and last-layer cases
+    solveRecorder.ts      Records a solve's turns and splits, and with lookRecorder.ts its last-layer cases
     helperController.ts   Runs the cross, F2L and last-layer trackers. Writes helperStore.ts
     solveFacts.ts         Worked out from a saved solve: every try, reviews, small splits, your moves
+    solveTries.ts         Every try of a saved solve for the review: its cross, pairs and last-layer cases
     solveText.ts          The words for a saved solve, and the text to copy
     solveReview.ts        The steps the solve page shows. Made in reviewMain.ts (the main steps),
                           reviewPairs.ts and reviewLastLayer.ts

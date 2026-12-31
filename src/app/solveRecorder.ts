@@ -3,16 +3,8 @@ import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
 import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
 import { splitsAsTries, timedTries, type TimedTry } from '../core/timedTries';
-import { COLOR_NAMES } from '../core/moves';
-import { PAUSE_RESTART_MS } from '../core/follow';
-import {
-  pauseTracker,
-  startTracker,
-  trackTurn,
-  type LookEvent,
-  type Tracker,
-} from '../core/tracker';
-import type { SavedLook, SavedSolve } from '../data/solve';
+import type { SavedSolve } from '../data/solve';
+import { LookRecorder } from './lookRecorder';
 import type { TurnEvent } from './session';
 
 /** What the recorder adds to a saved solve when the cube was followed. */
@@ -46,16 +38,7 @@ export class SolveRecorder {
    * recorded. Null when that didn't happen.
    */
   private solvedByResync: number | null = null;
-  /**
-   * Our own last-layer tracker (core/tracker.ts), so the looks line up exactly with the turns
-   * recorded here. It is pure, so it gives the same answers as the helper's.
-   */
-  private tracker: Tracker = startTracker(null);
-  /** Finished looks, and the one still open. */
-  private looks: SavedLook[] = [];
-  private openLook: SavedLook | null = null;
-  /** The previous turn's time and state, for the pause that starts an off look over. */
-  private previous: { hostTime: number | null; state: CubeState } | null = null;
+  private looks = new LookRecorder();
 
   /** True between a start with the cube and the end of that solve. */
   get recording(): boolean {
@@ -80,7 +63,7 @@ export class SolveRecorder {
     this.startedByTurn = startedByTurn;
     this.startState = state;
     this.startDone = stagesDone(state);
-    this.restartTracker(state, -1);
+    this.looks.startFrom(state, -1);
     return this.live();
   }
 
@@ -90,10 +73,7 @@ export class SolveRecorder {
     this.turns = [];
     this.resynced = false;
     this.solvedByResync = null;
-    this.tracker = startTracker(null);
-    this.looks = [];
-    this.openLook = null;
-    this.previous = null;
+    this.looks = new LookRecorder();
   }
 
   /**
@@ -104,24 +84,10 @@ export class SolveRecorder {
     if (!this.recording || info.state === null) return null;
     // Turns after the cube was solved, before you press space, are no part of the last layer.
     const wasSolved = this.solvedByResync !== null || this.turns.some((t) => t.done === 4);
-    if (!wasSolved) this.pauseBefore(info);
-    this.previous = { hostTime: info.hostTime, state: info.state };
     const done = stagesDone(info.state);
     const { turn, hostTime, cubeTime, state } = info;
     this.turns.push({ turn, hostTime, cubeTime, state, done });
-    try {
-      if (!wasSolved) {
-        const tracked = trackTurn(this.tracker, info.turn, info.state);
-        this.tracker = tracked.tracker;
-        this.addLookEvents(tracked.events, this.turns.length - 1);
-      }
-    } catch (err) {
-      // The looks are extra: never let them stop the timing. Stop following the last layer
-      // for the rest of this solve.
-      console.error('Following the last layer failed', err);
-      this.closeOpenLook();
-      this.tracker = startTracker(null);
-    }
+    if (!wasSolved) this.looks.turn(turn, state, hostTime, this.turns.length - 1);
     const solvedAt = done === 4 ? (info.hostTime ?? performance.now()) : null;
     return { tries: this.live(), solvedAt };
   }
@@ -147,11 +113,7 @@ export class SolveRecorder {
   resync(state: CubeState | null, stopIfSolved = true): number | null {
     if (!this.recording) return null;
     this.resynced = true;
-    // A fresh tracker is never off, so a pause just after a resync has nothing to start over.
-    this.previous = null;
-    // The looks restart from the cube's state: the open one is kept as never reached.
-    this.closeOpenLook();
-    this.restartTracker(state, this.turns.length - 1);
+    this.looks.startFrom(state, this.turns.length - 1);
     if (!stopIfSolved || state === null || !isSolved(state)) return null;
     this.solvedByResync = this.turns.length;
     return this.lastTurnAt() ?? this.startedAt;
@@ -204,85 +166,10 @@ export class SolveRecorder {
       splits,
       timeMs,
       penalty,
-      lastLayer: this.finishLooks(),
+      lastLayer: this.looks.finish(),
     };
     this.stop();
     return fields;
-  }
-
-  /**
-   * As on the screen: when this turn came PAUSE_RESTART_MS or more after the previous one, an
-   * off look ends and the tracker starts over from the previous turn's state, its events at the
-   * previous turn's index.
-   */
-  private pauseBefore(info: TurnEvent): void {
-    const prev = this.previous;
-    if (prev === null || prev.hostTime === null || info.hostTime === null) return;
-    if (info.hostTime - prev.hostTime < PAUSE_RESTART_MS) return;
-    try {
-      const paused = pauseTracker(this.tracker, prev.state);
-      this.tracker = paused.tracker;
-      this.addLookEvents(paused.events, this.turns.length - 1);
-    } catch (err) {
-      console.error('Starting the last layer over after a pause failed', err);
-      this.closeOpenLook();
-      this.tracker = startTracker(null);
-    }
-  }
-
-  /**
-   * Start the tracker from a state (timer start or resync). If that state is already a
-   * last-layer case, its look opens here, at `index` (-1 = at the start).
-   */
-  private restartTracker(state: CubeState | null, index: number): void {
-    this.tracker = startTracker(state);
-    if (this.tracker.kind === 'ready' && 'name' in this.tracker.rec) {
-      const { step, name } = this.tracker.rec;
-      this.addLookEvents([{ type: 'look-start', step, name }], index);
-    }
-  }
-
-  /** Turn the tracker's look events after turn `index` into saved looks. */
-  private addLookEvents(events: LookEvent[], index: number): void {
-    for (const e of events) {
-      if (e.type === 'look-start') {
-        this.closeOpenLook();
-        this.openLook = {
-          step: e.step,
-          name: e.name,
-          front: null,
-          startTurn: index,
-          endTurn: null,
-          wrongTurns: 0,
-          followed: false,
-        };
-      } else if (this.openLook && e.type === 'look-frame') {
-        this.openLook.front = COLOR_NAMES[e.front];
-      } else if (this.openLook && e.type === 'look-end') {
-        this.openLook.endTurn = e.reached ? index : null;
-        this.openLook.wrongTurns = e.wrongTurns;
-        this.openLook.followed = e.followed;
-        this.looks.push(this.openLook);
-        this.openLook = null;
-      }
-    }
-  }
-
-  /** Save the open look as never reached, with its wrong turns so far. */
-  private closeOpenLook(): void {
-    if (!this.openLook) return;
-    const t = this.tracker;
-    const wrongTurns =
-      t.kind === 'ready' || t.kind === 'following' || t.kind === 'off'
-        ? t.look.wrongTurns
-        : this.openLook.wrongTurns;
-    this.looks.push({ ...this.openLook, endTurn: null, wrongTurns });
-    this.openLook = null;
-  }
-
-  private finishLooks(): SavedLook[] {
-    this.closeOpenLook();
-    return this.looks;
   }
 
   /** ms since the start for each turn, on the computer clock corrected with the cube clock. */

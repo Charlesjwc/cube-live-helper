@@ -78,3 +78,90 @@ for (const mistakes of [1, 4]) {
     }
   });
 }
+
+test('a solve with a mistake on its page, in Extra info and in History', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 755 });
+  await openWithCube(page, undo([CROSS, F2L, SLIP, OLL, PLL].join(' ')));
+  await startSolve(page);
+  await play(page, [CROSS, F2L, SLIP, OLL, PLL].join(' '), 30);
+  await expectSolves(page, 1);
+  await page.getByRole('button', { name: 'Review' }).click();
+
+  // It opens on the mistake: how far you got, and what you had to do again.
+  const step = page.locator('.review-step');
+  const chosen = page.locator('.review-row[aria-current=step]');
+  await expect(chosen).toContainText('OLLMistake');
+  await expect(step.getByRole('heading')).toHaveText('OLL, mistake');
+  await expect(step.locator('.review-line > p:first-child')).toHaveText([
+    'Standard, 8 turns',
+    'Yours, stopped after 2 turns',
+  ]);
+  await expect(step.locator('.review-verdict')).toHaveText(
+    'Wrong turn after L. F2L broke and had to be redone',
+  );
+  const main = page.locator('.review-main');
+  await expect(main.locator('> span:first-child')).toHaveText([
+    'Cross',
+    'F2L',
+    'OLL',
+    'F2L',
+    'OLL',
+    'PLL',
+  ]);
+  await main.nth(3).click();
+  await expect(step.getByRole('heading')).toHaveText('F2L, second time');
+  await main.nth(2).click();
+
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await page.getByRole('button', { name: 'Extra info' }).click();
+  await expect(page.locator('.extra-line > :first-child')).toHaveText([
+    'Cross',
+    'Pair 4, green-orange',
+    'OLL corners, mistake',
+    'F2L',
+    'Pair 4, green-orange',
+    'OLL corners',
+    'PLL',
+  ]);
+  for (const width of [1440, 1024, 760]) {
+    await page.setViewportSize({ width, height: 755 });
+    await expect.poll(sideways, `${width}`).toBe(0);
+  }
+
+  // In History, also among thousands of solves: only the rows on the screen are worked out.
+  await page.evaluate(async () => {
+    const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+    const file = loaded.find((url) => url.includes('/src/app/timerStore.ts'))!;
+    const { useTimer } = await import(/* @vite-ignore */ file);
+    const [solve] = useTimer.getState().solves;
+    const solves = Array.from({ length: 5000 }, (_, i) => ({ ...solve, id: 5000 - i }));
+    useTimer.setState({ solves });
+  });
+  await page.getByRole('link', { name: 'History' }).click();
+  const cells = page.locator('.solve-tr').first().locator('.stage-cell');
+  await expect(page.locator('.solve-tr')).toHaveCount(100);
+  await expect(cells.nth(2)).toHaveClass(/mistake-text/);
+  await expect(cells.nth(2)).toHaveAttribute('title', /^Includes a mistake\. Total so far: /);
+  await expect(page.locator('.solve-tr').first().locator('.mistake-text')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Details of solve 5000' }).click();
+  const blocks = page.locator('.details-block');
+  await expect(blocks.locator('.details-head > strong')).toHaveText([
+    'Cross',
+    'F2L',
+    'OLL, mistake',
+    'F2L',
+    'OLL',
+    'PLL',
+  ]);
+  await expect(blocks.locator('.details-head > .mistake-text')).toHaveText('OLL, mistake');
+  for (const width of [1440, 1024, 760]) {
+    await page.setViewportSize({ width, height: 755 });
+    const wide = () =>
+      page.locator('.history-table-scroll').evaluate((box) => box.scrollWidth - box.clientWidth);
+    await expect.poll(wide, `${width}`).toBe(0);
+    const tops = await blocks.evaluateAll((all) => all.map((b) => b.getBoundingClientRect().top));
+    expect(new Set(tops).size, `${width}`).toBe(width > 1100 ? 2 : 3);
+  }
+  await page.locator('.history-table-scroll').evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(page.locator('.solve-tr')).toHaveCount(200);
+});

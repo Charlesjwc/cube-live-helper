@@ -18,6 +18,7 @@ import type { SavedSolve } from '../data/solve';
 import { firstOpen, missingText, reviewSteps } from './solveReview';
 import { yourLookMoves } from './reviewLastLayer';
 import type { ReviewStep } from './reviewMain';
+import { stepTries } from './solveTries';
 import { record } from './recordSolve.fixture';
 
 /** Green in front, yellow up. */
@@ -196,7 +197,8 @@ describe('a solve ended with "My cube is solved"', () => {
 });
 
 describe('the last layer', () => {
-  const look = (solve: SavedSolve, n = 0) => yourLookMoves(solve, solve.lastLayer![n]);
+  const look = (solve: SavedSolve, n = 0) =>
+    yourLookMoves(solve, stepTries(solve).flatMap((t) => t.looks)[n]);
 
   it('writes a followed look as the algorithm, after your own first U turn', () => {
     const solve = record([...D(3), ...lastLayer('pll', 'Ua')]);

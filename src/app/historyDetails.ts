@@ -1,18 +1,22 @@
 import { SUB_STAGES_OF } from '../core/timing';
 import { moveMeans, skipCounts, subSplitMeans } from '../core/stats';
-import { STAGES, type Stage } from '../core/stages';
+import { STAGES } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
-import { NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
-import { reviewSteps } from './solveReview';
+import { MISTAKE, NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
+import { stepsOfTry } from './solveReview';
 import { STAGE_NAMES } from './solveText';
-import { afterSkip, crossReviewOf, subSplitsOf } from './solveFacts';
+import { subSplitsOf } from './solveFacts';
+import { crossOf, stepTries, type StepTry } from './solveTries';
+import { afterSkip } from './reviewLastLayer';
 import { turnsText, uncapitalize } from './words';
 
-/** What a row of the History page shows when you open it: a block for each main step. */
+/** What a row of the History page shows when you open it: a block for each try at a main step. */
 
 export interface DetailBlock {
   name: string;
+  /** The try was a mistake. */
+  wrong: boolean;
   /** Its turns; a dash when it wasn't reached. */
   turns: string;
   rows: DetailRow[];
@@ -25,51 +29,50 @@ interface DetailRow {
   time: string;
 }
 
-/** The blocks of a solve; none when it was timed without a cube. */
+/** The blocks of a solve, one for each try; none when it was timed without a cube. */
 export function solveDetails(solve: SavedSolve): DetailBlock[] {
-  const { splits } = solve;
-  if (!splits) return [];
-  const steps = reviewSteps(solve);
-  return STAGES.map((stage) => {
-    const split = splits[stage];
-    return {
-      name: STAGE_NAMES[stage],
-      turns: split ? turnsText(split.moves) : '—',
-      rows:
-        stage === 'cross'
-          ? shortestRow(solve)
-          : [...stepRows(steps, stage), ...(stage === 'pll' ? thenRow(solve) : [])],
-    };
-  });
+  const tries = stepTries(solve);
+  // Without a mistake the times of the main steps are in the table already.
+  const withTimes = tries.some((t) => t.mistake);
+  return tries.map((t) => ({
+    name: STAGE_NAMES[t.stage] + (t.mistake ? ', mistake' : ''),
+    wrong: t.mistake,
+    turns: t.split ? turnsText(t.split.moves) : '—',
+    rows:
+      t.stage === 'cross'
+        ? crossRows(solve, t, withTimes)
+        : [...stepRows(stepsOfTry(solve, t), withTimes), ...thenRow(solve, t)],
+  }));
 }
 
-function shortestRow(solve: SavedSolve): DetailRow[] {
-  const review = crossReviewOf(solve);
-  if (!review) return [];
-  const words = [{ text: turnsText(review.shortest.length), wrong: false }];
-  return [{ name: 'Shortest', words, time: '' }];
+function crossRows(solve: SavedSolve, t: StepTry, withTime: boolean): DetailRow[] {
+  const cross = crossOf(solve, t);
+  if (!cross) return [];
+  const words = [{ text: turnsText(cross.shortest.length), wrong: false }];
+  const time = withTime ? [{ name: 'Time', words: [], time: t.time }] : [];
+  return [...time, { name: 'Shortest', words, time: '' }];
 }
 
 /** What came after a PLL skip: the last U turn and its time. */
-function thenRow(solve: SavedSolve): DetailRow[] {
-  const after = afterSkip(solve);
+function thenRow(solve: SavedSolve, t: StepTry): DetailRow[] {
+  const after = afterSkip(solve, t);
   if (!after) return [];
   const words = after.turn ? [{ text: after.turn, wrong: false }] : [];
   return [{ name: 'Then', words, time: after.time }];
 }
 
 /** A row for each pair, OLL step or the PLL: its last try, when it was done more than once. */
-function stepRows(steps: ReviewStep[], stage: Stage): DetailRow[] {
+function stepRows(steps: ReviewStep[], withTimes: boolean): DetailRow[] {
   const tries = new Map<string, ReviewStep[]>();
   for (const step of steps) {
-    if (step.stage !== stage || step.row === undefined) continue;
+    if (step.row === undefined) continue;
     tries.set(step.row, [...(tries.get(step.row) ?? []), step]);
   }
   return [...tries].map(([name, all]) => ({
     name,
     words: caseWords(all),
-    // The PLL's is in the table already. A try after the step was first done has none.
-    time: stage === 'pll' ? '' : ownTime(all.at(-1)!),
+    // A try after the step was first done has none.
+    time: all.at(-1)!.main && !withTimes ? '' : ownTime(all.at(-1)!),
   }));
 }
 
@@ -78,7 +81,8 @@ const ownTime = ({ time }: ReviewStep) => (time === 'skip' ? '' : time);
 
 function caseWords(tries: ReviewStep[]): DetailRow['words'] {
   const last = tries.at(-1)!;
-  const marks = [...last.marks];
+  // The block already says which step was the mistake.
+  const marks = last.marks.map((mark) => (mark === MISTAKE ? NOT_FINISHED : mark));
   const earlier = tries.slice(0, -1).flatMap((step) => step.marks);
   if (earlier.some((mark) => mark === NOT_FINISHED)) {
     marks.push({ text: 'mistake', wrong: true });
@@ -115,6 +119,7 @@ function workOutMeans(solves: readonly SavedSolve[]): DetailBlock[] {
   const times = subSplitMeans(withSub);
   return STAGES.map((stage) => ({
     name: STAGE_NAMES[stage],
+    wrong: false,
     turns: moves[stage] === null ? '—' : `${moves[stage].toFixed(1)} turns`,
     rows: [
       ...SUB_STAGES_OF[stage].map((part) => ({

@@ -1,15 +1,6 @@
-import type { Stage } from '../core/stages';
-import {
-  computeSubSplits,
-  groupMoves,
-  isSkip,
-  solveEnds,
-  stageTime,
-  statesAfter,
-  type SubSplits,
-} from '../core/timing';
+import { STAGES, type Stage } from '../core/stages';
+import { computeSubSplits, groupMoves, statesAfter, type SubSplits } from '../core/timing';
 import { splitsAsTries, timedTries, type TimedTry } from '../core/timedTries';
-import { formatTime } from '../core/timer';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
 import { pairFrame } from '../core/f2l';
@@ -82,11 +73,23 @@ export function subSplitsOf(solve: SavedSolve): SubSplits | null {
   return computeSubSplits({ ...saved, states, times: solve.turns.map((t) => t.at) });
 }
 
+/** The tries of the solves you looked at: working them out takes a moment, so it is done once. */
+const knownTries = new WeakMap<SavedSolve, TimedTry[] | null>();
+
 /**
  * Every try at every step, with its times; the four splits when the turns aren't all known. Null when
  * no cube was followed.
  */
 export function triesOf(solve: SavedSolve): TimedTry[] | null {
+  let tries = knownTries.get(solve);
+  if (tries === undefined) {
+    tries = workOutTries(solve);
+    knownTries.set(solve, tries);
+  }
+  return tries;
+}
+
+function workOutTries(solve: SavedSolve): TimedTry[] | null {
   if (!solve.splits) return null;
   const saved = savedStartAndTurns(solve);
   if (!saved) return splitsAsTries(solve.splits);
@@ -95,6 +98,18 @@ export function triesOf(solve: SavedSolve): TimedTry[] | null {
     states: statesAfter(saved.start, saved.turns),
     times: solve.turns.map((t) => t.at),
     solvedAt: solve.splits.pll?.at,
+  });
+}
+
+/**
+ * Whether the split of a stage has the time of a mistake in it. A split ends the first time its stage
+ * is done, so a mistake is in that of the first stage that wasn't done yet.
+ */
+export function splitHasMistake(solve: SavedSolve, stage: Stage): boolean {
+  const tries = triesOf(solve) ?? [];
+  return tries.some((mistake, i) => {
+    const done = tries.slice(0, i).filter((t) => !t.mistake);
+    return mistake.mistake && stage === STAGES.find((s) => !done.some((t) => t.stage === s));
   });
 }
 
@@ -122,27 +137,6 @@ export function moveText(move: FaceTurn[], frame: Frame): string {
   const amount = move.reduce((sum, turn) => sum + turn.amount, 0) % 4;
   if (amount === 0) return `(${move.map((turn) => userTurnText(turn, frame)).join(' ')})`;
   return userTurnText({ face: move[0].face, amount: amount as 1 | 2 | 3 }, frame);
-}
-
-/**
- * What came after a PLL skip: the last U turn (empty when there was none) and the time. Null when
- * the PLL wasn't skipped, or nothing came after it.
- */
-export function afterSkip(solve: SavedSolve): { turn: string; time: string } | null {
-  const { splits, resynced } = solve;
-  const pll = splits?.pll;
-  if (!splits || !pll) return null;
-  const own = stageTime(splits, 'pll');
-  if (!isSkip('pll', own, pll, resynced) || (own === 0 && pll.moves === 0)) return null;
-  const saved = pll.moves > 0 ? savedStartAndTurns(solve) : null;
-  return { turn: saved ? pllTurns(saved.start, saved.turns) : '', time: formatTime(own!) };
-}
-
-/** Your moves of the PLL; empty when it had none, or wasn't done. Only the U turns of a skip read right. */
-function pllTurns(start: CubeState, turns: FaceTurn[]): string {
-  const [, , oll, pll] = solveEnds(start, turns, statesAfter(start, turns)).stages;
-  if (oll === null || pll === null) return '';
-  return uTurnsText(turns.slice(oll + 1, pll + 1));
 }
 
 /** U turns as text: U is the same turn in every last-layer hold. */

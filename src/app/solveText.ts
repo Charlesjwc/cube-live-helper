@@ -1,7 +1,7 @@
 import { formatResult, formatTime } from '../core/timer';
 import { STAGES, type Stage } from '../core/stages';
 import { isSkip, stageTime, type StageSplit, type SubStage } from '../core/timing';
-import type { TimedTry } from '../core/timedTries';
+import type { TimedPart, TimedTry } from '../core/timedTries';
 import { findAlgorithm } from '../core/algorithms';
 import { PAIR_NAMES, type CaseStatus } from '../core/f2l';
 import { withUFirst } from '../core/moves';
@@ -9,12 +9,12 @@ import type { PairReview } from '../core/f2lReview';
 import type { SavedLook, SavedSolve } from '../data/solve';
 import { turnsText, uncapitalize } from './words';
 import {
-  afterSkip,
   crossReviewOf,
   f2lReviews,
   inWithCross,
   lookResult,
   tookNoTurns,
+  triesOf,
   uTurnsText,
   yourCrossMoves,
   yourPairMoves,
@@ -47,6 +47,14 @@ export function tryTimeText(t: TimedTry, end = t.end): string {
   return ownTimeText(t.stage, end - t.start, { at: end, moves: t.moves }, !t.turnsKnown);
 }
 
+/** A pair's or OLL step's own time as text; a dash when it isn't finished. */
+export function partTimeText({ part, start, end, moves, failed }: TimedPart): string {
+  if (start === null || end === null) return '—';
+  return failed
+    ? formatTime(end - start)
+    : ownTimeText(part, end - start, { at: end, moves }, false);
+}
+
 /** "15 turns" for a try; for a PLL skip its last U turn and time instead, "U 0.45". */
 export function tryTurnsText(t: TimedTry): string {
   if (t.end === null) return '';
@@ -59,8 +67,10 @@ export function tryTurnsText(t: TimedTry): string {
 export function stageTurnsText(solve: SavedSolve, stage: Stage): string {
   const split = solve.splits?.[stage];
   if (!split) return '';
-  const after = stage === 'pll' ? afterSkip(solve) : null;
-  return after ? `${after.turn} ${after.time}`.trim() : turnsText(split.moves);
+  const last = triesOf(solve)!.at(-1)!;
+  // With a mistake in it, the split is more than the last try.
+  const skipped = stage === 'pll' && last.stage === 'pll' && last.moves === split.moves;
+  return skipped ? tryTurnsText(last) : turnsText(split.moves);
 }
 
 /** "Dec 17, 5:37 PM" */
@@ -95,6 +105,7 @@ export function solveText(solve: SavedSolve, number: number): string {
       const moves = stageTurnsText(solve, stage);
       lines.push(`${name}${ownText.padEnd(7)}${`(${formatTime(split.at)})`.padEnd(9)}${moves}`);
     }
+    lines.push(...stepsLine(solve));
     const cross = crossReviewOf(solve);
     if (cross) lines.push(crossLine(yourCrossMoves(solve).length, cross.shortest.length));
     const f2l = f2lReviews(solve);
@@ -104,6 +115,16 @@ export function solveText(solve: SavedSolve, number: number): string {
   }
   if (solve.resynced) lines.push('Notes: resynced');
   return lines.join('\n');
+}
+
+/** "Steps: Cross 4.10, F2L 19.80, OLL (mistake) 5.20, F2L 8.40, ..."; none without a mistake. */
+function stepsLine(solve: SavedSolve): string[] {
+  const tries = triesOf(solve)!;
+  if (!tries.some((t) => t.mistake)) return [];
+  const texts = tries.map(
+    (t) => `${STAGE_NAMES[t.stage]}${t.mistake ? ' (mistake)' : ''} ${tryTimeText(t)}`,
+  );
+  return [`Steps: ${texts.join(', ')}`];
 }
 
 /** "9.21 s", "on" when the time isn't known, or "off". */
