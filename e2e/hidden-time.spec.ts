@@ -45,11 +45,13 @@ test('no time shows until the solve is finished', async ({ page }) => {
 });
 
 test('a hidden PLL skip shows its turn but no time', async ({ page }) => {
-  await openWithCube(page, "U'");
+  await openWithCube(page, 'D R');
   await setStore(page, '/src/app/timerStore.ts', 'useTimer', { hideTime: true, stopWay: 'space' });
   await startSolve(page);
-  await play(page, 'U');
-  await expect(page.locator('.stage').last().locator('.stage-time')).toHaveText('skip');
+  await play(page, "R' D'");
+  const pll = page.locator('.stage').last();
+  await expect(pll.locator('.stage-time')).toHaveText('skip');
+  await expect(pll.locator('.split-part')).toHaveText("U'");
   await expect(solving(page)).not.toHaveText(/\d\.\d/);
 });
 

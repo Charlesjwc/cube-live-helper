@@ -80,16 +80,13 @@ this also stops the timer, and the solve is marked "Resynced".
    **Dark** switches the colors. **Settings** has every setting in one place. Before you connect a
    cube, the middle of the page shows how to do it.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
-   the timer. Press space to stop it. Esc cancels a solve (nothing is saved). With a cube connected
+   the timer. Press space to stop it. Esc cancels a solve (nothing is saved).
+   **Hide the running time** in the settings shows no times until you finish. With a cube connected
    you can change this in the settings:
    - **Start: Tap space.** Tap space once, and your next turn starts the timer. With inspection, the
      first tap starts the inspection and the second one gets the timer ready.
    - **Stop: Press space.** Solving the cube doesn't stop the timer, only space does. The time until you
      press counts for the last step.
-
-   **Hide the running time** in the settings shows only the stages until you finish, so you don't
-   watch the clock.
-
 3. Press **Inspection off** under the time to turn on WCA-style inspection (before you connect a cube,
    it is in the settings): tap space to start it, then hold and let go to start the solve. A band
    across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
