@@ -192,4 +192,16 @@ describe('the timer with a cube', () => {
     turn('F', 300);
     expect(useTimer.getState().timer).toMatchObject({ type: 'running', startedAt: 300 });
   });
+
+  it('counts a turn during inspection on every page', async () => {
+    const { useTimer, connect, turn } = await setUp();
+    const { send } = await import('./timerController');
+    useTimer.setState({ inspection: true });
+    await connect();
+    send({ type: 'spaceDown', now: 100 });
+    send({ type: 'spaceUp', now: 200 });
+    location.hash = '#history';
+    turn('U', 300);
+    expect(useTimer.getState().timer).toMatchObject({ type: 'inspecting', turned: true });
+  });
 });
