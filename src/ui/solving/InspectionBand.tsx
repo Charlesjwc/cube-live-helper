@@ -21,7 +21,7 @@ interface Words {
 /** The call in each phase, and the smaller line under it. 17 seconds in there is nothing. */
 const WORDS: Record<InspectionPhase, (left: number, tap: boolean) => Words> = {
   armed: () => ({ line: 'Let go to start inspection' }),
-  look: (_, tap) => ({ line: tap ? 'Look for the cross, then tap space' : 'Look for the cross' }),
+  look: (_, tap) => ({ line: tap ? 'Tap space when you are ready' : undefined }),
   eight: (left) => ({ call: '8 seconds', line: `${left} left` }),
   twelve: (left) => ({ call: '12 seconds', line: `${left} left` }),
   plus2: () => ({ call: '+2', line: 'DNF after 17' }),
