@@ -1,8 +1,14 @@
-import type { Penalty } from '../core/timer';
+import type { Penalty, StartWay, StopWay } from '../core/timer';
 import { deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
-import { colorScrambleSetting, inspectionSetting, scramblePictureSetting } from '../data/settings';
+import {
+  colorScrambleSetting,
+  inspectionSetting,
+  scramblePictureSetting,
+  startSetting,
+  stopSetting,
+} from '../data/settings';
 import { goToPage } from './page';
 import { importText } from './solveText';
 import { useTimer, type OpenRow } from './timerStore';
@@ -89,6 +95,16 @@ export async function importFile(file: File): Promise<void> {
 export function setInspection(on: boolean): void {
   inspectionSetting.save(on);
   useTimer.setState({ inspection: on });
+}
+
+export function setStartWay(startWay: StartWay): void {
+  startSetting.save(startWay);
+  useTimer.setState({ startWay });
+}
+
+export function setStopWay(stopWay: StopWay): void {
+  stopSetting.save(stopWay);
+  useTimer.setState({ stopWay });
 }
 
 /** Color the scramble as you go, and remember the choice. */

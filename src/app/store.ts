@@ -69,6 +69,10 @@ export interface AppState {
   log: { at: number; text: string }[];
 }
 
+/** Whether the app sees every turn: the cube is connected and has reported its stickers. */
+export const cubeKnown = (s: AppState): boolean =>
+  s.status === 'connected' && s.cubeRead && s.cube !== null;
+
 export const useApp = create<AppState>(() => ({
   library: 'smartcube',
   status: 'idle',

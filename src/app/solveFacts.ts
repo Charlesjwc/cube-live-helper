@@ -118,14 +118,16 @@ export function afterSkip(solve: SavedSolve): { turn: string; time: string } | n
   const own = stageTime(splits, 'pll');
   if (!isSkip('pll', own, pll, resynced) || (own === 0 && pll.moves === 0)) return null;
   const saved = pll.moves > 0 ? savedStartAndTurns(solve) : null;
-  let turn = '';
-  if (saved) {
-    const { stages } = solveEnds(saved.start, saved.turns, statesAfter(saved.start, saved.turns));
-    const [, , oll, end] = stages;
-    // U is the same turn in every last-layer hold.
-    if (oll !== null && end !== null) turn = yourMoves(solve, oll + 1, end, LL_FRAMES[0]).join(' ');
-  }
-  return { turn, time: formatTime(own!) };
+  return { turn: saved ? pllTurns(saved.start, saved.turns) : '', time: formatTime(own!) };
+}
+
+/** Your moves of the PLL; empty when it had none, or wasn't done. Only the U turns of a skip read right. */
+export function pllTurns(start: CubeState, turns: FaceTurn[]): string {
+  const [, , oll, pll] = solveEnds(start, turns, statesAfter(start, turns)).stages;
+  if (oll === null || pll === null) return '';
+  // U is the same turn in every last-layer hold.
+  const moves = groupMoves(turns.slice(oll + 1, pll + 1));
+  return moves.map((move) => moveText(move, LL_FRAMES[0])).join(' ');
 }
 
 /** Your moves in turns `from` to `to`, one text per move. */

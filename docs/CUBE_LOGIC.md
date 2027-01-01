@@ -46,7 +46,8 @@ limit per attempt, give up after 10 minutes. The remembered device is reused, so
 If the state differs after any reconnect during a solve (automatic or by hand), the solve is
 marked "Resynced" and **the timer keeps running** even when the cube turns out solved, because the
 missed turns have no times. A failed sticker check while connected does stop the timer if the
-cube is solved, at the time of the last recorded turn.
+cube is solved, at the time of the last recorded turn. With Stop on Press space it only fills in the
+stages that are missing.
 
 **"My cube is solved"** (in the cube menu) sets our state and the cube's to solved. The app had lost
 track, so during a solve it also always stops the timer, with no penalty for stopping early:
@@ -134,13 +135,19 @@ exactly with the saved turns.
 
 ## 7. Timer, times and splits
 
-**Timer.** csTimer style: hold space (300 ms), release to start. It stops on the turn that solves
-the cube, or on space. `timer.ts` is a state machine: each event moves it from one state to the
-next by a fixed rule.
+**Timer.** `timer.ts` is a state machine: each event moves it from one state to the next by a fixed
+rule. Two settings, and without a connected cube always the first way to start:
+
+- **Start.** Hold space (300 ms) and release, as in csTimer. Or tap space: the next turn starts the
+  timer, and is the first turn of the solve at 0.00.
+- **Stop.** On the turn that solves the cube, or on space. Or only on space: the last step then ends
+  at the press, as the total does, and the other splits don't change.
 
 **Penalties** follow WCA rules and add up (+2 and +2 is +4; DNF beats all):
 
 - Inspection over 15 s is +2, over 17 s DNF.
+- Turning the cube after inspection starts and before the timer is ready for a tap start is a DNF
+  (A3c1). A resync is not a turn.
 - Stopping with space one face turn from solved is +2, further is DNF. A half turn is one turn.
 
 **Turn times.** The cube's own clock is precise but drifts, and the computer's clock is delayed by

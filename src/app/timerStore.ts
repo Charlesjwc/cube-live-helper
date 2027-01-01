@@ -1,8 +1,14 @@
 import { create } from 'zustand';
-import { INITIAL_STATE, type TimerState } from '../core/timer';
+import { INITIAL_STATE, type StartWay, type StopWay, type TimerState } from '../core/timer';
 import type { ScrambleProgress } from '../core/scrambleProgress';
 import type { Splits, SubSplits } from '../core/timing';
-import { colorScrambleSetting, inspectionSetting, scramblePictureSetting } from '../data/settings';
+import {
+  colorScrambleSetting,
+  inspectionSetting,
+  scramblePictureSetting,
+  startSetting,
+  stopSetting,
+} from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
@@ -20,6 +26,8 @@ export interface TimerStore {
   /** performance.now() at the last event or animation frame, for drawing the digits. */
   now: number;
   inspection: boolean;
+  startWay: StartWay;
+  stopWay: StopWay;
   /** null while a scramble is being generated. */
   scramble: string | null;
   /** How far you are with it; null while the timer runs or the cube can't be followed. */
@@ -37,6 +45,8 @@ export interface TimerStore {
   practice: boolean;
   /** The splits of the solve being timed; null when the cube isn't followed. */
   liveSplits: Splits | null;
+  /** After a PLL that only needed a U turn, that turn, such as "U2"; otherwise empty. */
+  livePllTurn: string;
   /** The pairs and OLL steps of the solve being timed; null after a resync. */
   liveSubSplits: SubSplits | null;
   /** The cube button's menu in the top bar is open. */
@@ -57,6 +67,8 @@ export const useTimer = create<TimerStore>(() => ({
   timer: INITIAL_STATE,
   now: 0,
   inspection: inspectionSetting.load(),
+  startWay: startSetting.load(),
+  stopWay: stopSetting.load(),
   scramble: null,
   scrambleProgress: null,
   solves: [],
@@ -66,6 +78,7 @@ export const useTimer = create<TimerStore>(() => ({
   openRow: null,
   practice: false,
   liveSplits: null,
+  livePllTurn: '',
   liveSubSplits: null,
   cubeMenu: false,
   colorScramble: colorScrambleSetting.load(),

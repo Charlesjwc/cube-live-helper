@@ -5,7 +5,7 @@ import {
   type ScrambleProgress,
 } from '../core/scrambleProgress';
 import { session } from './session';
-import { useApp } from './store';
+import { cubeKnown, useApp } from './store';
 import { useTimer } from './timerStore';
 
 /**
@@ -26,10 +26,9 @@ export function followScramble(): () => void {
   /** Starts, stops or starts over when the scramble, the timer or the connection changed. */
   const update = () => {
     const { scramble, timer } = useTimer.getState();
-    const { status, cubeRead, cube } = useApp.getState();
-    const can = timer.type === 'idle' && status === 'connected' && cubeRead;
+    const { cube } = useApp.getState();
     const was = following;
-    following = can && scramble !== null && cube !== null;
+    following = timer.type === 'idle' && scramble !== null && cubeKnown(useApp.getState());
     if (following && progress?.scramble !== scramble) progress = startScramble(scramble!, cube!);
     else if (following && !was) progress = scrambleSeen(progress!, cube!);
     show();
