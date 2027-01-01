@@ -78,6 +78,7 @@ Each one is designed in detail with Charles before it is coded.
   counts in the total. Solves saved before are shown this way too.
 - Skipped steps are left out of the split averages, so an average says how fast you do that step.
   The split averages may then not add up to the average time.
+- History shows which solves followed the given scramble and which didn't. Both count in the averages.
 
 **v1.3 Algorithms**
 
