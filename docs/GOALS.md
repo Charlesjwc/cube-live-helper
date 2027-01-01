@@ -3,4 +3,10 @@
 Only the tasks being worked on right now. Add a task from [PLAN.md](PLAN.md) when work on it
 starts, and remove it when it is finished.
 
-Nothing right now. Next is the [cleanup](../CLAUDE.md#regular-cleanup) after v1.2, and then v1.3.
+## v1.2 Timer and mistakes
+
+What it is: [PLAN.md](PLAN.md#v20-full-cfop-helper-with-a-nice-ui). Six pull requests, built in this
+order (the finished ones are removed from the list):
+
+
+*Done when:* Charles has done the Try it steps of all six on the cube.
