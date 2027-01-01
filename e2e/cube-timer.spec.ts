@@ -150,7 +150,7 @@ test('the pairs and OLL steps have splits, also in History', async ({ page }) =>
   await page.getByRole('link', { name: 'History' }).click();
   const table = page.locator('.history-table');
   await expect(table.locator('thead > tr:first-child > th')).toHaveText([
-    ...['Solve', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Date'],
+    ...['Solve', 'Time', 'Cross', 'F2L', 'OLL', 'PLL', 'Scramble ?', 'Date'],
   ]);
   const lines = table.locator('.details-line');
   await page.getByRole('button', { name: 'Details of solve 1' }).click();
