@@ -17,7 +17,7 @@ import type { SavedSolve } from '../../data/solve';
 import { meanDetails, solveDetails, type DetailBlock } from '../../app/historyDetails';
 import { STAGE_NAMES, ownTimeText, rowDate } from '../../app/solveText';
 import { goToSolve, solveLink } from '../../app/page';
-import { splitHasMistake } from '../../app/solveFacts';
+import { followedScramble, splitHasMistake } from '../../app/solveFacts';
 import { missingText } from '../../app/solveReview';
 import { setOpenRow } from '../../app/savedSolves';
 import { useTimer, type OpenRow } from '../../app/timerStore';
@@ -33,8 +33,12 @@ const HELP_LAST_12 =
   'Your newest 12 solves, minus any DNFs, averaged. It can use fewer than 12. ' + HELP_REST;
 const HELP_ALL = 'All your solves, minus any DNFs, averaged. ' + HELP_REST;
 
+const HELP_SCRAMBLE =
+  'A check means the solve started from the scramble the app gave. A cross means the cube started ' +
+  "differently. A dash means the app can't tell, for example because no cube was connected.";
+
 /** The columns of the table, for the details that go under a row. */
-const COLUMNS = 8;
+const COLUMNS = 9;
 
 /** Rows drawn at first, and added each time you scroll near the end: drawing thousands is slow. */
 const ROWS = 100;
@@ -73,6 +77,9 @@ export function HistoryPage() {
                     {STAGE_NAMES[stage]}
                   </th>
                 ))}
+                <th>
+                  Scramble <Help text={HELP_SCRAMBLE} />
+                </th>
                 <th>Date</th>
                 <td />
               </tr>
@@ -163,6 +170,7 @@ const SolveRow = memo(function SolveRow(props: {
         {STAGES.map((stage) => (
           <StageCell key={stage} solve={solve} stage={stage} />
         ))}
+        <ScrambleCell solve={solve} />
         <td>{rowDate(solve.date)}</td>
         <ArrowCell row={id} label={`solve ${number}`} open={open} toggle={toggle} />
       </tr>
@@ -200,7 +208,9 @@ function SolveDetails({ solve }: { solve: SavedSolve }) {
     <DetailsRow blocks={blocks}>
       {missing && <p className={solve.resynced ? 'details-end bad' : 'details-end'}>{missing}</p>}
       <div className="details-end">
-        <span className="details-name">Scramble</span>
+        <span className="details-name">
+          {followedScramble(solve) === 'other' ? 'Scramble, not followed' : 'Scramble'}
+        </span>
         <AlgLine className="details-scramble" moves={solve.scramble.split(' ')} size={20} />
         <button onClick={() => goToSolve(solve.id!)}>Review</button>
       </div>
@@ -300,6 +310,40 @@ function StageCell({ solve, stage }: { solve: SavedSolve; stage: Stage }) {
   );
 }
 
+const SCRAMBLE_MARKS = {
+  followed: { mark: '✓', text: 'Followed the given scramble', className: 'scramble-followed' },
+  other: { mark: '✕', text: "Didn't follow the given scramble", className: undefined },
+  unknown: {
+    mark: '—',
+    text: 'Not known if it followed the scramble',
+    className: 'scramble-unknown',
+  },
+};
+
+/** Whether the solve started from the scramble the app gave. */
+function ScrambleCell({ solve }: { solve: SavedSolve }) {
+  const { mark, text, className } = useMemo(
+    () => SCRAMBLE_MARKS[followedScramble(solve) ?? 'unknown'],
+    [solve],
+  );
+  return (
+    <td title={text}>
+      <span role="img" aria-label={text} className={className}>
+        {mark}
+      </span>
+    </td>
+  );
+}
+
+/** A "?" that explains what is next to it when you hover it. */
+function Help({ text }: { text: string }) {
+  return (
+    <span className="help" tabIndex={0} title={text} aria-label={text}>
+      ?
+    </span>
+  );
+}
+
 function MeanRow(props: {
   row: 'last12' | 'all';
   label: string;
@@ -317,10 +361,7 @@ function MeanRow(props: {
     <>
       <tr className="mean-row">
         <th>
-          {label}{' '}
-          <span className="help" tabIndex={0} title={help} aria-label={help}>
-            ?
-          </span>
+          {label} <Help text={help} />
         </th>
         <td>{time(means.time)}</td>
         {STAGES.map((stage) => (
@@ -328,6 +369,7 @@ function MeanRow(props: {
             {time(means[stage])}
           </td>
         ))}
+        <td />
         <td />
         <ArrowCell row={row} label={uncapitalize(label)} open={open} toggle={toggle} />
       </tr>

@@ -58,6 +58,12 @@
 .history-solves td:first-child {
   text-align: left;
 }
+@media (max-width: 900px) {
+  .history-solves th,
+  .history-solves td {
+    padding-inline: 5px;
+  }
+}
 .history-solves thead {
   position: sticky;
   top: 0;
@@ -191,6 +197,12 @@ thead .details {
   font-weight: 600;
 }
 
+.scramble-followed {
+  color: var(--g);
+}
+.scramble-unknown {
+  color: var(--muted);
+}
 .help {
   display: inline-flex;
   align-items: center;

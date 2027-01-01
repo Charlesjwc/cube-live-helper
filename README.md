@@ -101,9 +101,13 @@ this also stops the timer, and the solve is marked "Resynced".
    averages. Click a solve to open its page. The arrow at the end of a row opens more about that solve
    right under it: the turns of each step, the case and time of each F2L pair and OLL step, the PLL and
    the scramble. The arrow again, or Esc, closes it. After a [mistake](#look-back-at-a-solve) it shows every
-   step you did again, and in the table the time with the mistake in it is pink. **Export** and **Import** save your solves to a file and read them back. The newest
+   step you did again, and in the table the time with the mistake in it is pink. **Scramble**
+   has a check for a solve that started from the scramble the app gave, a cross for one that
+   didn't, and a dash when the app can't tell. **Export** and **Import** save your solves to a file and read them back. The newest
    100 solves show first, and more as you scroll down; the averages always use them all. Esc
    goes back to the timer.
+
+   ![The History page: a row for every solve, with one row open](docs/images/history-page.png)
 
    How the average rows work (hover the **?** next to each for the same text):
 

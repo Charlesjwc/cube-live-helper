@@ -1,7 +1,14 @@
 import { STAGES, type Stage } from '../core/stages';
 import { computeSubSplits, groupMoves, statesAfter, type SubSplits } from '../core/timing';
 import { splitsAsTries, timedTries, type TimedTry } from '../core/timedTries';
-import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
+import {
+  fromFacelets,
+  parseFaceTurn,
+  sameState,
+  scrambledState,
+  type CubeState,
+  type FaceTurn,
+} from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
 import { pairFrame } from '../core/f2l';
 import { LL_FRAMES, userTurnText, type Frame } from '../core/moves';
@@ -111,6 +118,19 @@ export function splitHasMistake(solve: SavedSolve, stage: Stage): boolean {
     const done = tries.slice(0, i).filter((t) => !t.mistake);
     return mistake.mistake && stage === STAGES.find((s) => !done.some((t) => t.stage === s));
   });
+}
+
+/**
+ * Whether the solve started from the cube its scramble gives, done with white on top and green in
+ * front; null when that isn't known. After a resync a difference says nothing: the app may have had
+ * the cube wrong at the start.
+ */
+export function followedScramble(solve: SavedSolve): 'followed' | 'other' | null {
+  const start = solve.startFacelets ? fromFacelets(solve.startFacelets) : null;
+  const turns = solve.scramble.split(/\s+/).filter(Boolean);
+  if (!start || turns.length === 0 || !turns.every(parseFaceTurn)) return null;
+  if (sameState(start, scrambledState(solve.scramble))) return 'followed';
+  return solve.resynced ? null : 'other';
 }
 
 /** The solve's start and turns, or null for no start stickers, no turns, a resync or a bad turn. */

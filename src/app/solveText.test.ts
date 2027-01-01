@@ -9,6 +9,7 @@ import {
   formatFaceTurn,
   fromFacelets,
   parseFaceTurn,
+  scrambledState,
   toFacelets,
   type FaceTurn,
 } from '../core/cube';
@@ -35,6 +36,7 @@ import { record } from './recordSolve.fixture';
 import {
   crossReviewOf,
   f2lReviews,
+  followedScramble,
   moveText,
   subSplitsOf,
   yourCrossMoves,
@@ -526,6 +528,24 @@ it('copies the time after a PLL skip also when the turns are not known', () => {
     },
   });
   expect(solveText(solve, 1)).toMatch(/^PLL +skip +\(10\.45\) +0\.45$/m);
+});
+
+it('tells whether a solve followed its scramble, when that is known', () => {
+  const scramble = "R U2 F' L D B2";
+  const right = toFacelets(scrambledState(scramble));
+  const other = toFacelets(scrambledState("R U2 F' L D B"));
+  const result = (extra: Partial<SavedSolve>) =>
+    followedScramble(makeSolve(0, { scramble, startFacelets: right, ...extra }));
+  expect(result({})).toBe('followed');
+  expect(result({ startFacelets: other })).toBe('other');
+  // No cube, no scramble, and texts that can't be read.
+  expect(result({ startFacelets: null })).toBeNull();
+  expect(result({ scramble: ' ' })).toBeNull();
+  expect(result({ scramble: 'R U2 x' })).toBeNull();
+  expect(result({ startFacelets: 'nothing' })).toBeNull();
+  // A missed turn can make the start wrong, but never right.
+  expect(result({ resynced: true })).toBe('followed');
+  expect(result({ resynced: true, startFacelets: other })).toBeNull();
 });
 
 describe('a try as text', () => {
