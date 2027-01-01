@@ -75,9 +75,12 @@ test('a tap after inspection, and a turn too early is a DNF', async ({ page }) =
   await expect(hint(page)).toHaveText('Tap space to start the inspection');
   await page.keyboard.press('Space');
   await expect(line(page)).toHaveText('Tap space when you are ready');
+  const height = async () => (await page.locator('.inspection').boundingBox())!.height;
+  const first = await height();
   await page.keyboard.press('Space');
   await expect(call(page)).toHaveText('Ready');
   await expect(line(page)).toHaveText('Your next turn starts the timer');
+  expect(await height()).toBe(first);
   await play(page, SOLUTION, 20);
   await expectSolves(page, 1);
   await expect(page.locator('.digits')).not.toHaveText(/DNF/);
