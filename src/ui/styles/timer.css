@@ -33,8 +33,38 @@
 .scramble-head button {
   white-space: nowrap;
 }
-.scrambled {
-  color: var(--accent);
+.scrambled,
+.scramble-done {
+  color: var(--g);
+}
+/* Drawn under the text, so the line keeps its size. */
+.scramble-next {
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 0.14em;
+}
+/* No taller than the button next to it, so nothing moves when it comes. */
+.scramble-wrong {
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--wrong);
+  color: var(--on-wrong);
+  line-height: 44px;
+  white-space: nowrap;
+}
+.scramble-wrong strong {
+  margin-left: 6px;
+  font: 600 26px / 1 var(--alg-font);
+}
+/* Many turns go under the words, in the same height. */
+.scramble-wrong-long {
+  line-height: 22px;
+}
+.scramble-wrong-long strong {
+  display: block;
+  margin: 0;
+  font-size: 20px;
+  line-height: 22px;
 }
 .scramble {
   margin: 0;

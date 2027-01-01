@@ -5,9 +5,9 @@ import { useApp } from '../../app/store';
 import { makeScramble, setPractice } from '../../app/timerController';
 import { setInspection } from '../../app/savedSolves';
 import { useTimer } from '../../app/timerStore';
-import { sameState, scrambledState } from '../../core/cube';
+import { formatFaceTurn, sameState, scrambledState } from '../../core/cube';
 import { display } from '../../core/timer';
-import { AlgLine } from '../shared/AlgLine';
+import { AlgLine, type Move } from '../shared/AlgLine';
 import { ConnectCard } from './ConnectCard';
 import { CubeView } from '../shared/CubeView';
 import { HOLD_TEXT } from '../solving/InspectionBand';
@@ -51,6 +51,7 @@ function ScrambleCard() {
         <div>
           <span>Scramble with white on top, green in front</span>
           <ScrambledCorrectly />
+          <WrongTurn />
         </div>
         <button disabled={!idle} onClick={() => void makeScramble()}>
           New scramble
@@ -61,14 +62,25 @@ function ScrambleCard() {
   );
 }
 
+/** How far you are with the scramble; null when it isn't followed or that is off in the settings. */
+const useProgress = () => useTimer((s) => (s.colorScramble ? s.scrambleProgress : null));
+
 function Scramble() {
   const scramble = useTimer((s) => s.scramble);
   const error = useTimer((s) => s.scrambleError);
+  const progress = useProgress();
   if (scramble === null && error) return <p className="scramble-error error-line">{error}</p>;
+  // Finished turns are green, and the next one is underlined while you are on the way.
+  const colored = (text: string, i: number): Move => {
+    if (progress === null) return { text };
+    if (i < progress.done) return { text, className: 'scramble-done' };
+    const next = progress.kind === 'on' && i === progress.done;
+    return { text, className: next ? 'scramble-next' : undefined };
+  };
   return (
     <AlgLine
       className={`scramble ${scramble === null ? 'scramble-wait' : ''}`}
-      moves={scramble?.split(' ') ?? ['Generating scramble…']}
+      moves={scramble?.split(' ').map(colored) ?? ['Generating scramble…']}
       size={60}
     />
   );
@@ -85,6 +97,17 @@ function ScrambledCorrectly() {
     <strong role="status" className="scrambled">
       {right && 'Scrambled correctly'}
     </strong>
+  );
+}
+
+/** How to get back to the scramble after a wrong turn. */
+function WrongTurn() {
+  const undo = useProgress()?.undo ?? [];
+  if (undo.length === 0) return null;
+  return (
+    <span className={`scramble-wrong ${undo.length > 3 ? 'scramble-wrong-long' : ''}`} role="alert">
+      Wrong turn, undo with <strong>{undo.map(formatFaceTurn).join(' ')}</strong>
+    </span>
   );
 }
 

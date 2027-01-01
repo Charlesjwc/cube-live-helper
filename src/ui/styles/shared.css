@@ -13,6 +13,7 @@
   --on-accent: #06211e; /* text on it */
   --wrong: #ff86b0; /* wrong, slow, penalty */
   --on-wrong: #33081a; /* text on it */
+  --g: #58d67f; /* finished turns of the scramble */
   --notice: #245b58; /* inspection at 8 s */
   --stage: #1d4646; /* splits: Cross, F2L, OLL, PLL */
   --part: #1e3036; /* splits: Pair 1 to 4, Edges, Corners */
@@ -31,6 +32,7 @@
   --on-accent: #ffffff;
   --wrong: #a81a55;
   --on-wrong: #ffffff;
+  --g: #11763a;
   --notice: #a9d9d4;
   --stage: #b4deda;
   --part: #e0f1ef;

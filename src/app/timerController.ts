@@ -3,6 +3,7 @@ import { addSolve } from '../data/db';
 import type { SavedSolve } from '../data/solve';
 import { currentPage, goToPage } from './page';
 import { newScramble } from './scramble';
+import { followScramble } from './scrambleFollower';
 import { session } from './session';
 import { SolveRecorder } from './solveRecorder';
 import { useApp } from './store';
@@ -65,6 +66,7 @@ export function startTimerController(): () => void {
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);
   const stopCube = listenToCube();
+  const stopScramble = followScramble();
 
   if (useTimer.getState().scramble === null) void makeScramble();
   void reloadSolves();
@@ -74,6 +76,7 @@ export function startTimerController(): () => void {
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('keyup', onKeyUp, true);
     stopCube();
+    stopScramble();
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
   };

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { INITIAL_STATE, type TimerState } from '../core/timer';
+import type { ScrambleProgress } from '../core/scrambleProgress';
 import type { Splits, SubSplits } from '../core/timing';
-import { inspectionSetting, scramblePictureSetting } from '../data/settings';
+import { colorScrambleSetting, inspectionSetting, scramblePictureSetting } from '../data/settings';
 import type { SavedSolve } from '../data/solve';
 
 /** How many rows the History page had drawn, and how far you had scrolled, in pixels. */
@@ -21,6 +22,8 @@ export interface TimerStore {
   inspection: boolean;
   /** null while a scramble is being generated. */
   scramble: string | null;
+  /** How far you are with it; null while the timer runs or the cube can't be followed. */
+  scrambleProgress: ScrambleProgress | null;
   /** Newest first. */
   solves: SavedSolve[];
   /** The saved solves were read, so a solve that isn't in the list doesn't exist. */
@@ -38,6 +41,8 @@ export interface TimerStore {
   liveSubSplits: SubSplits | null;
   /** The cube button's menu in the top bar is open. */
   cubeMenu: boolean;
+  /** Finished turns of the scramble become green (saved). */
+  colorScramble: boolean;
   /** The timer page shows the cube after the scramble (saved). */
   scramblePicture: boolean;
   /** Why the last scramble couldn't be made; null after a success. */
@@ -53,6 +58,7 @@ export const useTimer = create<TimerStore>(() => ({
   now: 0,
   inspection: inspectionSetting.load(),
   scramble: null,
+  scrambleProgress: null,
   solves: [],
   solvesLoaded: false,
   historyPlace: { rows: 0, top: 0 },
@@ -62,6 +68,7 @@ export const useTimer = create<TimerStore>(() => ({
   liveSplits: null,
   liveSubSplits: null,
   cubeMenu: false,
+  colorScramble: colorScrambleSetting.load(),
   scramblePicture: scramblePictureSetting.load(),
   scrambleError: null,
   saveError: null,

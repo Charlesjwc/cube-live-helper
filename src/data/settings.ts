@@ -41,6 +41,9 @@ export const inspectionSetting = setting('inspection', false);
 /** The Helper switch: show the steps during a solve. */
 export const helperSetting = setting('helper', true);
 
+/** The scramble's finished turns become green, on the timer page. */
+export const colorScrambleSetting = setting('colorScramble', true);
+
 /** The picture of the cube after the scramble, on the timer page. */
 export const scramblePictureSetting = setting('scramblePicture', true);
 
