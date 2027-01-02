@@ -98,6 +98,11 @@ Each one is designed in detail with Charles before it is coded.
 
 **v1.5 History and statistics**
 
+- Built first: sessions, as in csTimer. These are named lists of solves. New solves go into the session you picked on the
+  timer page, and History and every statistic show only that session. You can add, rename and delete
+  sessions, and move selected solves to another one. The solves so far become the first session.
+- A setting, off by default: leave solves older than 24 hours out of the statistics. They stay in
+  History. It works inside the session you picked.
 - Select solves, with large tick boxes, to see their average and mean. The average leaves out the fastest and slowest value
   of each column separately and needs at least 3 solves; the mean uses every value. A DNF counts as
   the slowest time, and its splits are left out.
