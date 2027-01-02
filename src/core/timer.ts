@@ -296,6 +296,16 @@ function inspectionPhase(used: number): InspectionPhase {
   return 'look';
 }
 
+/** How many beeps each warning has. */
+const BEEPS: Partial<Record<InspectionPhase, number>> = { eight: 1, twelve: 2 };
+
+/** How many beeps are due when the clock goes from `from` to `to`: those of a warning that starts. */
+export function beepsDue(state: TimerState, from: number, to: number): number {
+  if (!('inspectionStart' in state) || state.inspectionStart === null) return 0;
+  const phase = inspectionPhase(to - state.inspectionStart);
+  return phase === inspectionPhase(from - state.inspectionStart) ? 0 : (BEEPS[phase] ?? 0);
+}
+
 function lastText(last: Result | null): string {
   return last ? formatResult(last.timeMs, last.penalty) : '0.00';
 }

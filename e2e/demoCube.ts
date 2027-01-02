@@ -74,5 +74,5 @@ export async function startSolve(page: Page) {
   await page.keyboard.down('Space');
   await page.waitForTimeout(400);
   await page.keyboard.up('Space');
-  await expect(page.locator('.solve-time')).toBeVisible();
+  await expect(page.locator('.solve-top')).toBeVisible();
 }

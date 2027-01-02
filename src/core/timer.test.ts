@@ -3,6 +3,7 @@ import {
   INITIAL_STATE,
   NO_PENALTY,
   addPenalty,
+  beepsDue,
   display,
   formatResult,
   formatTime,
@@ -315,6 +316,49 @@ describe('display', () => {
 
   it('shows the running time', () => {
     expect(display(run(startAt(0)).state, 62645).text).toBe('1:02.34');
+  });
+});
+
+describe('beeps', () => {
+  /** The beeps of a solve with one tick every 100 ms, as [time, beeps]. */
+  const beeps = (events: TimerEvent[], until = 20000, settings = ON) => {
+    const heard: number[][] = [];
+    let state = INITIAL_STATE;
+    for (let now = 0; now <= until; now += 100) {
+      const due = events.filter((e) => 'now' in e && e.now === now);
+      for (const e of [...due, tick(now)]) state = step(state, e, settings).state;
+      const n = beepsDue(state, now - 100, now);
+      if (n > 0) heard.push([now, n]);
+    }
+    return heard;
+  };
+  const inspect = [down(1000), up(1000)];
+  const both = [
+    [9000, 1],
+    [13000, 2],
+  ];
+
+  it('come once at 8 seconds and twice at 12', () => {
+    expect(beeps(inspect)).toEqual(both);
+  });
+
+  it('come when space is held, tapped or the cube was turned too', () => {
+    expect(beeps([...inspect, down(8900)])).toEqual(both);
+    expect(beeps([...inspect, down(2000)], 20000, { ...ON, start: 'tap' })).toEqual(both);
+    const { state } = run([...inspect, { type: 'turn', at: 2000 }], ON);
+    expect(beepsDue(state, 8999, 9000)).toBe(1);
+  });
+
+  it('do not come after you start or cancel, or without inspection', () => {
+    expect(beeps([...inspect, down(5000), up(5400)])).toEqual([]);
+    expect(beeps([...inspect, esc(10000)])).toEqual([[9000, 1]]);
+    expect(beeps([down(1000)], 20000, OFF)).toEqual([]);
+  });
+
+  it('are those of the latest warning after a long gap, and none past 15 seconds', () => {
+    const { state } = run(inspect, ON);
+    expect(beepsDue(state, 2000, 14000)).toBe(2);
+    expect(beepsDue(state, 2000, 17000)).toBe(0);
   });
 });
 

@@ -44,6 +44,12 @@ export const inspectionSetting = setting('inspection', false);
 export const startSetting = choiceSetting<StartWay>('start', ['hold', 'tap'], 'hold');
 export const stopSetting = choiceSetting<StopWay>('stop', ['solved', 'space'], 'solved');
 
+/** No times during a solve, only the stages. */
+export const hideTimeSetting = setting('hideTime', false);
+
+/** Beeps at 8 and 12 seconds of the inspection. */
+export const beepsSetting = setting('beeps', false);
+
 /** The Helper switch: show the steps during a solve. */
 export const helperSetting = setting('helper', true);
 

@@ -6,7 +6,9 @@ import { session } from '../app/session';
 import { useApp } from '../app/store';
 import { setTheme, useTheme } from '../app/theme';
 import {
+  setBeeps,
   setColorScramble,
+  setHideTime,
   setInspection,
   setScramblePicture,
   setStartWay,
@@ -39,6 +41,16 @@ const CARDS: { name: string; rows: Row[] }[] = [
         name: 'Stop',
         about: 'Press space also counts the time until you press',
         buttons: StopChoice,
+      },
+      {
+        name: 'Hide the running time',
+        about: 'No times until you finish, only the stages',
+        buttons: HideTimeChoice,
+      },
+      {
+        name: 'Beep at 8 s and 12 s',
+        about: 'One beep, then two, during inspection',
+        buttons: BeepsChoice,
       },
     ],
   },
@@ -192,6 +204,16 @@ function StopChoice() {
       disabled={!idle}
     />
   );
+}
+
+function HideTimeChoice() {
+  const on = useTimer((s) => s.hideTime);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setHideTime} />;
+}
+
+function BeepsChoice() {
+  const on = useTimer((s) => s.beeps);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setBeeps} />;
 }
 
 function HelperChoice() {

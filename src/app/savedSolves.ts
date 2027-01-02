@@ -3,12 +3,15 @@ import { deleteSolve, importSolves, listSolves, setPenalty } from '../data/db';
 import { exportFileName, exportText } from '../data/export';
 import { parseImport } from '../data/import';
 import {
+  beepsSetting,
   colorScrambleSetting,
+  hideTimeSetting,
   inspectionSetting,
   scramblePictureSetting,
   startSetting,
   stopSetting,
 } from '../data/settings';
+import { beep } from './beep';
 import { goToPage } from './page';
 import { importText } from './solveText';
 import { useTimer, type OpenRow } from './timerStore';
@@ -105,6 +108,18 @@ export function setStartWay(startWay: StartWay): void {
 export function setStopWay(stopWay: StopWay): void {
   stopSetting.save(stopWay);
   useTimer.setState({ stopWay });
+}
+
+export function setHideTime(on: boolean): void {
+  hideTimeSetting.save(on);
+  useTimer.setState({ hideTime: on });
+}
+
+/** Turning the beeps on plays one, so you know how loud it is. */
+export function setBeeps(on: boolean): void {
+  beepsSetting.save(on);
+  useTimer.setState({ beeps: on });
+  if (on) void beep(1);
 }
 
 /** Color the scramble as you go, and remember the choice. */

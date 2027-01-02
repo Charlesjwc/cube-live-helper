@@ -43,10 +43,13 @@ function SolveTop({ startedAt, pressSpace }: { startedAt: number; pressSpace: bo
   const elapsed = useTimer((s) => s.now) - startedAt;
   const splits = useTimer((s) => s.liveSplits);
   const sub = useTimer((s) => s.liveSubSplits);
+  const hideTime = useTimer((s) => s.hideTime);
+  // Hidden, the stages show that the solve is on; without them, a word does.
+  const time = !hideTime ? formatTime(elapsed) : splits ? null : 'Solving';
   return (
     <div className="solve-top">
-      <div className="solve-time">{formatTime(elapsed)}</div>
-      {splits && <Stages splits={splits} sub={sub} elapsed={elapsed} />}
+      {time && <div className="solve-time">{time}</div>}
+      {splits && <Stages splits={splits} sub={sub} elapsed={elapsed} hideTime={hideTime} />}
       {pressSpace && <PressSpace />}
     </div>
   );
@@ -65,9 +68,16 @@ export function PracticeScreen() {
   );
 }
 
+interface StagesProps {
+  splits: Splits;
+  sub: SubSplits | null;
+  elapsed: number;
+  /** Only "skip" shows, no times. */
+  hideTime: boolean;
+}
+
 /** The four stages with their times; the one you are on counts up. */
-function Stages(props: { splits: Splits; sub: SubSplits | null; elapsed: number }) {
-  const { splits, sub, elapsed } = props;
+function Stages({ splits, sub, elapsed, hideTime }: StagesProps) {
   const pllTurn = useTimer((s) => s.livePllTurn);
   const current = STAGES.findIndex((stage) => splits[stage] === null);
   return (
@@ -84,21 +94,29 @@ function Stages(props: { splits: Splits; sub: SubSplits | null; elapsed: number 
           const own = untilSpace ? elapsed - (start ?? 0) : stageTime(splits, stage);
           time = ownTimeText(stage, own, split, sub === null);
         } else if (state === 'now') time = formatTime(elapsed - (start ?? 0));
+        const skipped = time === 'skip';
+        if (hideTime && !skipped) time = '';
         const parts = SUB_STAGES_OF[stage];
         return (
           <div key={stage} className={`stage stage-${state}`}>
             <div className="stage-box">
               <span>{STAGE_NAMES[stage]}</span> <span className="stage-time">{time}</span>
             </div>
-            {untilSpace && time === 'skip' && (
+            {untilSpace && skipped && (!hideTime || pllTurn) && (
               <div className="split-parts">
                 <span className="split-part">
-                  {pllTurn} {formatTime(elapsed - (start ?? 0))}
+                  {pllTurn} {!hideTime && formatTime(elapsed - (start ?? 0))}
                 </span>
               </div>
             )}
             {sub && parts.length > 0 && state !== 'later' && (
-              <SplitParts parts={parts} splits={splits} sub={sub} elapsed={elapsed} />
+              <SplitParts
+                parts={parts}
+                splits={splits}
+                sub={sub}
+                elapsed={elapsed}
+                hideTime={hideTime}
+              />
             )}
           </div>
         );

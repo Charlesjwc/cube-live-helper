@@ -80,8 +80,9 @@ this also stops the timer, and the solve is marked "Resynced".
    **Dark** switches the colors. **Settings** has every setting in one place. Before you connect a
    cube, the middle of the page shows how to do it.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
-   the timer. Press space to stop it. Esc cancels a solve (nothing is saved). With a cube connected
-   you can change this in the settings:
+   the timer. Press space to stop it. Esc cancels a solve (nothing is saved).
+   **Hide the running time** in the settings shows no times until you finish. With a cube connected
+   you can change how the timer starts and stops there too:
    - **Start: Tap space.** Tap space once, and your next turn starts the timer. With inspection, the
      first tap starts the inspection and the second one gets the timer ready.
    - **Stop: Press space.** Solving the cube doesn't stop the timer, only space does. The time until you
@@ -91,6 +92,7 @@ this also stops the timer, and the solve is marked "Resynced".
    across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
    you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the band is then empty.
    Turning the connected cube before you start is a DNF too. You can change that on the solve's page.
+   **Beep at 8 s and 12 s** in the settings plays one beep, then two, when the band changes color.
 4. On the right, **Last solve** shows how the solve went, and **Recent solves** your best, ao5, ao12 and
    the newest three solves. **Review**, or a click on a solve, opens its own
    page, where you can look at each step ([see below](#look-back-at-a-solve)), change its penalty,
