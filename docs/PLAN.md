@@ -126,6 +126,10 @@ Each one is designed in detail with Charles before it is coded.
 **Final check**
 
 - More design touches, chosen with Charles once every screen works.
+- Timer page layout, agreed in the
+  [mock-ups](https://claude.ai/artifact/Gp7RjTWHHJEkCVdwyZhvCP) "For v2.0": the time closer to the
+  scramble, and under it a larger start hint with the live cube and buttons on the left, and a larger
+  picture of the scrambled cube in its own box on the right.
 - Organize the Settings page, once most settings exist.
 - Try it on a Mac, in windows of all sizes, and on phones. An Android phone can use everything in
   Chrome. An iPhone has no Web Bluetooth, so there it is only a timer without the cube. A phone
