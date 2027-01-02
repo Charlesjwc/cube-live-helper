@@ -2,7 +2,7 @@
  * The timer's rules as a state machine (csTimer style, docs/CUBE_LOGIC.md section 7).
  *
  * The timer is always in exactly one state. Each event (space down, space up, Escape, a clock
- * tick, the cube solved) moves it to the next state by a fixed rule in `step`. The page only
+ * tick, a turn, the cube solved) moves it to the next state by a fixed rule in `step`. The page only
  * feeds events in and draws what `display` says, so the tests can drive the timer with made-up
  * key presses and times. All times are ms on one clock (the page uses performance.now()).
  */
@@ -42,14 +42,22 @@ export interface Result {
   stoppedBy: 'space' | 'cube';
 }
 
+interface BeforeStart {
+  inspectionStart: number | null;
+  /** The cube was turned during inspection: a DNF. */
+  turned: boolean;
+  last: Result | null;
+}
+
 // Every state carries `last` (the previous result), so a cancelled solve can go back to showing
 // it.
 export type TimerState =
   | { type: 'idle'; last: Result | null }
   | { type: 'inspectArmed'; last: Result | null }
-  | { type: 'inspecting'; inspectionStart: number; last: Result | null }
-  | { type: 'holding'; since: number; inspectionStart: number | null; last: Result | null }
-  | { type: 'ready'; since: number; inspectionStart: number | null; last: Result | null }
+  | { type: 'inspecting'; inspectionStart: number; turned: boolean; last: Result | null }
+  | ({ type: 'holding' | 'ready'; since: number } & BeforeStart)
+  // Space was tapped: the next turn starts the solve.
+  | ({ type: 'tapped' } & BeforeStart)
   | {
       type: 'running';
       startedAt: number;
@@ -66,7 +74,12 @@ export type TimerEvent =
   | { type: 'spaceUp'; now: number }
   | { type: 'escape'; now: number }
   | { type: 'tick'; now: number }
-  | { type: 'cubeSolved'; at: number };
+  /** One turn of the cube. A resync is not a turn. */
+  | { type: 'turn'; at: number }
+  /** The cube disconnected. */
+  | { type: 'cubeLost' }
+  /** `marked`: you said so yourself, which always stops the timer. */
+  | { type: 'cubeSolved'; at: number; marked?: boolean };
 
 /** What the page should do after a step, if anything. */
 export type TimerEffect =
@@ -76,13 +89,37 @@ export type TimerEffect =
   | { type: 'solveFinished'; result: Result }
   | { type: 'solveCancelled' };
 
+/** How the solve starts: hold space and let go, or tap it and turn the cube. */
+export type StartWay = 'hold' | 'tap';
+/** What stops the timer: the turn that solves the cube, or only space. */
+export type StopWay = 'solved' | 'space';
+
 export interface TimerSettings {
   inspection: boolean;
+  start: StartWay;
+  stop: StopWay;
 }
 
 export interface StepResult {
   state: TimerState;
   effect: TimerEffect;
+}
+
+/** Start the solve at `at`, with the penalties of the inspection. */
+function startSolve(state: BeforeStart, at: number): StepResult {
+  const inspectionMs = state.inspectionStart === null ? null : at - state.inspectionStart;
+  let penalty = inspectionMs === null ? NO_PENALTY : inspectionPenalty(inspectionMs);
+  if (state.turned) penalty = addPenalty(penalty, { plus2s: 0, dnf: true });
+  return {
+    state: { type: 'running', startedAt: at, inspectionMs, penalty, last: state.last },
+    effect: { type: 'solveStarted', startedAt: at },
+  };
+}
+
+/** Back to inspection, or to idle when there was none. */
+function stepBack({ inspectionStart, turned, last }: BeforeStart): StepResult {
+  if (inspectionStart === null) return { state: { type: 'idle', last }, effect: null };
+  return { state: { type: 'inspecting', inspectionStart, turned, last }, effect: null };
 }
 
 /** The inspection penalty for starting the solve `inspectionMs` after inspection began. */
@@ -105,6 +142,7 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
       case 'inspecting':
       case 'holding':
       case 'ready':
+      case 'tapped':
       case 'running':
         return { state: { type: 'idle', last }, effect: { type: 'solveCancelled' } };
       default:
@@ -116,17 +154,16 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
     case 'idle':
       if (event.type === 'spaceDown') {
         if (settings.inspection) return { state: { type: 'inspectArmed', last }, effect: null };
-        return {
-          state: { type: 'holding', since: event.now, inspectionStart: null, last },
-          effect: null,
-        };
+        const before = { inspectionStart: null, turned: false, last };
+        if (settings.start === 'tap') return { state: { type: 'tapped', ...before }, effect: null };
+        return { state: { type: 'holding', since: event.now, ...before }, effect: null };
       }
       return same;
 
     case 'inspectArmed':
       if (event.type === 'spaceUp') {
         return {
-          state: { type: 'inspecting', inspectionStart: event.now, last },
+          state: { type: 'inspecting', inspectionStart: event.now, turned: false, last },
           effect: { type: 'inspectionStarted' },
         };
       }
@@ -134,49 +171,34 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
 
     case 'inspecting':
       if (event.type === 'spaceDown') {
-        return {
-          state: {
-            type: 'holding',
-            since: event.now,
-            inspectionStart: state.inspectionStart,
-            last,
-          },
-          effect: null,
-        };
+        if (settings.start === 'tap') return { state: { ...state, type: 'tapped' }, effect: null };
+        return { state: { ...state, type: 'holding', since: event.now }, effect: null };
       }
+      if (event.type === 'turn') return { state: { ...state, turned: true }, effect: null };
       return same;
 
     case 'holding':
       if (event.type === 'tick' && event.now - state.since >= HOLD_MS) {
         return { state: { ...state, type: 'ready' }, effect: null };
       }
-      if (event.type === 'spaceUp') {
-        // Let go too early: back to where the hold started.
-        if (state.inspectionStart !== null) {
-          return {
-            state: { type: 'inspecting', inspectionStart: state.inspectionStart, last },
-            effect: null,
-          };
-        }
-        return { state: { type: 'idle', last }, effect: null };
+      // Let go too early: back to where the hold started.
+      if (event.type === 'spaceUp') return stepBack(state);
+      if (event.type === 'turn' && state.inspectionStart !== null) {
+        return { state: { ...state, turned: true }, effect: null };
       }
       return same;
 
     case 'ready':
-      if (event.type === 'spaceUp') {
-        const inspectionMs =
-          state.inspectionStart === null ? null : event.now - state.inspectionStart;
-        return {
-          state: {
-            type: 'running',
-            startedAt: event.now,
-            inspectionMs,
-            penalty: inspectionMs === null ? NO_PENALTY : inspectionPenalty(inspectionMs),
-            last,
-          },
-          effect: { type: 'solveStarted', startedAt: event.now },
-        };
+      if (event.type === 'spaceUp') return startSolve(state, event.now);
+      if (event.type === 'turn' && state.inspectionStart !== null) {
+        return { state: { ...state, turned: true }, effect: null };
       }
+      return same;
+
+    case 'tapped':
+      if (event.type === 'turn') return startSolve(state, event.at);
+      // Without the cube there is no turn to start on.
+      if (event.type === 'cubeLost') return stepBack(state);
       return same;
 
     case 'running': {
@@ -196,7 +218,7 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
           effect: { type: 'solveFinished', result },
         };
       }
-      if (event.type === 'cubeSolved') {
+      if (event.type === 'cubeSolved' && (settings.stop === 'solved' || event.marked)) {
         const result = finish(event.at, 'cube');
         return {
           state: { type: 'idle', last: result },
@@ -214,9 +236,9 @@ export function step(state: TimerState, event: TimerEvent, settings: TimerSettin
 
 /**
  * Where the inspection is: `armed` before space is let go, `look` until the 8 s call, then the two
- * calls, the +2 and the DNF.
+ * calls, the +2 and the DNF. `turned` from the moment you turned the cube: a DNF too.
  */
-export type InspectionPhase = 'armed' | 'look' | 'eight' | 'twelve' | 'plus2' | 'dnf';
+export type InspectionPhase = 'armed' | 'look' | 'eight' | 'twelve' | 'plus2' | 'dnf' | 'turned';
 
 export interface InspectionDisplay {
   /** Whole seconds used. */
@@ -229,8 +251,8 @@ export interface InspectionDisplay {
 export interface TimerDisplay {
   /** The digits; empty during inspection. */
   text: string;
-  /** Whether space is held to start, and long enough. */
-  hold: 'none' | 'holding' | 'ready';
+  /** Whether space is held to start, and long enough, or was tapped. */
+  hold: 'none' | 'holding' | 'ready' | 'tapped';
   inspection: InspectionDisplay | null;
 }
 
@@ -244,11 +266,13 @@ export function display(state: TimerState, now: number): TimerDisplay {
       return { text: '', hold: 'none', inspection: inspectionDisplay(0, 'armed') };
     case 'inspecting':
     case 'holding':
-    case 'ready': {
+    case 'ready':
+    case 'tapped': {
       const hold = state.type === 'inspecting' ? 'none' : state.type;
       if (state.inspectionStart === null) return { text: '0.00', hold, inspection: null };
       const used = now - state.inspectionStart;
-      return { text: '', hold, inspection: inspectionDisplay(used, inspectionPhase(used)) };
+      const phase = state.turned ? 'turned' : inspectionPhase(used);
+      return { text: '', hold, inspection: inspectionDisplay(used, phase) };
     }
     case 'running':
       return { text: formatTime(now - state.startedAt), hold: 'none', inspection: null };
@@ -270,6 +294,16 @@ function inspectionPhase(used: number): InspectionPhase {
   if (used >= CALL_12_MS) return 'twelve';
   if (used >= CALL_8_MS) return 'eight';
   return 'look';
+}
+
+/** How many beeps each warning has. */
+const BEEPS: Partial<Record<InspectionPhase, number>> = { eight: 1, twelve: 2 };
+
+/** How many beeps are due when the clock goes from `from` to `to`: those of a warning that starts. */
+export function beepsDue(state: TimerState, from: number, to: number): number {
+  if (!('inspectionStart' in state) || state.inspectionStart === null) return 0;
+  const phase = inspectionPhase(to - state.inspectionStart);
+  return phase === inspectionPhase(from - state.inspectionStart) ? 0 : (BEEPS[phase] ?? 0);
 }
 
 function lastText(last: Result | null): string {

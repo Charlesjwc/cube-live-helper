@@ -3,17 +3,19 @@ import {
   INITIAL_STATE,
   NO_PENALTY,
   addPenalty,
+  beepsDue,
   display,
   formatResult,
   formatTime,
   step,
   type TimerEvent,
+  type TimerSettings,
   type TimerState,
   type TimerEffect,
 } from './timer';
 
-const OFF = { inspection: false };
-const ON = { inspection: true };
+const OFF: TimerSettings = { inspection: false, start: 'hold', stop: 'solved' };
+const ON: TimerSettings = { ...OFF, inspection: true };
 
 /** Run events in order and return the final state and every effect. */
 function run(events: TimerEvent[], settings = OFF, start: TimerState = INITIAL_STATE) {
@@ -135,12 +137,144 @@ describe('inspection', () => {
   });
 });
 
+const turn = (at: number): TimerEvent => ({ type: 'turn', at });
+const solved = (at: number): TimerEvent => ({ type: 'cubeSolved', at });
+const lost: TimerEvent = { type: 'cubeLost' };
+const DNF = { plus2s: 0, dnf: true };
+
+describe('starting with a tap', () => {
+  const TAP: TimerSettings = { ...OFF, start: 'tap' };
+  const TAP_INSPECTION: TimerSettings = { ...TAP, inspection: true };
+
+  it('gets ready on space down, and starts at the first turn', () => {
+    const ready = run([down(0)], TAP);
+    expect(ready).toEqual({
+      state: { type: 'tapped', inspectionStart: null, turned: false, last: null },
+      effects: [],
+    });
+    expect(display(ready.state, 5000)).toEqual({ text: '0.00', hold: 'tapped', inspection: null });
+    // Letting go, waiting and a second press do nothing.
+    expect(run([up(50), tick(900), down(1000), up(1050)], TAP, ready.state)).toEqual(ready);
+    expect(run([up(50), turn(4000)], TAP, ready.state)).toEqual({
+      state: {
+        type: 'running',
+        startedAt: 4000,
+        inspectionMs: null,
+        penalty: NO_PENALTY,
+        last: null,
+      },
+      effects: [{ type: 'solveStarted', startedAt: 4000 }],
+    });
+  });
+
+  it('goes back to idle on Escape and when the cube is lost', () => {
+    expect(run([down(0), up(50), esc(100)], TAP).state).toEqual(INITIAL_STATE);
+    expect(run([down(0), up(50), lost, turn(100)], TAP).state).toEqual(INITIAL_STATE);
+  });
+
+  it('starts inspection with the first tap and gets ready with the second', () => {
+    const events = [down(0), up(100), down(5000), up(5050)];
+    const { state } = run(events, TAP_INSPECTION);
+    expect(state).toMatchObject({ type: 'tapped', inspectionStart: 100, turned: false });
+    // The band goes on counting.
+    expect(display(state, 9100).inspection).toEqual({ seconds: 9, left: 6, phase: 'eight' });
+    expect(run([...events, turn(10100)], TAP_INSPECTION).state).toMatchObject({
+      type: 'running',
+      startedAt: 10100,
+      inspectionMs: 10000,
+      penalty: NO_PENALTY,
+    });
+    expect(run([...events, esc(6000)], TAP_INSPECTION).state).toEqual(INITIAL_STATE);
+  });
+
+  it('goes back to inspection when the cube is lost', () => {
+    const { state } = run([down(0), up(100), turn(200), down(5000), lost], TAP_INSPECTION);
+    expect(state).toEqual({ type: 'inspecting', inspectionStart: 100, turned: true, last: null });
+  });
+
+  it('ends inspection at the turn, with its +2 or DNF', () => {
+    const startAfter = (ms: number) =>
+      run([down(0), up(100), down(5000), up(5050), turn(100 + ms)], TAP_INSPECTION).state;
+    expect(startAfter(16000)).toMatchObject({ penalty: { plus2s: 1, dnf: false } });
+    expect(startAfter(18000)).toMatchObject({ penalty: DNF });
+  });
+});
+
+describe('turning the cube during inspection', () => {
+  const inspecting = [down(0), up(100)];
+  const start = [down(5000), tick(5300), up(5300)];
+
+  it.each([
+    ['while looking', [...inspecting, turn(300), ...start]],
+    ['while holding', [...inspecting, down(5000), turn(5100), tick(5300), up(5300)]],
+    ['when ready to let go', [...inspecting, down(5000), tick(5300), turn(5350), up(5400)]],
+    ['in a hold that was too short', [...inspecting, down(200), turn(250), up(300), ...start]],
+  ])('is a DNF %s', (_, events) => {
+    const { state } = run(events, ON);
+    expect(state).toMatchObject({ type: 'running', penalty: DNF });
+  });
+
+  it('is a DNF before a tap start, and with a late start', () => {
+    const events = [...inspecting, turn(300), down(5000), up(5050)];
+    const tap: TimerSettings = { ...ON, start: 'tap' };
+    expect(run([...events, turn(6000)], tap).state).toMatchObject({ penalty: DNF });
+    expect(run([...events, turn(16100)], tap).state).toMatchObject({ penalty: { dnf: true } });
+  });
+
+  it('shows on the band from then on', () => {
+    const { state } = run([...inspecting, turn(300)], ON);
+    expect(display(state, 9100).inspection).toEqual({ seconds: 9, left: 6, phase: 'turned' });
+    expect(display(state, 18100).inspection!.phase).toBe('turned');
+  });
+
+  it('does nothing before the inspection, without one, and during a solve', () => {
+    expect(run([turn(0), down(10), turn(20), up(100)], ON).state).toMatchObject({ turned: false });
+    expect(run([down(0), turn(100), tick(300), turn(320), up(350), turn(400)]).state).toMatchObject(
+      { type: 'running', startedAt: 350, penalty: NO_PENALTY },
+    );
+  });
+});
+
+describe('stopping only with space', () => {
+  const inspect = [down(0), up(100)];
+  const combinations: [string, TimerSettings, TimerEvent[]][] = [
+    ['hold', { ...OFF, stop: 'space' }, startAt(9700)],
+    ['tap', { ...OFF, start: 'tap', stop: 'space' }, [down(0), up(50), turn(10000)]],
+    ['hold after inspection', { ...ON, stop: 'space' }, [...inspect, ...startAt(9700)]],
+    [
+      'tap after inspection',
+      { ...ON, start: 'tap', stop: 'space' },
+      [...inspect, down(5000), up(5050), turn(10000)],
+    ],
+  ];
+
+  it.each(combinations)('goes on when the cube is solved: %s', (_, settings, start) => {
+    const going = run([...start, solved(15000)], settings);
+    expect(going.state.type).toBe('running');
+    const { state, effects } = run([down(16000)], settings, going.state);
+    expect(state.type).toBe('stopping');
+    expect(effects).toMatchObject([
+      { type: 'solveFinished', result: { timeMs: 6000, stoppedBy: 'space' } },
+    ]);
+    // Without that setting, the same solve stops when the cube is solved.
+    const atOnce = run([...start, solved(15000)], { ...settings, stop: 'solved' }).state;
+    expect(atOnce).toMatchObject({ type: 'idle', last: { timeMs: 5000, stoppedBy: 'cube' } });
+  });
+
+  it('still stops when you say the cube is solved', () => {
+    const event: TimerEvent = { type: 'cubeSolved', at: 9300, marked: true };
+    const { state } = run([...startAt(0), event], { ...OFF, stop: 'space' });
+    expect(state).toMatchObject({ type: 'idle', last: { timeMs: 9000 } });
+  });
+});
+
 describe('display', () => {
-  const common = { inspectionStart: 0, last: null };
+  const common = { inspectionStart: 0, turned: false, last: null };
   const states: TimerState[] = [
     { type: 'inspecting', ...common },
     { type: 'holding', since: 0, ...common },
     { type: 'ready', since: 0, ...common },
+    { type: 'tapped', ...common },
   ];
 
   it.each([
@@ -161,6 +295,7 @@ describe('display', () => {
       { text: '', hold: 'none', inspection },
       { text: '', hold: 'holding', inspection },
       { text: '', hold: 'ready', inspection },
+      { text: '', hold: 'tapped', inspection },
     ]);
   });
 
@@ -181,6 +316,49 @@ describe('display', () => {
 
   it('shows the running time', () => {
     expect(display(run(startAt(0)).state, 62645).text).toBe('1:02.34');
+  });
+});
+
+describe('beeps', () => {
+  /** The beeps of a solve with one tick every 100 ms, as [time, beeps]. */
+  const beeps = (events: TimerEvent[], until = 20000, settings = ON) => {
+    const heard: number[][] = [];
+    let state = INITIAL_STATE;
+    for (let now = 0; now <= until; now += 100) {
+      const due = events.filter((e) => 'now' in e && e.now === now);
+      for (const e of [...due, tick(now)]) state = step(state, e, settings).state;
+      const n = beepsDue(state, now - 100, now);
+      if (n > 0) heard.push([now, n]);
+    }
+    return heard;
+  };
+  const inspect = [down(1000), up(1000)];
+  const both = [
+    [9000, 1],
+    [13000, 2],
+  ];
+
+  it('come once at 8 seconds and twice at 12', () => {
+    expect(beeps(inspect)).toEqual(both);
+  });
+
+  it('come when space is held, tapped or the cube was turned too', () => {
+    expect(beeps([...inspect, down(8900)])).toEqual(both);
+    expect(beeps([...inspect, down(2000)], 20000, { ...ON, start: 'tap' })).toEqual(both);
+    const { state } = run([...inspect, { type: 'turn', at: 2000 }], ON);
+    expect(beepsDue(state, 8999, 9000)).toBe(1);
+  });
+
+  it('do not come after you start or cancel, or without inspection', () => {
+    expect(beeps([...inspect, down(5000), up(5400)])).toEqual([]);
+    expect(beeps([...inspect, esc(10000)])).toEqual([[9000, 1]]);
+    expect(beeps([down(1000)], 20000, OFF)).toEqual([]);
+  });
+
+  it('are those of the latest warning after a long gap, and none past 15 seconds', () => {
+    const { state } = run(inspect, ON);
+    expect(beepsDue(state, 2000, 14000)).toBe(2);
+    expect(beepsDue(state, 2000, 17000)).toBe(0);
   });
 });
 

@@ -3,6 +3,8 @@
  * things. A missing or unreadable value means the setting's default.
  */
 
+import type { StartWay, StopWay } from '../core/timer';
+
 /** A choice between named values. */
 function choiceSetting<T extends string>(name: string, values: readonly T[], byDefault: T) {
   const key = `cube-live-helper.${name}`;
@@ -37,6 +39,16 @@ function setting(name: string, byDefault: boolean) {
 
 /** The 15-second inspection before a solve. */
 export const inspectionSetting = setting('inspection', false);
+
+/** How the timer starts and what stops it. Without a cube it always works with space. */
+export const startSetting = choiceSetting<StartWay>('start', ['hold', 'tap'], 'hold');
+export const stopSetting = choiceSetting<StopWay>('stop', ['solved', 'space'], 'solved');
+
+/** No times during a solve, only the stages. */
+export const hideTimeSetting = setting('hideTime', false);
+
+/** Beeps at 8 and 12 seconds of the inspection. */
+export const beepsSetting = setting('beeps', false);
 
 /** The Helper switch: show the steps during a solve. */
 export const helperSetting = setting('helper', true);

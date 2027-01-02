@@ -8,8 +8,6 @@ starts, and remove it when it is finished.
 What it is: [PLAN.md](PLAN.md#v20-full-cfop-helper-with-a-nice-ui). Seven pull requests, built in this
 order (the finished ones are removed from the list):
 
-3. [Starting and stopping](specs/v1.2-3-start-and-stop.md)
-4. [Hidden time and beeps](specs/v1.2-4-hidden-time-and-beeps.md)
 5. [Every try, on the timer page](specs/v1.2-5-every-try.md)
 6. [Every try, in History and the review](specs/v1.2-6-every-try-review.md)
 7. [Followed the scramble or not, in History](specs/v1.2-7-history-scramble.md)

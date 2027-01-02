@@ -81,10 +81,18 @@ this also stops the timer, and the solve is marked "Resynced".
    cube, the middle of the page shows how to do it.
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved).
+   **Hide the running time** in the settings shows no times until you finish. With a cube connected
+   you can change how the timer starts and stops there too:
+   - **Start: Tap space.** Tap space once, and your next turn starts the timer. With inspection, the
+     first tap starts the inspection and the second one gets the timer ready.
+   - **Stop: Press space.** Solving the cube doesn't stop the timer, only space does. The time until you
+     press counts for the last step.
 3. Press **Inspection off** under the time to turn on WCA-style inspection (before you connect a cube,
    it is in the settings): tap space to start it, then hold and let go to start the solve. A band
    across the page counts the seconds and changes color at 8 and 12 seconds, so you notice it while
    you look at the cube. Starting after 15 s gives +2, after 17 s a DNF; the band is then empty.
+   Turning the connected cube before you start is a DNF too. You can change that on the solve's page.
+   **Beep at 8 s and 12 s** in the settings plays one beep, then two, when the band changes color.
 4. On the right, **Last solve** shows how the solve went, and **Recent solves** your best, ao5, ao12 and
    the newest three solves. **Review**, or a click on a solve, opens its own
    page, where you can look at each step ([see below](#look-back-at-a-solve)), change its penalty,
@@ -121,7 +129,7 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
 - Under F2L are the pairs, 1 to 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
   Older solves have them too. A resynced solve doesn't show them, because a turn is missing.
-- The timer stops by itself on the turn that solves the cube.
+- The timer stops by itself on the turn that solves the cube, unless **Stop** is on **Press space**.
 - If you stop with space before the cube is solved, WCA rules apply: one face turn away gives
   +2, further gives DNF. This adds to an inspection +2 (+2 and +2 make +4).
 - Each solve keeps its turns and splits. "Resynced" on a solve means a turn was missed and the

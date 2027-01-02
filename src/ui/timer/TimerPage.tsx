@@ -1,7 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { setHelper } from '../../app/helperController';
 import { useHelper } from '../../app/helperStore';
-import { useApp } from '../../app/store';
+import { cubeKnown, useApp } from '../../app/store';
 import { makeScramble, setPractice } from '../../app/timerController';
 import { setInspection } from '../../app/savedSolves';
 import { useTimer } from '../../app/timerStore';
@@ -10,11 +10,11 @@ import { display } from '../../core/timer';
 import { AlgLine, type Move } from '../shared/AlgLine';
 import { ConnectCard } from './ConnectCard';
 import { CubeView } from '../shared/CubeView';
-import { HOLD_TEXT } from '../solving/InspectionBand';
+import { HOLD_TEXT, TAPPED } from '../solving/InspectionBand';
 import { RecentSolves } from './RecentSolves';
 import { ScramblePicture } from './ScramblePicture';
 import { InspectionScreen, PracticeScreen, SolveScreen } from '../solving/SolveScreen';
-import { useCubeHere } from '../shared/useCubeHere';
+import { useCubeHere, useTapStart } from '../shared/useCubeHere';
 
 /**
  * The timer page: scramble, hold-space timer, the live cube, the last solve and the newest ones.
@@ -89,7 +89,7 @@ function Scramble() {
 /** Says so while your cube is exactly as the scramble leaves it, and the app can see it. */
 function ScrambledCorrectly() {
   const scramble = useTimer((s) => s.scramble);
-  const cube = useApp((s) => (s.status === 'connected' && s.cubeRead ? s.cube : null));
+  const cube = useApp((s) => (cubeKnown(s) ? s.cube : null));
   const target = useMemo(() => (scramble === null ? null : scrambledState(scramble)), [scramble]);
   const right = cube !== null && target !== null && sameState(cube, target);
   // Always there, so that screen readers notice when the text comes.
@@ -128,6 +128,7 @@ function TimerDigits() {
   const saveError = useTimer((s) => s.saveError);
   const cubeHere = useCubeHere();
   const { text, hold } = display(timer, now);
+  const startHint = useStartHint();
   return (
     <section className="timer-box">
       <div className="digits-box">
@@ -143,7 +144,7 @@ function TimerDigits() {
         {cubeHere && <YourCube />}
         <div className="under-time-middle">
           <p className="hint">
-            {hold === 'none' ? 'Hold space, then let go to start' : HOLD_TEXT[hold]}
+            {hold === 'none' ? startHint : hold === 'tapped' ? `Ready. ${TAPPED}` : HOLD_TEXT[hold]}
           </p>
           <Switches />
         </div>
@@ -151,6 +152,16 @@ function TimerDigits() {
       </div>
     </section>
   );
+}
+
+/** How to start the timer. */
+function useStartHint(): string {
+  const tap = useTapStart();
+  const inspection = useTimer((s) => s.inspection);
+  if (!tap) return 'Hold space, then let go to start';
+  return inspection
+    ? 'Tap space to start the inspection'
+    : 'Tap space, then your next turn starts the timer';
 }
 
 /** How wide a time is in our font, as a multiple of the text size. A little too wide is fine. */

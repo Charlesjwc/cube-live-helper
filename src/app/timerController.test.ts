@@ -4,7 +4,7 @@ import { SOLVED, applyAlg, parseFaceTurn, toFacelets } from '../core/cube';
 import type { SavedSolve } from '../data/solve';
 import type { CubeConnection, CubeEvent } from '../device/types';
 
-// "My cube is solved" during a solve, with a fake cube, a fake clock and a fake database.
+// "My cube is solved" during a solve, and starting with a tap, with a fake cube, a fake clock and a fake database.
 
 const SCRAMBLE = "R U F' L D2 B";
 let events = new Subject<CubeEvent>();
@@ -24,6 +24,8 @@ vi.mock('../device/connect', () => ({
     disconnect: async () => {},
   }),
 }));
+const beep = vi.fn();
+vi.mock('./beep', () => ({ beep: (times: number) => beep(times) }));
 vi.mock('./scramble', () => ({ newScramble: async () => 'R U' }));
 vi.mock('../data/db', () => ({
   addSolve: async (solve: SavedSolve) => void saved.push(solve),
@@ -58,7 +60,7 @@ async function setUp(scramble = SCRAMBLE) {
   return { session, useTimer, connect, start, turn, press };
 }
 
-describe('"My cube is solved" during a solve', () => {
+describe('the timer with a cube', () => {
   beforeEach(() => {
     events = new Subject<CubeEvent>();
     now = 0;
@@ -68,6 +70,7 @@ describe('"My cube is solved" during a solve', () => {
       Object.assign(Object.create(globalThis), { addEventListener() {}, removeEventListener() {} }),
     );
     vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('location', { hash: '' });
     vi.spyOn(performance, 'now').mockImplementation(() => now);
   });
 
@@ -142,5 +145,86 @@ describe('"My cube is solved" during a solve', () => {
     void session.markSolved();
     expect(useTimer.getState().timer).toEqual({ type: 'idle', last: null });
     expect(saved).toEqual([]);
+  });
+
+  it('starts at the first turn after a tap, from the cube before it', async () => {
+    const { session, useTimer, connect, turn } = await setUp("L D L' F2");
+    const { send } = await import('./timerController');
+    useTimer.setState({ startWay: 'tap' });
+    // Without the cube a tap is the start of a hold.
+    send({ type: 'spaceDown', now: 0 });
+    expect(useTimer.getState().timer.type).toBe('holding');
+    send({ type: 'spaceUp', now: 100 });
+
+    await connect();
+    send({ type: 'spaceDown', now: 200 });
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    await session.disconnect();
+    expect(useTimer.getState().timer.type).toBe('idle');
+
+    await connect();
+    send({ type: 'spaceDown', now: 300 });
+    turn('F2', 5000); // the cross
+    expect(useTimer.getState()).toMatchObject({
+      timer: { type: 'running', startedAt: 5000 },
+      liveSplits: { cross: { at: 0, moves: 1 }, f2l: null },
+    });
+    for (const [i, text] of ['L', "D'", "L'"].entries()) turn(text, 6000 + i * 500);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      timeMs: 2000,
+      stoppedBy: 'cube',
+      startFacelets: toFacelets(applyAlg(SOLVED, "L D L' F2")),
+      turns: [{ turn: 'F2', at: 0 }, { at: 1000 }, { at: 1500 }, { at: 2000 }],
+    });
+  });
+
+  it('does not start on another page, or on a turn whose message was lost', async () => {
+    const { useTimer, connect, turn } = await setUp();
+    const { send } = await import('./timerController');
+    useTimer.setState({ startWay: 'tap' });
+    await connect();
+    send({ type: 'spaceDown', now: 100 });
+    events.next({ type: 'move', turn: parseFaceTurn('R')!, hostTime: null, cubeTime: null });
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    location.hash = '#history';
+    turn('U', 200);
+    expect(useTimer.getState().timer.type).toBe('tapped');
+    location.hash = '';
+    turn('F', 300);
+    expect(useTimer.getState().timer).toMatchObject({ type: 'running', startedAt: 300 });
+  });
+
+  it('beeps at 8 and 12 seconds of the inspection, only when that is on', async () => {
+    const { useTimer } = await setUp();
+    const { send } = await import('./timerController');
+    const inspect = () => {
+      beep.mockClear();
+      for (const at of [0, 7900, 8000, 8100, 12000, 12100, 16000]) {
+        now = at;
+        if (at === 0) {
+          send({ type: 'spaceDown', now });
+          send({ type: 'spaceUp', now });
+        } else send({ type: 'tick', now });
+      }
+      send({ type: 'escape', now });
+      return beep.mock.calls.flat();
+    };
+    useTimer.setState({ inspection: true, beeps: true });
+    expect(inspect()).toEqual([1, 2]);
+    useTimer.setState({ beeps: false });
+    expect(inspect()).toEqual([]);
+  });
+
+  it('counts a turn during inspection on every page', async () => {
+    const { useTimer, connect, turn } = await setUp();
+    const { send } = await import('./timerController');
+    useTimer.setState({ inspection: true });
+    await connect();
+    send({ type: 'spaceDown', now: 100 });
+    send({ type: 'spaceUp', now: 200 });
+    location.hash = '#history';
+    turn('U', 300);
+    expect(useTimer.getState().timer).toMatchObject({ type: 'inspecting', turned: true });
   });
 });

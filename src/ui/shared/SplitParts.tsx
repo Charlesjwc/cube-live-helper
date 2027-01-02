@@ -19,10 +19,12 @@ interface Props {
   sub: SubSplits;
   /** While the solve runs: ms since it started. The part you are on counts up. */
   elapsed?: number;
+  /** Leaves out the times, not "skip". */
+  hideTime?: boolean;
 }
 
 /** A thin row with a small box for each part of a stage and its time. */
-export function SplitParts({ parts, splits, sub, elapsed }: Props) {
+export function SplitParts({ parts, splits, sub, elapsed, hideTime = false }: Props) {
   /** When the part before this one was done; null when it wasn't. */
   const startOf = (part: SubStage) => {
     if (part === 'pair1') return splits.cross?.at ?? null;
@@ -30,7 +32,11 @@ export function SplitParts({ parts, splits, sub, elapsed }: Props) {
     return sub[SUB_STAGES[SUB_STAGES.indexOf(part) - 1]]?.at ?? null;
   };
   const time = (part: SubStage) => {
-    if (sub[part]) return ownTimeText(part, subStageTime(splits, sub, part), sub[part], false);
+    if (sub[part]) {
+      const own = ownTimeText(part, subStageTime(splits, sub, part), sub[part], false);
+      return hideTime && own !== 'skip' ? '' : own;
+    }
+    if (hideTime) return '';
     if (elapsed === undefined) return '—';
     const start = startOf(part);
     return start === null ? '' : formatTime(elapsed - start);

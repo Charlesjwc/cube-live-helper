@@ -1,17 +1,35 @@
+import { useTapStart } from '../shared/useCubeHere';
 import { useTimer } from '../../app/timerStore';
-import { display, type InspectionDisplay, type InspectionPhase } from '../../core/timer';
+import {
+  display,
+  type InspectionDisplay,
+  type InspectionPhase,
+  type TimerDisplay,
+} from '../../core/timer';
 
 /** What to do with space while it is held. */
 export const HOLD_TEXT = { holding: 'Keep holding', ready: 'Let go to start' };
 
-/** The call in each phase, and the smaller line under it. After a DNF there is nothing. */
-const WORDS: Record<InspectionPhase, (left: number) => { call?: string; line?: string }> = {
+/** Once space is tapped. */
+export const TAPPED = 'Your next turn starts the timer';
+
+interface Words {
+  call?: string;
+  line?: string;
+}
+
+/** The call in each phase, and the smaller line under it. 17 seconds in there is nothing. */
+const WORDS: Record<InspectionPhase, (left: number, tap: boolean) => Words> = {
   armed: () => ({ line: 'Let go to start inspection' }),
-  look: () => ({ line: 'Look for the cross' }),
+  look: (_, tap) => ({ line: tap ? 'Tap space when you are ready' : undefined }),
   eight: (left) => ({ call: '8 seconds', line: `${left} left` }),
   twelve: (left) => ({ call: '12 seconds', line: `${left} left` }),
   plus2: () => ({ call: '+2', line: 'DNF after 17' }),
   dnf: () => ({}),
+  turned: () => ({
+    call: 'DNF',
+    line: 'You turned the cube. You can change this after the solve',
+  }),
 };
 
 /**
@@ -25,15 +43,21 @@ export function InspectionBand() {
   return inspection && <Band hold={hold} {...inspection} />;
 }
 
-function Band(props: InspectionDisplay & { hold: 'none' | 'holding' | 'ready' }) {
+function Band(props: InspectionDisplay & { hold: TimerDisplay['hold'] }) {
   const { seconds, left, phase, hold } = props;
-  const { call, line } = WORDS[phase](left);
+  const tap = useTapStart();
+  const words = WORDS[phase](left, tap);
+  // A DNF stays in view when you are ready.
+  if (hold === 'tapped') {
+    words.line = TAPPED;
+    if (phase !== 'turned') words.call = 'Ready';
+  } else if (hold !== 'none') words.line = HOLD_TEXT[hold];
   return (
     <div className={`inspection inspection-${phase} ${hold === 'none' ? '' : 'inspection-held'}`}>
       <div className="inspection-seconds">{phase === 'dnf' ? '' : seconds}</div>
       <div className="inspection-words">
-        <div className="inspection-call">{call}</div>
-        <div className="inspection-line">{hold === 'none' ? line : HOLD_TEXT[hold]}</div>
+        <div className="inspection-call">{words.call}</div>
+        <div className="inspection-line">{words.line}</div>
       </div>
     </div>
   );

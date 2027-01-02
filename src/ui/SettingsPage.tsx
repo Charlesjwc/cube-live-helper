@@ -5,7 +5,15 @@ import { goToPage } from '../app/page';
 import { session } from '../app/session';
 import { useApp } from '../app/store';
 import { setTheme, useTheme } from '../app/theme';
-import { setColorScramble, setInspection, setScramblePicture } from '../app/savedSolves';
+import {
+  setBeeps,
+  setColorScramble,
+  setHideTime,
+  setInspection,
+  setScramblePicture,
+  setStartWay,
+  setStopWay,
+} from '../app/savedSolves';
 import { useTimer } from '../app/timerStore';
 import { ExportButton, ImportButton, ImportMessage } from './shared/SolveFiles';
 
@@ -24,6 +32,26 @@ const CARDS: { name: string; rows: Row[] }[] = [
     name: 'Timer',
     rows: [
       { name: 'Inspection', about: '15 seconds before each solve', buttons: InspectionChoice },
+      {
+        name: 'Start',
+        about: 'With tap, your next turn starts the timer (needs the cube)',
+        buttons: StartChoice,
+      },
+      {
+        name: 'Stop',
+        about: 'Press space also counts the time until you press',
+        buttons: StopChoice,
+      },
+      {
+        name: 'Hide the running time',
+        about: 'No times until you finish, only the stages',
+        buttons: HideTimeChoice,
+      },
+      {
+        name: 'Beep at 8 s and 12 s',
+        about: 'One beep, then two, during inspection',
+        buttons: BeepsChoice,
+      },
     ],
   },
   {
@@ -144,6 +172,48 @@ function InspectionChoice() {
   const on = useTimer((s) => s.inspection);
   const idle = useTimer((s) => s.timer.type === 'idle');
   return <Choice options={ON_OFF} chosen={on} onChoose={setInspection} disabled={!idle} />;
+}
+
+function StartChoice() {
+  const way = useTimer((s) => s.startWay);
+  const idle = useTimer((s) => s.timer.type === 'idle');
+  return (
+    <Choice
+      options={[
+        { name: 'Hold space', value: 'hold' as const },
+        { name: 'Tap space', value: 'tap' as const },
+      ]}
+      chosen={way}
+      onChoose={setStartWay}
+      disabled={!idle}
+    />
+  );
+}
+
+function StopChoice() {
+  const way = useTimer((s) => s.stopWay);
+  const idle = useTimer((s) => s.timer.type === 'idle');
+  return (
+    <Choice
+      options={[
+        { name: 'Cube solved', value: 'solved' as const },
+        { name: 'Press space', value: 'space' as const },
+      ]}
+      chosen={way}
+      onChoose={setStopWay}
+      disabled={!idle}
+    />
+  );
+}
+
+function HideTimeChoice() {
+  const on = useTimer((s) => s.hideTime);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setHideTime} />;
+}
+
+function BeepsChoice() {
+  const on = useTimer((s) => s.beeps);
+  return <Choice options={ON_OFF} chosen={on} onChoose={setBeeps} />;
 }
 
 function HelperChoice() {

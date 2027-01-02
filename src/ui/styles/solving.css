@@ -139,6 +139,17 @@
   color: var(--muted);
 }
 
+/* The cube is solved and the timer still runs. In the middle when there is no step card. */
+.press-space {
+  align-self: flex-start;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.solve-screen-time .press-space {
+  align-self: center;
+  text-align: center;
+}
+
 /* ---- The screen during a solve, and Practice ---- */
 .solve-screen {
   box-sizing: border-box;
@@ -242,7 +253,8 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-.inspection-plus2 {
+.inspection-plus2,
+.inspection-turned {
   background: var(--wrong);
   color: var(--on-wrong);
 }
