@@ -57,7 +57,7 @@ test('the band counts up and changes at 8, 12, 15 and 17 seconds', async ({ page
   });
   await page.keyboard.up('Space');
   await page.clock.runFor(7500);
-  await expectBand(page, { seconds: '7', call: '', line: 'Look for the cross', color: 'surface' });
+  await expectBand(page, { seconds: '7', call: '', line: '', color: 'surface' });
   await page.clock.runFor(1000);
   await expectBand(page, { seconds: '8', call: '8 seconds', line: '7 left', color: 'notice' });
   await page.clock.runFor(4000);
