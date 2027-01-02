@@ -8,6 +8,7 @@ import {
   statesAfter,
   type SubSplits,
 } from '../core/timing';
+import { splitsAsTries, timedTries, type TimedTry } from '../core/timedTries';
 import { formatTime } from '../core/timer';
 import { fromFacelets, parseFaceTurn, type CubeState, type FaceTurn } from '../core/cube';
 import { CROSS_HOLD, reviewCross, type CrossReview } from '../core/cross';
@@ -81,6 +82,22 @@ export function subSplitsOf(solve: SavedSolve): SubSplits | null {
   return computeSubSplits({ ...saved, states, times: solve.turns.map((t) => t.at) });
 }
 
+/**
+ * Every try at every step, with its times; the four splits when the turns aren't all known. Null when
+ * no cube was followed.
+ */
+export function triesOf(solve: SavedSolve): TimedTry[] | null {
+  if (!solve.splits) return null;
+  const saved = savedStartAndTurns(solve);
+  if (!saved) return splitsAsTries(solve.splits);
+  return timedTries({
+    ...saved,
+    states: statesAfter(saved.start, saved.turns),
+    times: solve.turns.map((t) => t.at),
+    solvedAt: solve.splits.pll?.at,
+  });
+}
+
 /** The solve's start and turns, or null for no start stickers, no turns, a resync or a bad turn. */
 export function savedStartAndTurns(
   solve: SavedSolve,
@@ -122,13 +139,17 @@ export function afterSkip(solve: SavedSolve): { turn: string; time: string } | n
 }
 
 /** Your moves of the PLL; empty when it had none, or wasn't done. Only the U turns of a skip read right. */
-export function pllTurns(start: CubeState, turns: FaceTurn[]): string {
+function pllTurns(start: CubeState, turns: FaceTurn[]): string {
   const [, , oll, pll] = solveEnds(start, turns, statesAfter(start, turns)).stages;
   if (oll === null || pll === null) return '';
-  // U is the same turn in every last-layer hold.
-  const moves = groupMoves(turns.slice(oll + 1, pll + 1));
-  return moves.map((move) => moveText(move, LL_FRAMES[0])).join(' ');
+  return uTurnsText(turns.slice(oll + 1, pll + 1));
 }
+
+/** U turns as text: U is the same turn in every last-layer hold. */
+export const uTurnsText = (turns: FaceTurn[]): string =>
+  groupMoves(turns)
+    .map((move) => moveText(move, LL_FRAMES[0]))
+    .join(' ');
 
 /** Your moves in turns `from` to `to`, one text per move. */
 export function yourMoves(solve: SavedSolve, from: number, to: number, frame: Frame): string[] {

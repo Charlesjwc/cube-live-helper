@@ -1,16 +1,8 @@
 import { SOLVED, formatFaceTurn, isSolved, toFacelets, type CubeState } from '../core/cube';
 import { STAGES, stagesDone, turnsFromSolved } from '../core/stages';
 import { NO_PENALTY, addPenalty, type Penalty, type Result } from '../core/timer';
-import {
-  computeSplits,
-  computeSubSplits,
-  fitTimes,
-  isSkip,
-  stageTime,
-  type Splits,
-  type SubSplits,
-  type TimedTurn,
-} from '../core/timing';
+import { computeSplits, fitTimes, type Splits, type TimedTurn } from '../core/timing';
+import { splitsAsTries, timedTries, type TimedTry } from '../core/timedTries';
 import { COLOR_NAMES } from '../core/moves';
 import { PAUSE_RESTART_MS } from '../core/follow';
 import {
@@ -22,7 +14,6 @@ import {
 } from '../core/tracker';
 import type { SavedLook, SavedSolve } from '../data/solve';
 import type { TurnEvent } from './session';
-import { pllTurns } from './solveFacts';
 
 /** What the recorder adds to a saved solve when the cube was followed. */
 export type CubeFields = Pick<
@@ -37,18 +28,9 @@ export type CubeFields = Pick<
   | 'lastLayer'
 >;
 
-/** The stages so far, for the screen. */
-interface LiveSplits {
-  splits: Splits;
-  /** The pairs and OLL steps; null after a resync. */
-  subSplits: SubSplits | null;
-  /** The U turn of a PLL that only needed that; otherwise empty. */
-  pllTurn: string;
-}
-
 /**
  * Records one solve from the cube: every turn between the start and the stop, with its times
- * and how many stages were done after it. From that it gives the live splits, tells when the
+ * and how many stages were done after it. From that it gives the tries so far, tells when the
  * cube is solved, and at the end the turns, corrected splits and the space-stop penalty.
  */
 export class SolveRecorder {
@@ -83,7 +65,7 @@ export class SolveRecorder {
   /**
    * The timer started. Records only when the cube is connected, its state is known and it isn't
    * solved; otherwise the solve is timed without the cube. When a turn started the timer, `state` is
-   * the cube before it, and that turn comes next. Returns the splits before the first turn, or null
+   * the cube before it, and that turn comes next. Returns the tries before the first turn, or null
    * when it doesn't record.
    */
   start(
@@ -91,7 +73,7 @@ export class SolveRecorder {
     connected: boolean,
     state: CubeState | null,
     startedByTurn = false,
-  ): LiveSplits | null {
+  ): TimedTry[] | null {
     this.stop();
     if (!connected || state === null || isSolved(state)) return null;
     this.startedAt = startedAt;
@@ -115,10 +97,10 @@ export class SolveRecorder {
   }
 
   /**
-   * A turn while the solve runs. Returns the live splits, and the time of this turn if it solved the
+   * A turn while the solve runs. Returns the tries so far, and the time of this turn if it solved the
    * cube (to stop the timer), else null.
    */
-  turn(info: TurnEvent): (LiveSplits & { solvedAt: number | null }) | null {
+  turn(info: TurnEvent): { tries: TimedTry[]; solvedAt: number | null } | null {
     if (!this.recording || info.state === null) return null;
     // Turns after the cube was solved, before you press space, are no part of the last layer.
     const wasSolved = this.solvedByResync !== null || this.turns.some((t) => t.done === 4);
@@ -141,21 +123,19 @@ export class SolveRecorder {
       this.tracker = startTracker(null);
     }
     const solvedAt = done === 4 ? (info.hostTime ?? performance.now()) : null;
-    return { ...this.live(), solvedAt };
+    return { tries: this.live(), solvedAt };
   }
 
-  /** The splits so far. */
-  live(): LiveSplits {
+  /** Every try so far; after a resync the splits, because turns are missing then. */
+  live(): TimedTry[] {
     const times = this.times();
-    const splits = this.splits(times);
-    const { pll } = splits;
-    const turns = this.turns.map((t) => t.turn);
-    const uTurn = pll?.moves === 1 && isSkip('pll', stageTime(splits, 'pll'), pll, this.resynced);
-    return {
-      splits,
-      subSplits: this.subSplits(times),
-      pllTurn: uTurn ? pllTurns(this.startState!, turns) : '',
-    };
+    if (this.resynced) return splitsAsTries(this.splits(times));
+    return timedTries({
+      start: this.startState!,
+      turns: this.turns.map((t) => t.turn),
+      states: this.turns.map((t) => t.state),
+      times,
+    });
   }
 
   /**
@@ -325,17 +305,6 @@ export class SolveRecorder {
       if (split === null || split.at > at) splits[stage] = { at, moves: 0 };
     }
     return splits;
-  }
-
-  /** The pairs and OLL steps; null after a resync, because turns are missing then. */
-  private subSplits(times: number[]): SubSplits | null {
-    if (this.startState === null || this.resynced) return null;
-    return computeSubSplits({
-      start: this.startState,
-      turns: this.turns.map((t) => t.turn),
-      states: this.turns.map((t) => t.state),
-      times,
-    });
   }
 }
 

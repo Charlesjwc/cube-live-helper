@@ -90,7 +90,7 @@ function listenToCube(): () => void {
   const record = (e: TurnEvent) => {
     const r = recorder.turn(e);
     if (!r) return;
-    showLive(r);
+    useTimer.setState({ liveTries: r.tries });
     if (r.solvedAt !== null) send({ type: 'cubeSolved', at: r.solvedAt });
   };
   const running = () => useTimer.getState().timer.type === 'running';
@@ -109,8 +109,6 @@ function listenToCube(): () => void {
     if (running()) record(e);
   });
   const stopResync = session.onResync((cause) => {
-    // The recorded turns are incomplete from here on, so the pairs and OLL steps are unknown.
-    useTimer.setState({ liveSubSplits: null });
     if (cause === 'marked') {
       // You said the cube is solved: the app had lost track, so a running solve always ends.
       if (running()) {
@@ -122,10 +120,10 @@ function listenToCube(): () => void {
     // not stop the timer: you stop it with space.
     const stopIfSolved = cause !== 'reconnect';
     const solvedAt = recorder.resync(useApp.getState().cube, stopIfSolved);
-    if (solvedAt === null || !running()) return;
-    // The stages of the missed turn, for when the timer goes on until you press space.
-    showLive(recorder.live());
-    send({ type: 'cubeSolved', at: solvedAt });
+    if (!running() || !recorder.recording) return;
+    // From here on only the splits are known, with the stages of the missed turn.
+    useTimer.setState({ liveTries: recorder.live() });
+    if (solvedAt !== null) send({ type: 'cubeSolved', at: solvedAt });
   });
   // You disconnected, or reconnecting was given up: Practice needs a cube.
   const stopStatus = useApp.subscribe((app) => {
@@ -138,15 +136,6 @@ function listenToCube(): () => void {
     stopResync();
     stopStatus();
   };
-}
-
-/** Show the stages so far; without them, only the time. */
-function showLive(live: ReturnType<SolveRecorder['live']> | null): void {
-  useTimer.setState({
-    liveSplits: live?.splits ?? null,
-    liveSubSplits: live?.subSplits ?? null,
-    livePllTurn: live?.pllTurn ?? '',
-  });
 }
 
 function typingInTextField(e: KeyboardEvent): boolean {
@@ -200,9 +189,14 @@ async function onEffect(
         date: Date.now(),
         inspection: useTimer.getState().inspection,
       };
-      showLive(
-        recorder.start(effect.startedAt, useApp.getState().status === 'connected', cube, byTurn),
-      );
+      useTimer.setState({
+        liveTries: recorder.start(
+          effect.startedAt,
+          useApp.getState().status === 'connected',
+          cube,
+          byTurn,
+        ),
+      });
       return;
     case 'solveFinished': {
       const { result } = effect;
@@ -252,7 +246,7 @@ async function onEffect(
     case 'solveCancelled':
       started = null;
       recorder.stop();
-      showLive(null);
+      useTimer.setState({ liveTries: null });
       return;
     case 'inspectionStarted':
       return;

@@ -2,7 +2,7 @@ import { CROSS_HOLD, crossText } from '../core/cross';
 import type { CubeState } from '../core/cube';
 import { COLOR_NAMES, type Frame } from '../core/moves';
 import { STAGES, type Stage } from '../core/stages';
-import { isSkip, stageTime, subStageTime, type SubStage } from '../core/timing';
+import { SUB_STAGES_OF, isSkip, stageTime, subStageTime, type SubStage } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import {
   NOT_KNOWN,
@@ -12,7 +12,7 @@ import {
   subSplitsOf,
   yourCrossMoves,
 } from './solveFacts';
-import { STAGE_NAMES, SUB_STAGES_OF, ownTimeText } from './solveText';
+import { STAGE_NAMES, ownTimeText } from './solveText';
 import { plural, turnsText } from './words';
 
 /** The main steps on the solve page, and what every step there is made of. */

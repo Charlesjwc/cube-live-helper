@@ -126,6 +126,9 @@ With the [cube connected](#connect-your-cube), solve with white on the bottom an
   solve** shows the time and turns of each; the longest bar is the slowest stage. "skip" means a
   stage was already done when the one before it finished. A PLL that only needs a last U turn is a
   skip too: the turn and its time are then next to it, such as "U 0.45".
+- When an algorithm goes wrong and you have to redo F2L, that step gets the word "mistake", and each step
+  you do again is there again, in the order you did them. This shows once F2L is solved again. A mistake
+  can be missed, for example when your repair looks like an algorithm.
 - Under F2L are the pairs, 1 to 4, in the order they go in, and under OLL its two steps, Edges and
   Corners. Each counts from the one before it, so the pairs add up to F2L and the steps to OLL.
   Older solves have them too. A resynced solve doesn't show them, because a turn is missing.

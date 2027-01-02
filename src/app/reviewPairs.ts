@@ -1,7 +1,7 @@
 import { PAIR_NAMES, pairFrame } from '../core/f2l';
 import type { PairReview } from '../core/f2lReview';
 import { withUFirst } from '../core/moves';
-import { statesAfter, subStageTime } from '../core/timing';
+import { SUB_STAGES_OF, statesAfter, subStageTime } from '../core/timing';
 import type { SavedSolve } from '../data/solve';
 import { caseAbout, caseName, stuckWhere } from './f2lText';
 import {
@@ -12,7 +12,7 @@ import {
   tookNoTurns,
   yourPairMoves,
 } from './solveFacts';
-import { SUB_STAGES_OF, ownTimeText, standardText } from './solveText';
+import { ownTimeText, standardText } from './solveText';
 import { plural, turnsText } from './words';
 import { PART_NAMES, extraMark, inFront, type ReviewPicture, type ReviewStep } from './reviewMain';
 

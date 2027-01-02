@@ -229,6 +229,25 @@
   border-top-color: var(--line);
   color: var(--muted);
 }
+.stage-mistake .stage-box {
+  border-top-color: var(--wrong);
+}
+/* After a mistake there is a box for each try: a long time goes under its name. */
+.stages-tries .stage {
+  min-width: 0;
+}
+.stages-tries .stage-box {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-size: 20px;
+}
+/* A part as wide as its text needs. */
+.stages-tries .split-part {
+  flex-basis: auto;
+}
+.stages-two-lines .stage-now {
+  grid-column: span 2;
+}
 /* ---- Inspection ---- */
 .inspection {
   box-sizing: border-box;

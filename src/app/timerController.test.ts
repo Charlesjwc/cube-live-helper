@@ -167,7 +167,10 @@ describe('the timer with a cube', () => {
     turn('F2', 5000); // the cross
     expect(useTimer.getState()).toMatchObject({
       timer: { type: 'running', startedAt: 5000 },
-      liveSplits: { cross: { at: 0, moves: 1 }, f2l: null },
+      liveTries: [
+        { stage: 'cross', end: 0, moves: 1 },
+        { stage: 'f2l', end: null },
+      ],
     });
     for (const [i, text] of ['L', "D'", "L'"].entries()) turn(text, 6000 + i * 500);
     await vi.waitFor(() => expect(saved).toHaveLength(1));

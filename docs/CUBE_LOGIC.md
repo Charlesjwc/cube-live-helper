@@ -73,8 +73,31 @@ not yet reached end at the final time.
 | OLL | F2L, and the whole top is yellow |
 | PLL | Solved |
 
-A split is taken the **first** time a stage is reached, even if it is broken and rebuilt later.
-Showing repeated stages as a sequence is planned for v1.2.
+A split is taken the **first** time a stage is reached, even if it is broken and rebuilt later,
+so the time lost to a mistake counts on the step that failed.
+
+**Every try** (`tries.ts`). When you redo steps after a mistake, the app lists each try in order, such
+as cross, F2L, OLL (mistake), F2L, OLL, PLL. It is worked out from the start and the turns, never saved.
+Every turn up to the one that solves the cube is in one try. Without a mistake the tries are the four
+splits.
+
+- **OLL and PLL** are a mistake when F2L was broken and is solved again without the step being done.
+  Not when the cube is back where the step began (U turns don't count), or on the path of any of the
+  app's algorithms from a place in this try where F2L was solved: that algorithm kept F2L.
+- **Your own algorithm** is no mistake either. In PLL: OLL is still done, or the cube is solved next
+  without OLL being done first. In OLL: the edges were wrong the last time F2L was solved and are right
+  now. This misses some real mistakes, because a repair can turn the edges right by chance.
+- **It ends** at the turn that left the algorithm of the case for good. When you never were on it, any
+  other algorithm counts, and without one it is the first turn after your U turns. When that same turn
+  solves F2L again, an OLL is no mistake, and a PLL has no F2L after it.
+- **After it** comes the cross, when it stays broken for 6 or more turns, up to the turn that repairs
+  it. Then F2L, and OLL (a skip when it is done at the same time).
+- **F2L** is a mistake when the cross stays broken for 6 or more turns before F2L is done. It ends at
+  the turn that broke the cross.
+- The step you stop in is not a mistake but not finished.
+
+A try's time starts at the end of the one before, so the tries add up to the whole solve. A turn never
+joins across two tries. An F2L done again only has the pairs that went in after the cross was whole.
 
 ## 4. OLL and PLL cases
 

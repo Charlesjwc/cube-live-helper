@@ -176,17 +176,27 @@ test('the times of the parts are never cut off', async ({ page }) => {
   await openWithCube(page, SCRAMBLE);
   await startSolve(page);
   // Every part took 12.34 s.
-  const at = (n: number) => ({ at: 12_340 * n, moves: 5 });
+  const timed = (from: number, to: number) => ({
+    start: 12_340 * from,
+    end: 12_340 * to,
+    moves: 5,
+  });
+  const step = (stage: string, from: number, parts: string[]) => ({
+    ...timed(from, from + Math.max(1, parts.length)),
+    stage,
+    mistake: false,
+    again: false,
+    turns: [],
+    turnsKnown: true,
+    parts: parts.map((part, i) => ({ ...timed(from + i, from + i + 1), part, failed: false })),
+  });
   await setStore(page, '/src/app/timerStore.ts', 'useTimer', {
-    liveSplits: { cross: at(1), f2l: at(5), oll: at(7), pll: null },
-    liveSubSplits: {
-      pair1: at(2),
-      pair2: at(3),
-      pair3: at(4),
-      pair4: at(5),
-      ollEdges: at(6),
-      ollCorners: at(7),
-    },
+    liveTries: [
+      step('cross', 0, []),
+      step('f2l', 1, ['pair1', 'pair2', 'pair3', 'pair4']),
+      step('oll', 5, ['ollEdges', 'ollCorners']),
+      { ...step('pll', 7, []), end: null },
+    ],
   });
   await expect(page.locator('.split-part').last()).toHaveText('Corners 12.34');
   for (const width of [1440, 1280, 1201, 1200, 901, 900, 480]) {

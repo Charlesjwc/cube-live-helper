@@ -20,7 +20,16 @@ import type { PairReview } from '../core/f2lReview';
 import { D, applyTurns, casePosition, seededRandom, turnsOf } from '../core/f2l.fixture';
 import { bestCross, crossDistance } from '../core/cross';
 import { CROSS, F2L, OLL, PLL, SCRAMBLE } from '../core/knownSolve.fixture';
-import { crossLine, f2lLine, importText, solveText, standardText } from './solveText';
+import type { TimedTry } from '../core/timedTries';
+import {
+  crossLine,
+  f2lLine,
+  importText,
+  solveText,
+  standardText,
+  tryTimeText,
+  tryTurnsText,
+} from './solveText';
 import { record } from './recordSolve.fixture';
 import {
   crossReviewOf,
@@ -502,5 +511,23 @@ describe('whole guided solves with undone turns', () => {
     // Make sure the random solves had enough of both.
     expect(joined).toBeGreaterThan(10);
     expect(exact).toBeGreaterThan(100);
+  });
+});
+
+describe('a try as text', () => {
+  const pll: TimedTry = {
+    ...{ stage: 'pll', mistake: false, again: false, parts: [], turnsKnown: true },
+    ...{ start: 1000, end: 2200, moves: 1, turns: [parseFaceTurn('D')!] },
+  };
+
+  it('is a skip for a PLL of one turn, but never for a mistake', () => {
+    expect([tryTimeText(pll), tryTurnsText(pll)]).toEqual(['skip', 'U 1.20']);
+    const mistake = { ...pll, mistake: true };
+    expect([tryTimeText(mistake), tryTurnsText(mistake)]).toEqual(['1.20', '1 turn']);
+  });
+
+  it('is a dash when it is not finished', () => {
+    const unfinished = { ...pll, end: null };
+    expect([tryTimeText(unfinished), tryTurnsText(unfinished)]).toEqual(['—', '']);
   });
 });

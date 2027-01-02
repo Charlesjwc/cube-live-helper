@@ -201,8 +201,44 @@
   flex-direction: column;
   gap: 16px;
 }
+/*
+ * Beside the time, both cards fit in the window. After mistakes the last solve needs more room: the
+ * newest solves then show fewer rows, and after many mistakes the list of tries scrolls.
+ */
+@media (min-width: 901px) {
+  .timer-side {
+    height: 0;
+    min-height: 100%;
+  }
+  .last-solve {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .stage-rows {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .recent-solves {
+    display: flex;
+    flex-direction: column;
+    /* Room for the averages. */
+    min-height: 136px;
+  }
+  /* A row that doesn't fit goes to a second column, out of sight. */
+  .recent-solves .solve-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-flow: column wrap;
+    overflow: clip;
+  }
+  .recent-solves .solve-list li {
+    width: 100%;
+  }
+}
 .recent-solves {
-  flex: 1;
+  flex: 1 1000 auto;
 }
 .last-solve p {
   margin: 6px 0 0;
