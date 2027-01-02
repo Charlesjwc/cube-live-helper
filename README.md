@@ -82,7 +82,7 @@ this also stops the timer, and the solve is marked "Resynced".
 2. Hold space: the digits turn pink, then turquoise once you have held long enough. Let go to start
    the timer. Press space to stop it. Esc cancels a solve (nothing is saved).
    **Hide the running time** in the settings shows no times until you finish. With a cube connected
-   you can change this in the settings:
+   you can change how the timer starts and stops there too:
    - **Start: Tap space.** Tap space once, and your next turn starts the timer. With inspection, the
      first tap starts the inspection and the second one gets the timer ready.
    - **Stop: Press space.** Solving the cube doesn't stop the timer, only space does. The time until you
