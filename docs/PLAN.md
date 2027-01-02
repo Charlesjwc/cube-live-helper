@@ -98,6 +98,11 @@ Each one is designed in detail with Charles before it is coded.
 
 **v1.5 History and statistics**
 
+- Built first: sessions, as in csTimer. These are named lists of solves. New solves go into the session you picked on the
+  timer page, and History and every statistic show only that session. You can add, rename and delete
+  sessions, and move selected solves to another one. The solves so far become the first session.
+- A setting, off by default: leave solves older than 24 hours out of the statistics. They stay in
+  History. It works inside the session you picked.
 - Select solves, with large tick boxes, to see their average and mean. The average leaves out the fastest and slowest value
   of each column separately and needs at least 3 solves; the mean uses every value. A DNF counts as
   the slowest time, and its splits are left out.
@@ -109,7 +114,9 @@ Each one is designed in detail with Charles before it is coded.
   time, and how many extra turns each F2L case took. A fail is a wrong turn, going off the
   algorithm, or doing another case's algorithm; using an alternate is not. A case is ranked once it
   has come up 3 times.
-- Sorting, filtering, charts, best splits, and cross turns over the shortest.
+- The current and the best time, ao5 and ao12 side by side.
+- Sorting, filtering, best splits, and cross turns over the shortest.
+- Built last: two graphs, your times over time and how spread out they are.
 
 **v1.6 Any cross color**
 
