@@ -162,8 +162,11 @@
 .extra-facts strong {
   color: var(--text);
 }
-.extra-info h2 {
-  margin: 12px 0 6px;
+.extra-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 8px;
 }
 .extra-line {
   display: grid;

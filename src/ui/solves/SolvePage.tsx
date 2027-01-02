@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { extraInfo } from '../../app/extraInfo';
+import { extraInfo, turnsCopy } from '../../app/extraInfo';
 import { currentSolve, onPageChange, replaceWithHistory } from '../../app/page';
 import { firstOpen, missingText, reviewSteps } from '../../app/solveReview';
 import type { ReviewLine, ReviewPicture, ReviewStep } from '../../app/reviewMain';
@@ -49,7 +49,7 @@ function SolveReview({ solve, number }: { solve: SavedSolve; number: number }) {
           >
             Extra info
           </button>
-          <CopyButton solve={solve} number={number} />
+          <CopyButton label="Copy" text={() => solveText(solve, number)} />
           <DeleteButton solve={solve} />
         </div>
       </header>
@@ -100,7 +100,12 @@ function ExtraInfo({ solve }: { solve: SavedSolve }) {
           ))}
         </p>
       )}
-      {lines.length > 0 && <h2>All turns</h2>}
+      {lines.length > 0 && (
+        <div className="extra-head">
+          <h2>All turns</h2>
+          <CopyButton label="Copy turns" text={() => turnsCopy(solve)} />
+        </div>
+      )}
       {note && <p>{note}</p>}
       {lines.map(({ name, about, moves }, i) => (
         <div key={i} className="extra-line">
@@ -204,14 +209,14 @@ function PenaltyButtons({ solve }: { solve: SavedSolve }) {
   });
 }
 
-function CopyButton({ solve, number }: { solve: SavedSolve; number: number }) {
+function CopyButton({ label, text }: { label: string; text: () => string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(solveText(solve, number));
+    await navigator.clipboard.writeText(text());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-  return <button onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>;
+  return <button onClick={() => void copy()}>{copied ? 'Copied' : label}</button>;
 }
 
 /** Asks first. When the solve is gone, SolvePage goes to History. */

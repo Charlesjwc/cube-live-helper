@@ -3,7 +3,7 @@ import { moveMeans, skipCounts, subSplitMeans } from '../core/stats';
 import { STAGES } from '../core/stages';
 import { formatTime } from '../core/timer';
 import type { SavedSolve } from '../data/solve';
-import { MISTAKE, NOT_FINISHED, PART_NAMES, type ReviewStep } from './reviewMain';
+import { PART_NAMES, type ReviewStep } from './reviewMain';
 import { stepsOfTry } from './solveReview';
 import { STAGE_NAMES } from './solveText';
 import { subSplitsOf } from './solveFacts';
@@ -61,35 +61,32 @@ function thenRow(solve: SavedSolve, t: StepTry): DetailRow[] {
   return [{ name: 'Then', words, time: after.time }];
 }
 
-/** A row for each pair, OLL step or the PLL: its last try, when it was done more than once. */
+/** A row for each pair, OLL step or the PLL, with every case it had. */
 function stepRows(steps: ReviewStep[], withTimes: boolean): DetailRow[] {
-  const tries = new Map<string, ReviewStep[]>();
+  const rows = new Map<string, ReviewStep[]>();
   for (const step of steps) {
     if (step.row === undefined) continue;
-    tries.set(step.row, [...(tries.get(step.row) ?? []), step]);
+    rows.set(step.row, [...(rows.get(step.row) ?? []), step]);
   }
-  return [...tries].map(([name, all]) => ({
-    name,
-    words: caseWords(all),
-    // A try after the step was first done has none.
-    time: all.at(-1)!.main && !withTimes ? '' : ownTime(all.at(-1)!),
-  }));
+  const [main] = steps;
+  return [...rows].map(([name, cases]) => {
+    const pll = main.stage === 'pll';
+    const timed = pll ? withTimes && main : cases.find((step) => step.time !== '');
+    return { name, words: caseWords(cases), time: timed ? ownTime(timed) : '' };
+  });
 }
 
 /** A skip is said in words. */
 const ownTime = ({ time }: ReviewStep) => (time === 'skip' ? '' : time);
 
-function caseWords(tries: ReviewStep[]): DetailRow['words'] {
-  const last = tries.at(-1)!;
-  // The block already says which step was the mistake.
-  const marks = last.marks.map((mark) => (mark === MISTAKE ? NOT_FINISHED : mark));
-  const earlier = tries.slice(0, -1).flatMap((step) => step.marks);
-  if (earlier.some((mark) => mark === NOT_FINISHED)) {
-    marks.push({ text: 'mistake', wrong: true });
-  }
+/** "T, then Ua" when one case turned into another, and the marks of the last one. */
+function caseWords(cases: ReviewStep[]): DetailRow['words'] {
+  const last = cases.at(-1)!;
   const text = last.caseName ?? (last.marks.length === 0 ? last.verdict : undefined);
-  const name = text ? [{ text, wrong: marks.some((mark) => mark.wrong) }] : [];
-  return [...name, ...marks].map((word, i) =>
+  const names = [...cases.slice(0, -1).map((step) => step.caseName), text].filter(Boolean);
+  const wrong = last.marks.some((mark) => mark.wrong);
+  const name = names.length > 0 ? [{ text: names.join(', then '), wrong }] : [];
+  return [...name, ...last.marks].map((word, i) =>
     i === 0 ? word : { ...word, text: uncapitalize(word.text) },
   );
 }

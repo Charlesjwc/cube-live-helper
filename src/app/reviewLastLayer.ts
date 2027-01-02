@@ -7,9 +7,9 @@ import { statesAfter } from '../core/timing';
 import type { SavedLook, SavedSolve } from '../data/solve';
 import { lookResult, moveText, savedStartAndTurns, uTurnsText, yourMoves } from './solveFacts';
 import { partTimeText } from './solveText';
-import { failedLook, type StepTry, type TryLook } from './solveTries';
-import { plural, turnsText } from './words';
-import { NOT_FINISHED, mainStep, redoneText, type ReviewStep } from './reviewMain';
+import { failedLook, nthCase, turnedInto, type StepTry, type TryLook } from './solveTries';
+import { capitalize, plural, turnsText } from './words';
+import { MISTAKE, NOT_FINISHED, mainStep, redoneText, type ReviewStep } from './reviewMain';
 
 /** The OLL steps and PLL on the solve page. */
 
@@ -39,7 +39,7 @@ export function ollSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
   const rows = t.looks.map((look) => {
     const step = (['oll-edges', 'oll-corners'] as const).find((s) => lookOf(s) === look);
     const time = step ? partTimeText(partOf(step)!) : '';
-    return look === failed ? failedStep(solve, t, look, time) : lookStep(solve, look, time);
+    return look === failed ? failedStep(solve, t, look, time) : lookStep(solve, t, look, time);
   });
   // A part without a look of its own: skipped, or its case isn't saved.
   const rest = (step: keyof typeof PART_OF): ReviewStep[] => {
@@ -55,7 +55,7 @@ export function ollSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
         caseName: time === 'skip' ? 'Skip' : 'Not known',
         main: false,
         time,
-        marks: part.failed ? [NOT_FINISHED] : [],
+        marks: part.failed ? [MISTAKE] : [],
         title: title + (part.failed ? ', mistake' : ''),
         about: '',
         lines: [],
@@ -71,37 +71,37 @@ const notFinished = ({ marks, verdict }: ReviewStep) => ({ marks, verdict });
 
 export function pllSteps(solve: SavedSolve, t: StepTry): ReviewStep[] {
   const step: ReviewStep = { ...mainStep(solve, t), row: 'Case' };
+  if (t.looks.length > 1) return pllWithCases(solve, t, step);
   const { looks } = t;
-  if (t.mistake) return failedPll(solve, t, step);
-  const ended = looks.filter((look) => !lookResult(solve, look).notFinished);
-  const finisher = t.split ? ended.at(-1) : undefined;
-  const rows = looks.map((look): ReviewStep => ({
-    ...lookStep(solve, look, look === finisher ? step.time : ''),
-    main: true,
-    title: step.title,
-  }));
-  if (finisher) return rows;
-  if (!t.split) {
+  const look = looks.at(0);
+  if (t.mistake) {
+    const main = { ...step, ...failedCase(solve, t) };
+    return [failedLook(t) ? { ...main, caseName: main.about } : main];
+  }
+  if (look) {
+    const only = { ...lookStep(solve, t, look, step.time), main: true, title: step.title };
     // The case was done but not the cube, such as without the last U turn: that isn't finished.
-    const last = rows.at(-1);
-    if (last && looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
-    return last ? rows : [step];
+    return [!t.split && look.endTurn !== null ? { ...only, ...notFinished(step) } : only];
   }
-  if (t.time !== 'skip') {
-    return [...rows, { ...step, caseName: 'Not known', verdict: noCaseText(solve) }];
-  }
-  return [...rows, { ...step, caseName: 'Skip', verdict: skipText(solve, t) }];
+  if (!t.split) return [step];
+  if (t.time !== 'skip') return [{ ...step, caseName: 'Not known', verdict: noCaseText(solve) }];
+  return [{ ...step, caseName: 'Skip', verdict: skipText(solve, t) }];
 }
 
-/** A PLL with a mistake: the case that went wrong, and under it every case when there were more. */
-function failedPll(solve: SavedSolve, t: StepTry, step: ReviewStep): ReviewStep[] {
+/** A PLL in which one case turned into another: the main step, and under it every case. */
+function pllWithCases(solve: SavedSolve, t: StepTry, step: ReviewStep): ReviewStep[] {
   const failed = failedLook(t);
-  const main = { ...step, ...failedCase(solve, t) };
-  if (failed && t.looks.length === 1) return [{ ...main, caseName: main.about }];
-  const parts = t.looks.map((look) =>
-    look === failed ? failedStep(solve, t, look, step.time) : lookStep(solve, look, ''),
+  const cases = t.looks.map((look) =>
+    look === failed ? failedStep(solve, t, look, '') : lookStep(solve, t, look, ''),
   );
-  return [{ ...main, row: undefined }, ...parts];
+  const main = { ...step, ...failedCase(solve, t), row: undefined };
+  if (!t.mistake && t.split) main.about = `${step.time}, ${turnsText(t.split.moves)}`;
+  const last = cases.at(-1)!;
+  // As in the PLL with one case: the last one was done, but not the cube.
+  if (!t.split && t.looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
+  // The case that wasn't finished has the mark.
+  if (last.marks.includes(NOT_FINISHED)) main.marks = [];
+  return [main, ...cases];
 }
 
 /** "Skipped, then U, 0.45", or only "Skipped" when nothing came after it. */
@@ -127,27 +127,35 @@ const noCaseText = (solve: SavedSolve) =>
     ? 'The case is not known'
     : 'The case is not known: this solve is from before the app saved them';
 
+export const caseLabel = (look: SavedLook) =>
+  findAlgorithm(look.step, look.name)?.label ?? look.name;
+
 /** One look: a case and what you did. */
-function lookStep(solve: SavedSolve, look: TryLook, time: string): ReviewStep {
-  const { row, title } = LOOK_NAMES[look.step];
+function lookStep(solve: SavedSolve, t: StepTry, look: TryLook, time: string): ReviewStep {
+  const { row, title } = t.stage === 'pll' ? LOOK_NAMES.pll : LOOK_NAMES[look.step];
+  const nth = nthCase(t, look);
+  const next = turnedInto(t, look);
   const algorithm = findAlgorithm(look.step, look.name);
-  const { verdict, wrongTurns, notFinished } = lookResult(solve, look);
+  const result = lookResult(solve, look);
+  const { wrongTurns, notFinished } = result;
   const step: ReviewStep = {
-    name: row,
-    stage: look.step === 'pll' ? 'pll' : 'oll',
-    row: look.step === 'pll' ? 'Case' : row,
-    caseName: algorithm?.label ?? look.name,
+    name: !nth ? row : t.stage === 'pll' ? capitalize(nth) : `${row}, ${nth}`,
+    stage: t.stage,
+    row: t.stage === 'pll' ? 'Case' : row,
+    caseName: caseLabel(look),
     main: false,
     time,
     marks: notFinished
-      ? [NOT_FINISHED]
+      ? next
+        ? []
+        : [NOT_FINISHED]
       : wrongTurns > 0
         ? [{ text: plural(wrongTurns, 'wrong turn'), wrong: true }]
         : [],
-    title,
-    about: algorithm?.label ?? look.name,
+    title: nth ? `${title}, ${nth}` : title,
+    about: caseLabel(look),
     lines: [],
-    verdict,
+    verdict: notFinished && next ? `Then the case was ${caseLabel(next)}` : result.verdict,
   };
   if (!algorithm) return step;
 
@@ -170,8 +178,8 @@ function lookStep(solve: SavedSolve, look: TryLook, time: string): ReviewStep {
 
 /** The look that went wrong in a try: how far you got, and what you had to do again. */
 function failedStep(solve: SavedSolve, t: StepTry, look: TryLook, time: string): ReviewStep {
-  const step = lookStep(solve, look, time);
-  const failed = { title: `${step.title}, mistake`, verdict: redoneText(t), marks: [NOT_FINISHED] };
+  const step = lookStep(solve, t, look, time);
+  const failed = { title: `${step.title}, mistake`, verdict: redoneText(t), marks: [MISTAKE] };
   const yours = yourLookMoves(solve, look);
   if (!yours) return { ...step, ...failed };
   // As written above it: a wrong turn of the same side as the one before is one turn with it.

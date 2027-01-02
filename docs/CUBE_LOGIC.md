@@ -260,6 +260,11 @@ pair is compared from where the cross was whole again, or from the end of the pa
 right turn is the one before the turn where the try ended, as "Yours" writes them. In History a mistake marks the split its
 time is in: that of the first stage that wasn't done yet.
 
+**More than one case in a step.** An OLL step or PLL can go from one case to another without an earlier
+step being redone, as in two-look PLL. That is one try with a first and a second case, and the first has
+no mark. In a PLL an OLL case can be one of them. Last solve, the solve page, Extra info, History and
+Copy always have the same steps, in the same order, with the same mistakes.
+
 **Marked as wrong:** a mistake, a cross or pair with one or more extra moves, an OLL step or PLL with a
 wrong turn, and a step that was not finished. Not marked: your own way, a pair that was stuck, and a
 shorter pair you could have inserted.

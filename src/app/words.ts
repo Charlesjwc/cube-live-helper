@@ -6,7 +6,7 @@ export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.
 /** "wrong turn" for "Wrong turn", inside a sentence. */
 export const uncapitalize = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** For "second time" and "first try". */
+/** For "second time" and "first case". */
 export const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 /** "1 turn", "8 turns": counted in moves (docs/CUBE_LOGIC.md section 7), but the app calls them turns */

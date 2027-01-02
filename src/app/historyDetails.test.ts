@@ -52,20 +52,22 @@ describe('the details of a solve', () => {
     expect(stage(marked, 2).at(-1)).toBe('Corners | *Sune*, *1 wrong turn* | 0.90');
   });
 
-  it('shows the last try, and that there was a mistake before it', () => {
+  it('shows both cases when one turned into another', () => {
     const twice = record([...START, ...lastLayer('oll-corners', 'H'), ...SUNE, ...T_PERM]);
     expect(stage(twice, 2)).toHaveLength(3);
-    expect(stage(twice, 2)[2]).toMatch(/^Corners \| \*Sune\*, \*mistake\* \| \d\.\d\d$/);
+    expect(stage(twice, 2)[2]).toBe('Corners | L (bowtie), then Sune | 1.80');
+    const pll = record([...START, ...SUNE, ...lastLayer('pll', 'Ja'), ...T_PERM]);
+    expect(stage(pll, 3)[1]).toMatch(/^Case \| [^,|*]+, then T \| $/);
   });
 
-  it('gives a step done again after it was finished no time of the first try', () => {
+  it('takes an algorithm after the OLL that was undone for a part of the PLL', () => {
     // A wrong algorithm after the OLL, and that undone.
     const wrong = lastLayer('oll-corners', 'Antisune');
     const detour = [...wrong, ...wrong, ...invertTurns(wrong), ...invertTurns(wrong)];
     const again = record([...START, ...SUNE, ...detour, ...T_PERM]);
     expect(again.lastLayer!.filter((look) => look.step === 'oll-corners')).toHaveLength(3);
     const corners = stage(again, 2).at(-1);
-    expect(corners).toBe('Corners | *Sune*, *mistake* | ');
+    expect(corners).toBe('Corners | Sune | 0.70');
   });
 
   it('says how a skipped PLL ended, and where you stopped', () => {

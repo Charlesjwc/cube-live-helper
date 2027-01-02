@@ -11,8 +11,8 @@ import { missingText } from './solveReview';
 import { pairName } from './reviewPairs';
 import { moveText, savedStartAndTurns, tookNoTurns, yourMoves } from './solveFacts';
 import { STAGE_NAMES, inspectionText } from './solveText';
-import { crossOf, failedLook, pairsOf, stepTries, type StepTry } from './solveTries';
-import { ORDINALS, turnsText } from './words';
+import { crossOf, failedLook, nthCase, pairsOf, stepTries, type StepTry } from './solveTries';
+import { turnsText } from './words';
 
 /** What "Extra info" shows on the page of a solve. */
 export interface ExtraInfo {
@@ -65,13 +65,21 @@ export function extraInfo(solve: SavedSolve): ExtraInfo {
     ],
     lines: asReported
       ? [{ name: '', about: turnsText(count), moves: asReported }]
-      : withTries(parts!).map(({ name, count, frame, moves }) => ({
+      : parts!.map(({ name, count, frame, moves }) => ({
           name,
           about: `${turnsText(count)}, ${inFront(frame)}`,
           moves,
         })),
     note: asReported ? 'Written with white on top, green in front' : undefined,
   };
+}
+
+/** What "Copy turns" copies: the scramble, then a line for each line of the turns. */
+export function turnsCopy(solve: SavedSolve): string {
+  const lines = extraInfo(solve).lines.map(
+    ({ name, about, moves }) => `${[name, about].filter(Boolean).join(', ')}: ${moves.join(' ')}`,
+  );
+  return [`Scramble: ${solve.scramble}`, ...lines].join('\n');
 }
 
 /** The cube's own faces: white on top, green in front. */
@@ -113,8 +121,9 @@ function solveParts(solve: SavedSolve): Part[] | null {
     }
     return t.looks.flatMap((look) => {
       const yours = yourLookMoves(solve, look);
-      const failed = look === failedLook(t);
-      return yours ? [{ name: LOOK_NAMES[look.step].title + mistake(failed), ...yours, nth }] : [];
+      const title = LOOK_NAMES[t.stage === 'pll' ? 'pll' : look.step].title;
+      const name = [title, nthCase(t, look)].filter(Boolean).join(', ');
+      return yours ? [{ name: name + mistake(look === failedLook(t)), ...yours, nth }] : [];
     });
   });
   steps.sort((a, b) => a.from - b.from);
@@ -130,7 +139,7 @@ function solveParts(solve: SavedSolve): Part[] | null {
       if (next?.name === name && next.nth === nth) continue;
       const uTurns = saved.turns.slice(from, i + 1).every((turn) => turn.face === 'D');
       const before = parts.at(-1);
-      const lastTurn = name === PLL && before?.name === PLL && before.nth === nth && uTurns;
+      const lastTurn = name === PLL && before?.nth === nth && uTurns;
       parts.push(part(lastTurn ? `${PLL}, last turn` : name, from, i, frame, nth));
       from = i + 1;
     }
@@ -166,14 +175,4 @@ function stepNames(
     const part = t.parts.find((p) => p.part === (step === 'oll-edges' ? 'ollEdges' : 'ollCorners'));
     return { name: LOOK_NAMES[step].title + mistake(part?.failed ?? false), nth };
   };
-}
-
-/** "OLL corners, first try" and "OLL corners, second try" for a step twice in one try. */
-function withTries(parts: Part[]): Part[] {
-  return parts.map((part) => {
-    const same = parts.filter(({ name, nth }) => name === part.name && nth === part.nth);
-    if (same.length === 1) return part;
-    const n = same.indexOf(part);
-    return { ...part, name: `${part.name}, ${ORDINALS[n] ?? `${n + 1}th`} try` };
-  });
 }

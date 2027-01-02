@@ -36,7 +36,7 @@ export interface StepTry {
   parts: TimedPart[];
   /** Its first and last turn in the solve; null when the turns aren't known, or it wasn't reached. */
   range: { from: number; to: number } | null;
-  /** For OLL and PLL: the cases you had. In a PLL that went wrong, an OLL case can be one of them. */
+  /** For OLL and PLL: the cases you had. In a PLL, an OLL case that came back can be one of them. */
   looks: TryLook[];
 }
 
@@ -124,8 +124,17 @@ const withLastTurn = (looks: SavedLook[], end: number): TryLook[] =>
 
 /** The looks saved with a solve without a mistake, by try. */
 function savedLooks(solve: SavedSolve, tries: TimedTry[]): TryLook[][] {
-  const looks = withLastTurn(solve.lastLayer ?? [], lastTurnOf(tries.at(-1)!));
-  return tries.map((t) => looks.filter((look) => stageOf(look) === t.stage));
+  const last = tries.at(-1)!;
+  const end = lastTurnOf(last);
+  const looks = withLastTurn(solve.lastLayer ?? [], end);
+  return tries.map((t) =>
+    looks.filter((look) => {
+      // A case is there after its `startTurn`, so the first turn for it is the next one.
+      const inTry = tries.find((other) => lastTurnOf(other) > look.startTurn);
+      // Turns after the cube was solved can give a case too.
+      return (inTry ?? (last.end === null ? last : undefined)) === t;
+    }),
+  );
 }
 
 /**
@@ -148,10 +157,7 @@ function looksOfTries(
     // One that starts at the last turn belongs to the next try.
     const own = recorder.finish().filter((l) => l.startTurn < to || i === tries.length - 1);
     for (const look of withLastTurn(own, to)) {
-      // An OLL case that came back during PLL goes with the OLL before it, unless it went wrong there.
-      let at = i;
-      while (!t.mistake && at > 0 && tries[at].stage !== stageOf(look)) at--;
-      looks[at].push(look);
+      looks[i].push(look);
     }
   });
   return looks;
@@ -165,6 +171,21 @@ export function failedLook(t: StepTry): TryLook | undefined {
   const last = t.looks.at(-1);
   return t.mistake && last?.endTurn === null ? last : undefined;
 }
+
+/** The looks of a try that are cases of the same step: in a PLL all of them. */
+const sameStep = (t: StepTry, look: TryLook) =>
+  t.stage === 'pll' ? t.looks : t.looks.filter((other) => other.step === look.step);
+
+/** "first case" when one case of a step turned into another; empty when there was only one. */
+export function nthCase(t: StepTry, look: TryLook): string {
+  const cases = sameStep(t, look);
+  const n = cases.indexOf(look);
+  return cases.length > 1 ? `${ORDINALS[n] ?? `${n + 1}th`} case` : '';
+}
+
+/** The look that an unfinished one turned into, in the same try. */
+export const turnedInto = (t: StepTry, look: TryLook): TryLook | undefined =>
+  look.endTurn === null ? t.looks[t.looks.indexOf(look) + 1] : undefined;
 
 // ---- the cross and the pairs -------------------------------------------------------------------
 

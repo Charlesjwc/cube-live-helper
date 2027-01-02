@@ -193,9 +193,12 @@ When an algorithm went wrong and you had to redo F2L, the list has every step in
 them. The one that went wrong is marked **Mistake**: it shows the case, your turns up to the wrong one
 and what you had to do again. **Copy** then also lists every step with its time.
 
+When an OLL or PLL case turned into another one and nothing had to be redone, both are under that step:
+**First case** and **Second case**. That is not a mistake.
+
 **Extra info** at the top shows the inspection time, how many turns you made and how many per second,
-and every turn of the solve, step by step. Each step is written the way you held the cube for it. Press
-it again to close it. Esc goes back to the history.
+and every turn of the solve, step by step. Each step is written the way you held the cube for it.
+**Copy turns** copies that list as text. Press **Extra info** again to close it. Esc goes back to the history.
 
 ## Get a new version
 

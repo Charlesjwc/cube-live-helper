@@ -74,7 +74,7 @@ describe('a solve with a mistake in OLL', () => {
     expect(corners).toMatchObject({
       title: 'OLL corners, mistake',
       time: '0.20',
-      marks: [{ text: 'Not finished', wrong: true }],
+      marks: [{ text: 'Mistake', wrong: true }],
       verdict: oll.verdict,
       lines: oll.lines,
     });
@@ -111,7 +111,7 @@ describe('a solve with a mistake in OLL', () => {
       name: 'Corners',
       words: [
         { text: 'T', wrong: true },
-        { text: 'not finished', wrong: true },
+        { text: 'mistake', wrong: true },
       ],
       time: '0.20',
     });
@@ -159,16 +159,20 @@ it('shows the OLL case that went wrong when one came back during PLL', () => {
   );
   const [pll, ...parts] = steps.slice(at, at + 3);
   expect(parts.map((s) => [s.title, s.main])).toEqual([
-    ['PLL', false],
-    ['OLL corners, mistake', false],
+    ['PLL, first case', false],
+    ['PLL, second case, mistake', false],
   ]);
   expect(pll.lines).toEqual(parts[1].lines);
   expect(pll.lines[1].label).toMatch(/^Yours, stopped after /);
   const names = extraNames(solve);
-  const wrong = names.indexOf('OLL corners, mistake');
-  expect(names[wrong - 1]).toBe('PLL');
+  const wrong = names.indexOf('PLL, second case, mistake');
+  expect(names[wrong - 1]).toBe('PLL, first case');
   const block = solveDetails(solve).find((b) => b.name === 'PLL, mistake')!;
-  expect(block.rows.map((r) => r.name)).toEqual(['Case', 'Corners']);
+  expect(block.rows.map((r) => r.name)).toEqual(['Case']);
+  expect(block.rows[0].words.map((w) => w.text)).toEqual([
+    expect.stringMatching(/^.+, then .+$/),
+    'mistake',
+  ]);
 });
 
 it('puts turns after the cube was solved on a line of their own', () => {

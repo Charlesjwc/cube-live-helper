@@ -8,7 +8,7 @@ import { newSolver, randomTurns } from '../core/solver.fixture';
 import { COLOR_NAMES, LL_FRAMES, invertTurns } from '../core/moves';
 import type { SavedSolve } from '../data/solve';
 import { makeSolve } from '../data/testSolve.fixture';
-import { extraInfo } from './extraInfo';
+import { extraInfo, turnsCopy } from './extraInfo';
 import { record } from './recordSolve.fixture';
 import { reviewSteps } from './solveReview';
 
@@ -75,14 +75,27 @@ describe('all moves of a solve', () => {
     expect(fact(plus2, 'Turns per second')).toBe('10.0');
   });
 
-  it('has every try at a step', () => {
+  it('has every case of a step', () => {
     const twice = [...lastLayer('oll-corners', 'H'), ...SUNE, ...T_PERM];
     expect(names(record(twice))).toEqual([
-      'OLL corners, first try',
-      'OLL corners, second try',
+      'OLL corners, first case',
+      'OLL corners, second case',
       'PLL',
     ]);
     expectWhole(record(twice), applyTurns(SOLVED, invertTurns(twice)), twice);
+  });
+
+  it('is copied with the scramble, a line for each step', () => {
+    const lines = turnsCopy(solve).split('\n');
+    expect(lines).toHaveLength(5);
+    expect(lines.slice(0, 3)).toEqual([
+      `Scramble: ${solve.scramble}`,
+      'Cross, 1 turn, green in front: F2',
+      "Pair 4, green-orange, 3 turns, green in front: R U R'",
+    ]);
+    // Without known steps, the one line the page shows.
+    const [, ...rest] = turnsCopy({ ...solve, resynced: true }).split('\n');
+    expect(rest).toEqual([expect.stringMatching(/^23 turns: F2 L D /)]);
   });
 
   it('counts U turns that cancel out before a case', () => {

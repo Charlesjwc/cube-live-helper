@@ -150,6 +150,13 @@ test('the penalty, copying and deleting on the solve page', async ({ page, conte
   expect(copied).toContain('OLL: Sune (1 wrong turn)');
   expect(copied).toContain('PLL: T');
 
+  await button('Extra info').click();
+  await button('Copy turns').click();
+  await expect(button('Copied')).toBeVisible();
+  const turns = await page.evaluate(() => navigator.clipboard.readText());
+  expect(turns).toMatch(/^Scramble: .+\nCross, \d+ turns?, green in front: .+\n/);
+  expect(turns.split('\n')).toHaveLength(1 + (await page.locator('.extra-line').count()));
+
   await button('Delete').click();
   await button('No').click();
   await expect(heading(page)).toBeVisible();

@@ -20,6 +20,7 @@ import { yourLookMoves } from './reviewLastLayer';
 import type { ReviewStep } from './reviewMain';
 import { stepTries } from './solveTries';
 import { record } from './recordSolve.fixture';
+import { turnsText } from './words';
 
 /** Green in front, yellow up. */
 const GREEN = LL_FRAMES[0];
@@ -287,7 +288,7 @@ describe('the last layer', () => {
     });
   });
 
-  it('gives every try its own row: the first is not finished, the second has the time', () => {
+  it('gives every case its own row: the first turned into the second, which has the time', () => {
     // The algorithm of the H case on another case: F2L stays, and there is still a case to do.
     const other = lastLayer('oll-corners', 'H');
     const solve = record([...other, ...SUNE, ...T_PERM]);
@@ -297,13 +298,23 @@ describe('the last layer', () => {
       { step: 'pll' },
     ]);
     const steps = reviewSteps(solve);
-    const corners = steps.filter((s) => s.name === 'Corners');
-    expect(corners.map((s) => s.marks.map((m) => m.text))).toEqual([['Not finished'], []]);
+    const corners = steps.filter((s) => s.row === 'Corners');
+    expect(corners.map((s) => s.name)).toEqual(['Corners, first case', 'Corners, second case']);
+    expect(wrongMarks(steps)).toEqual([]);
     expect(corners.map((s) => s.time)).toEqual(['', expect.stringMatching(/^\d\.\d\d$/)]);
-    expect(corners[0].verdict).toMatch(/^Not finished/);
-    // It ends where the next try starts.
+    expect(corners[0].verdict).toBe('Then the case was Sune');
+    // It ends where the next case starts.
     expect(corners[0].lines[1].moves).toHaveLength(groupMoves(other).length);
-    expect(steps[firstOpen(steps)]).toBe(corners[0]);
+  });
+
+  it('has one main step for a PLL in which one case turned into another', () => {
+    const steps = reviewSteps(record([...SUNE, ...lastLayer('pll', 'Ja'), ...T_PERM]));
+    const [main, first, second] = steps.slice(-3);
+    expect(main).toMatchObject({ name: 'PLL', main: true, marks: [], verdict: '' });
+    expect(main.about).toBe(`${main.time}, ${turnsText(lastLayer('pll', 'Ja').length + 14)}`);
+    expect(first).toMatchObject({ name: 'First case', title: 'PLL, first case', main: false });
+    expect(first).toMatchObject({ time: '', marks: [], verdict: 'Then the case was T' });
+    expect(second).toMatchObject({ name: 'Second case', about: 'T', time: '', verdict: 'Right' });
   });
 
   it('a step you stopped in is not finished, and OLL itself is then not marked too', () => {
