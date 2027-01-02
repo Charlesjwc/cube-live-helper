@@ -169,7 +169,10 @@ function lastOfMistake(at: (i: number) => CubeState, starts: number[], f2lAgain:
 
 // ---- which algorithms can have led from one state to another ------------------------------------
 
-/** The bit that says: not on an algorithm yet, only U turns were made. */
+/**
+ * The bit that says: not on an algorithm yet, only U turns were made. A number has 32 bits here, so there
+ * is room for 31 algorithms: one more would get the bit of the first one, without an error.
+ */
 const AT_START = 1 << ALGORITHMS.length;
 
 /** The bit of the algorithm for the case of this state; 0 when it has none. */

@@ -71,6 +71,11 @@ function expectCovered(tries: Try[], states: CubeState[]) {
 
 const timesOf = (all: FaceTurn[]) => all.map((_, i) => (i + 1) * 100);
 
+it('has a bit for every algorithm', () => {
+  // tries.ts keeps them in the 32 bits of one number, one of them for "not on an algorithm yet".
+  expect(ALGORITHMS.length).toBeLessThanOrEqual(31);
+});
+
 describe('between', () => {
   it('gives what the turns between two states do', () => {
     const random = seededRandom(3);
