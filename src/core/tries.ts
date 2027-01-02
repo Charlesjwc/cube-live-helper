@@ -7,7 +7,7 @@
 
 import { ALGORITHMS } from './algorithms';
 import { recognize } from './cases';
-import { SOLVED, between, type CubeState } from './cube';
+import { SOLVED, between, sameState, type CubeState } from './cube';
 import { partwayStates, partwayStep, pathOf, skipRotations } from './follow';
 import { LL_FRAMES, turnU } from './moves';
 import { STAGES, ollEdgesDone, stagesDone, type Stage } from './stages';
@@ -129,7 +129,7 @@ function failedTry(
       // An algorithm of your own: a PLL, or one that turned the OLL edges right.
       const ownWay =
         step === 3
-          ? done[i] === 3 || solvedNext(done, i)
+          ? done[i] === 3 || solvedNext(states, done, i)
           : !ollEdgesDone(at(starts.at(-1)!)) && ollEdgesDone(at(i));
       if (!ownWay && !starts.some((s) => onPaths(at(s), at(i)) !== 0)) {
         const last = lastOfMistake(at, starts, i);
@@ -143,9 +143,14 @@ function failedTry(
 }
 
 /** After turn `i`, the cube is solved without OLL being done first. */
-function solvedNext(done: number[], i: number): boolean {
-  return done.find((d, j) => j > i && d >= 3) === 4;
+function solvedNext(states: readonly CubeState[], done: number[], i: number): boolean {
+  const next = done.findIndex((d, j) => j > i && d >= 3);
+  return next >= 0 && upToU(states[next], SOLVED);
 }
+
+/** The same cube, apart from U turns. */
+const upToU = (a: CubeState, b: CubeState): boolean =>
+  [0, 1, 2, 3].some((u) => sameState(turnU(a, u), b));
 
 /**
  * The turn that left the algorithm of the case for good; when you never were on it, that of any other

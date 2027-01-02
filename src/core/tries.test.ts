@@ -160,6 +160,13 @@ describe('a solve without a mistake', () => {
     // Two Sunes and an Antisune at the wrong angle: F2L is solved in between, OLL is not.
     const own = `${OLL} D ${inverse(OLL)} D'`;
     expect(triesOf(CROSS, F2L, OLL, own)).toHaveLength(4);
+    // The Y perm backwards, which goes through an OLL case, also with the last U turn after it.
+    const y = invertTurns(turnsOf(findAlgorithm('pll', 'Y')!.alg, LL_FRAMES[0]));
+    for (const last of ['', 'D']) {
+      const all = [...turns(`${CROSS} ${F2L} ${OLL}`), ...y, ...turns(last)];
+      const start = applyTurns(SOLVED, invertTurns(all));
+      expect(text(stageTries(start, statesAfter(start, all)))).toHaveLength(4);
+    }
   });
 
   it('has no algorithm where one wrong turn solves F2L again off every known path', () => {

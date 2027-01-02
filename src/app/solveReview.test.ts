@@ -310,7 +310,8 @@ describe('the last layer', () => {
   it('has one main step for a PLL in which one case turned into another', () => {
     const steps = reviewSteps(record([...SUNE, ...lastLayer('pll', 'Ja'), ...T_PERM]));
     const [main, first, second] = steps.slice(-3);
-    expect(main).toMatchObject({ name: 'PLL', main: true, marks: [], verdict: '' });
+    expect(main).toMatchObject({ name: 'PLL', main: true, marks: [] });
+    expect(main.verdict).toMatch(/^[^,]+, then T$/);
     expect(main.about).toBe(`${main.time}, ${turnsText(lastLayer('pll', 'Ja').length + 14)}`);
     expect(first).toMatchObject({ name: 'First case', title: 'PLL, first case', main: false });
     expect(first).toMatchObject({ time: '', marks: [], verdict: 'Then the case was T' });

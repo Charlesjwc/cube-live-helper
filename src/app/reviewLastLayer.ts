@@ -95,7 +95,10 @@ function pllWithCases(solve: SavedSolve, t: StepTry, step: ReviewStep): ReviewSt
     look === failed ? failedStep(solve, t, look, '') : lookStep(solve, t, look, ''),
   );
   const main = { ...step, ...failedCase(solve, t), row: undefined };
-  if (!t.mistake && t.split) main.about = `${step.time}, ${turnsText(t.split.moves)}`;
+  if (!t.mistake) {
+    if (t.split) main.about = `${step.time}, ${turnsText(t.split.moves)}`;
+    main.verdict = t.looks.map(caseLabel).join(', then ');
+  }
   const last = cases.at(-1)!;
   // As in the PLL with one case: the last one was done, but not the cube.
   if (!t.split && t.looks.at(-1)!.endTurn !== null) Object.assign(last, notFinished(step));
