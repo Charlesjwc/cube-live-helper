@@ -79,6 +79,8 @@ Each one is designed in detail with Charles before it is coded.
 - Skipped steps are left out of the split averages, so an average says how fast you do that step.
   The split averages may then not add up to the average time.
 - History shows which solves followed the given scramble and which didn't. Both count in the averages.
+- Last solve and Recent solves on the timer page get smaller, without bars and dates: you read them
+  from close by. The scramble, the time and the helper stay large.
 
 **v1.3 Algorithms**
 
