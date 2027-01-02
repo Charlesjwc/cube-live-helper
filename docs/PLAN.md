@@ -114,7 +114,9 @@ Each one is designed in detail with Charles before it is coded.
   time, and how many extra turns each F2L case took. A fail is a wrong turn, going off the
   algorithm, or doing another case's algorithm; using an alternate is not. A case is ranked once it
   has come up 3 times.
-- Sorting, filtering, charts, best splits, and cross turns over the shortest.
+- The current and the best time, ao5 and ao12 side by side.
+- Sorting, filtering, best splits, and cross turns over the shortest.
+- Built last: two graphs, your times over time and how spread out they are.
 
 **v1.6 Any cross color**
 
